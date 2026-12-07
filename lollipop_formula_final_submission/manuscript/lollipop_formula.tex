@@ -16,18 +16,27 @@
 \usepackage{setspace}
 \usepackage{longtable}
 \usepackage{url}
+\usepackage{tikz}
+
+\tikzset{
+  lolA/.style={blue!75!black,thick},
+  lolB/.style={red!70!black,thick},
+  lolC/.style={green!45!black,thick},
+  lolD/.style={orange!85!black,thick}
+}
 
 \allowdisplaybreaks[2]
 \setlength{\emergencystretch}{2em}
 \urlstyle{same}
+\def\UrlBreaks{\do\/\do-}
 
 \hypersetup{
   colorlinks=true,
   linkcolor=blue!52!black,
   citecolor=blue!52!black,
   urlcolor=blue!52!black,
-  pdftitle={A Colored Turan Proof of the Exact Lollipop Formula},
-  pdfauthor={Siddhartha Mahajan, Matthias Paulsen, and Paras Chopra}
+  pdftitle={The Maximum Number of Regions Formed by n Lollipops},
+  pdfauthor={Siddhartha Mahajan and Paras Chopra}
 }
 \setstretch{1.045}
 \setlength{\parindent}{0pt}
@@ -57,66 +66,63 @@
 
 \begin{document}
 
-\title{A Colored Tur\'an Proof of the Exact Lollipop Formula}
+\title{The Maximum Number of Regions Formed by $n$ Lollipops}
 \author{%
 Siddhartha Mahajan\thanks{Research Fellow, Lossfunk. Email: \href{mailto:siddharthamahajan03@gmail.com}{\texttt{siddharthamahajan03@gmail.com}}}
-\and Matthias Paulsen
 \and Paras Chopra\thanks{Lossfunk. Email: \href{mailto:paras@lossfunk.com}{\texttt{paras@lossfunk.com}}}}
-\date{July 2026}
+\date{December 2026}
 \maketitle
 
 \begin{abstract}
-A lollipop is a circle together with the outward radial ray beginning at one
-point of the circle.  Let $a_{\Lop}(n)$ be the maximum number of connected
-components of the complement of a union of $n$ lollipops in the plane.  Put
-$\mathcal R=\{1,2,8,14,15\}$.  We prove, for every $n\geq0$,
+A lollipop is a circle together with the outward radial ray that starts at
+one of its points.  We determine the maximum number $a_{\Lop}(n)$ of regions
+into which $n$ lollipops divide the plane: for every $n\geq0$,
 \[
  a_{\Lop}(n)=
- \left\lfloor\frac{97n^2}{32}\right\rfloor-n+1
- -\1_{\{n\bmod16\in\mathcal R\}}.
+ \left\lfloor\frac{97n^2}{32}\right\rfloor-n+1-\chi(n),
 \]
-Equivalently, the excess over the baseline $4\binom n2+n+1$ is
-$S(n)=\lfloor33n^2/32\rfloor-
-\1_{\{n\bmod16\in\mathcal R\}}$.  The upper bound is valid without a
-general-position assumption.  Its geometric input is encoded by two graphs:
-non-close pairs form a $K_4$-free graph and non-intriguing pairs form a
-$K_5$-free graph.  A colored Zykov symmetrization reduces the resulting
-extremal problem to a weighted blocker inequality, and then to an exact
-$3\times4$ integer-matrix inequality proved by support compression to star
-forests.  For the lower bound, a polynomial one-parameter family supplies
-four crossings within each cluster, while an all-rational perturbation of
-Karlsson's four-lollipop configuration supplies the cross-cluster pattern.
-An appendix records every exact rational sign used to certify the base
-configuration.
+where $\chi(n)=1$ if $n\bmod16\in\{1,2,8,14,15\}$ and $\chi(n)=0$ otherwise.
+The lower bound is the cluster construction of Cutler, Karlsson, and Sloane,
+which we carry out with exact rational data.  The upper bound holds for every
+arrangement, degenerate or not.  It combines two geometric obstructions to
+crossings with a colored version of Tur\'an's theorem, which we prove by
+Zykov symmetrization and an inequality for $3\times4$ integer matrices.
+Every numbered result is formally verified in Lean.
 \end{abstract}
 
-\section{Statement, exact formula, and proof outline}\label{sec:statement}
+\section{Introduction}\label{sec:statement}
 
 For $c\in\R^2$, $r>0$, and a unit vector $u\in S^1$, write
 \[
  C(c,r)=\{x\in\R^2:|x-c|=r\},\qquad
  R(c,r,u)=\{c+tu:t\geq r\}.
 \]
-The associated \emph{lollipop} is
-\[
- L(c,r,u)=C(c,r)\cup R(c,r,u),
-\]
-and its \emph{anchor} is $c+ru$.  No general-position hypothesis is part of
-the definition of $a_{\Lop}(n)$.
+The \emph{lollipop} $L(c,r,u)=C(c,r)\cup R(c,r,u)$ consists of the
+\emph{circle} $C(c,r)$ and the \emph{stem} $R(c,r,u)$, which meet only at the
+\emph{anchor} $c+ru$ (Figure~\ref{fig:lollipop}).  Let $a_{\Lop}(n)$ be the
+maximum, over all choices of $n$ lollipops $L_1,\ldots,L_n$, of the number of
+connected components (\emph{regions}) of $\R^2\setminus\bigcup_iL_i$, a
+number that is finite for every arrangement by
+Proposition~\ref{prop:top-region}.  The lollipops may be placed arbitrarily: tangencies, coincident circles,
+overlapping stems, and points lying on many lollipops are all allowed.
 
-Let
+\input{figures/fig_lollipop}
+
+Put
 \[
- \mathcal R=\{1,2,8,14,15\},\qquad
- \chi(n)=\1_{\{n\bmod16\in\mathcal R\}}.
+ \chi(n)=
+ \begin{cases}
+  1,&n\bmod16\in\{1,2,8,14,15\},\\
+  0,&\text{otherwise},
+ \end{cases}
 \]
-The quantity arising naturally from the four-cluster construction is
+and, for $n\geq0$,
 \begin{equation}\label{eq:Sdef}
- S(n)=\max_{\substack{a+b+c+d=n\\0\leq a\leq b\leq c\leq d}}
- \left(3\sum_{1\leq i<j\leq4}m_i m_j-2ab\right),
- \qquad (m_1,m_2,m_3,m_4)=(a,b,c,d).
+ S(n)=\max_{\substack{m_0+m_1+m_2+m_3=n\\m_i\in\mathbb Z_{\geq0}}}
+ \Bigl(3\sum_{0\leq i<j\leq3}m_i m_j-2m_0m_1\Bigr).
 \end{equation}
-For a fixed multiset of four cluster sizes, the penalized product is the
-product of the two smallest sizes.
+For a fixed multiset of four sizes, the maximum places the two smallest sizes
+at $m_0$ and $m_1$.
 
 \begin{theorem}[exact lollipop formula]\label{thm:main}
 For every integer $n\geq0$,
@@ -130,37 +136,45 @@ For every integer $n\geq0$,
 \end{align}
 \end{theorem}
 
-The sequence $a_{\Lop}(n)$ is OEIS A389624 \cite{OEIS}.  Cutler--Karlsson--
-Sloane established the first geometric bounds and the exact cases through
-four lollipops; Paulsen introduced the close-pair and circle-angle
-obstructions; and Mahajan--Chopra recast those obstructions as a two-graph
-problem, determining all cases through $17$ and also $n=19$, with one-region
-gaps at $18$ and $20$ \cite{CKS,Paulsen,MahajanChopra}.  Theorem~\ref{thm:main}
-settles every $n$; in particular $a_{\Lop}(18)=964$ and
-$a_{\Lop}(20)=1193$.
+\subsection*{Background}
+The lollipop problem was posed by Cutler, Karlsson, and Sloane
+\cite[\S15.3]{CKS}, and $a_{\Lop}(n)$ is sequence A389624 of the OEIS
+\cite{OEIS}.  Two lollipops meet in at most seven points, so their counting
+formula for regions \cite[(6)]{CKS} gives
+$a_{\Lop}(n)\leq(7n^2-5n+2)/2$ \cite[(31)]{CKS}.  They showed that two
+lollipops with three or four stem--circle crossings have stem directions
+more than $\pi/2$ apart \cite[Lemma~3]{CKS}; since among four directions
+some two are at most $\pi/2$ apart, this proves $a_{\Lop}(4)=45$, the value
+attained by Karlsson's configuration of four lollipops, whose drawings and
+coordinates are linked from A389624.  Replacing each of
+Karlsson's lollipops by a cluster of slightly perturbed copies, they obtained
+lower bounds for larger $n$ \cite[Table~8]{CKS}.  A second obstruction, the
+intriguing pairs of Section~\ref{sec:geometry}, was introduced in
+\cite{Paulsen}, where it is shown that among any five lollipops some pair is
+intriguing; combining the two obstructions settled $n\leq7$ and $n=10$.  In
+\cite{MahajanChopra}, building on \cite{Paulsen}, the count was refined to an extremal problem for two
+graphs, which proved the cluster construction optimal for $n\leq17$ and
+$n=19$ and left a gap of one region for $n=18$ and $n=20$.  The count
+\eqref{eq:mainS} below, with the cluster sizes chosen optimally as in
+\eqref{eq:Sdef}, was found independently by T.~Gochman and by Mahajan and Chopra, and it was announced
+without proof in \cite[(34)]{CKS}.
 
-\subsection*{Proof outline}
-The argument has four layers.
-\begin{enumerate}[label=(\roman*)]
-\item A Mayer--Vietoris and Alexander-duality argument bounds the number of
-regions of an arbitrary, possibly degenerate, arrangement by a sum of
-pair-intersection component counts.
-\item Pair geometry assigns to the lollipops two graphs $D$ and $E$.
-Non-close pairs form a $K_4$-free graph, non-intriguing pairs form a
-$K_5$-free graph, and every pair contributes at most a fixed four-crossing
-baseline plus a color-dependent saving term.
-\item A colored Zykov symmetrization, weighted Tur\'an theorem, and blocker
-argument reduce the sharp bound to a $3\times4$ nonnegative integer matrix.
-Support-compressing that matrix to a star forest proves the exact colored
-extremal theorem.
-\item A four-cluster blow-up of an exact rational base configuration attains
-the bound.  A local polynomial family supplies the four crossings needed
-within each cluster, and a chamber argument removes accidental triple
-points without changing any pair count.
-\end{enumerate}
+Theorem~\ref{thm:main} shows that the cluster construction is optimal for
+every $n$; in particular $a_{\Lop}(18)=964$ and $a_{\Lop}(20)=1193$.  The new
+ingredient is the matching upper bound.  We also give complete proofs of the
+geometric lemmas and of the lower bound, the latter with exact rational data.
 
-The topological first step is included to avoid the unnecessary assumption
-that an extremizer may simply be taken in general position.
+\subsection*{Outline}
+Section~\ref{sec:topology} bounds the number of regions of an arbitrary
+arrangement by $n+1$ plus a sum of pair terms, with equality for
+arrangements in general position.  Section~\ref{sec:geometry} bounds each
+pair term in terms of two relations, \emph{close} and \emph{intriguing}, that
+no four, respectively five, lollipops can pairwise avoid.  This reduces the
+upper bound to the colored Tur\'an theorem of Section~\ref{sec:reduction},
+which is proved in Sections~\ref{sec:zykov}--\ref{sec:matrix}.
+Section~\ref{sec:lower} constructs the extremal arrangements,
+Section~\ref{sec:values} evaluates $S(n)$, and Section~\ref{sec:lean}
+describes the formalization.
 
 \section{A topological region bound for arbitrary arrangements}\label{sec:topology}
 
@@ -176,94 +190,121 @@ For two lollipops define
 \end{equation}
 The subtraction removes the component containing $\infty$, which is present
 for every pair.  Thus $q(L,M)$ counts the other connected components of the
-compactified pair intersection, not intersection points with multiplicity.
-This definition remains meaningful for tangencies, coincident circles, and
-overlapping stems.
+compactified pair intersection, not intersection points with multiplicity,
+and it is defined for tangencies, coincident circles, and overlapping stems
+alike.
 
 \begin{proposition}[topological region inequality]\label{prop:top-region}
 For arbitrary lollipops $L_1,\ldots,L_n$, the number $F$ of connected
-components of
-$\R^2\setminus\bigcup_iL_i$ satisfies
+components of $\R^2\setminus\bigcup_iL_i$ satisfies
 \begin{equation}\label{eq:top-region}
  F\leq n+1+\sum_{1\leq i<j\leq n}q(L_i,L_j).
 \end{equation}
-If the arrangement has only transverse pairwise crossings, no triple point,
-no crossing at an anchor, and no parallel or overlapping stems, then equality
-holds and $q(L_i,L_j)$ is the ordinary number of pairwise crossings.
+If any two of the lollipops meet in finitely many points and no point lies
+on three of them, then
+\begin{equation}\label{eq:top-equality}
+ F=n+1+\sum_{1\leq i<j\leq n}\#(L_i\cap L_j).
+\end{equation}
 \end{proposition}
 
 \begin{proof}
 Realize $S^2$ as the unit sphere in $\R^3$.  Under inverse stereographic
 projection, circles, rays, and the point at infinity are semialgebraic; hence
 the resulting finite family admits a compatible semialgebraic triangulation.
-In particular, every union and intersection below is a compact subcomplex;
-its Betti numbers and the number of complement components are finite
-\cite{BCR}.  Put
-$X_k=\bigcup_{i=1}^k\widehat L_i$.  Since every $\widehat L_i$ contains
-$\infty$, each $X_k$ is connected.  The Mayer--Vietoris exact sequence for
-$X_{k-1}\cup\widehat L_k$ gives
+In particular, every union and intersection below is a compact subcomplex,
+and its Betti numbers and the number of complementary components are finite
+\cite{BCR}.  Put $X_k=\bigcup_{i=1}^k\widehat L_i$.  Since every
+$\widehat L_i$ contains $\infty$, each $X_k$ is connected.  The
+Mayer--Vietoris sequence for $X_{k-1}\cup\widehat L_k$ gives
 \[
  \betti_1(X_k)\leq \betti_1(X_{k-1})+\betti_1(\widehat L_k)
- +\betti_0(X_{k-1}\cap\widehat L_k)-1.
+ +\betti_0(X_{k-1}\cap\widehat L_k)-1
+ =\betti_1(X_{k-1})+\betti_0(X_{k-1}\cap\widehat L_k).
 \]
-As $\betti_1(\widehat L_k)=1$, this becomes
-\begin{equation}\label{eq:mvstep}
- \betti_1(X_k)\leq \betti_1(X_{k-1})+
- \betti_0(X_{k-1}\cap\widehat L_k).
-\end{equation}
-Now
+Now $X_{k-1}\cap\widehat L_k=\bigcup_{j<k}(\widehat L_j\cap\widehat L_k)$,
+and all sets in this union contain $\infty$.  If sets $Y_1,\ldots,Y_m$, each
+with finitely many components, share a point, then
+$\betti_0(\bigcup_jY_j)\leq1+\sum_j(\betti_0(Y_j)-1)$, because the
+components containing the common point merge into one.  Consequently
 \[
- X_{k-1}\cap\widehat L_k
- =\bigcup_{j<k}(\widehat L_j\cap\widehat L_k).
+ \betti_0(X_{k-1}\cap\widehat L_k)\leq1+\sum_{j<k}q(L_j,L_k).
 \]
-All sets in this union contain $\infty$.  A union of sets with one common
-component has at most one common component plus the sum of their remaining
-component counts.  Consequently
+Starting from $\betti_1(X_1)=1$ and iterating yields
 \[
- \betti_0(X_{k-1}\cap\widehat L_k)
- \leq1+\sum_{j<k}q(L_j,L_k).
-\]
-Starting from $\betti_1(X_1)=1$ and iterating \eqref{eq:mvstep} yields
-\begin{equation}\label{eq:b1-bound}
  \betti_1(X_n)\leq n+\sum_{i<j}q(L_i,L_j).
-\end{equation}
-Alexander duality on $S^2$ \cite[Section~3.3]{Hatcher} gives
-\[
- F-1=\dim \widetilde H_0(S^2\setminus X_n;\Q)
- =\dim \widetilde H^1(X_n;\Q).
 \]
-Over the field $\Q$, the universal coefficient theorem identifies the last
-dimension with $\betti_1(X_n)$.  This proves \eqref{eq:top-region}.  The
-case $n=0$ is immediate.
+Let $n\geq1$; the case $n=0$ is immediate.  Then
+$S^2\setminus X_n=\R^2\setminus\bigcup_iL_i$, because $\infty\in X_n$, and
+$X_n$ is a compact, locally contractible, nonempty subset of $S^2$ which is
+proper because it is a finite one-dimensional subcomplex.  Alexander duality \cite[Corollary~3.45]{Hatcher} and the universal
+coefficient theorem over $\Q$ give
+\begin{equation}\label{eq:alexander}
+ F-1=\dim \widetilde H_0(S^2\setminus X_n;\Q)
+ =\dim \widetilde H^1(X_n;\Q)=\betti_1(X_n),
+\end{equation}
+which proves \eqref{eq:top-region}.
 
-For a generic arrangement, $X_n$ is a finite connected graph.  If $C$ is the
-total number of finite crossings, its vertices are the $C$ crossings, the $n$
-anchors, and $\infty$, so $V=C+n+1$.  Counting circle and stem segments gives
-$E=2C+2n$: each lollipop contributes one baseline circle edge and one baseline
-stem edge, and every crossing contributes one subdivision on each of two
-lollipops.  Hence
-$\betti_1=E-V+1=C+n$, and therefore $F=C+n+1$.  In this case every finite
-pair-intersection component is one crossing, so equality also follows in
-\eqref{eq:top-region}.
+Assume now that $n\geq1$, that pairwise intersections are finite and that there is no
+triple point, and write $C_i$, $R_i$, and $a_i$ for the circle, the stem, and
+the anchor of $L_i$.  Let $I\subset\R^2$ be the set of points lying on two of the
+lollipops.  It is finite and, because there is no triple point, it is the
+disjoint union of the sets $L_i\cap L_j$.  Then $X_n$ is a finite connected
+graph whose vertices are $\infty$, the anchors, and the points of $I$.  For
+$p\in I$ let $\alpha(p)\in\{0,1,2\}$ be the number of anchors equal to $p$.
+Two equal anchors lie in $I$, so the anchors outside $I$ are distinct, and
+the number $N_0$ of vertices is
+\[
+ N_0=1+n+\#I-\sum_{p\in I}\alpha(p).
+\]
+On $\widehat L_i$, every vertex other than $a_i$ and $\infty$ lies on exactly
+one of $C_i\setminus\{a_i\}$ and $R_i\setminus\{a_i\}$.  A circle carrying $k$
+vertices consists of $k$ edges, and an arc with $k$ interior vertices
+consists of $k+1$ edges, so $\widehat L_i$ contributes
+$2+\#\bigl((I\cap L_i)\setminus\{a_i\}\bigr)$ edges.  Each $p\in I$ lies on
+exactly two lollipops and is the anchor of $\alpha(p)$ of them; summing, the number $N_1$ of edges is
+\[
+ N_1=2n+\sum_{p\in I}\bigl(2-\alpha(p)\bigr).
+\]
+Hence $\betti_1(X_n)=N_1-N_0+1=n+\#I$, and \eqref{eq:alexander} gives
+\eqref{eq:top-equality}.
 \end{proof}
+
+For arrangements in general position, \eqref{eq:top-equality} is the
+specialization to lollipops of the counting formula \cite[(6)]{CKS}.  The
+inequality \eqref{eq:top-region} is what allows the upper bound to cover
+degenerate arrangements.
 
 \section{Pair geometry and the two forced obstructions}\label{sec:geometry}
 
-For two lollipops $L_i=L(c_i,r_i,u_i)$, set $d=c_2-c_1$.
-They are called \emph{close} if
+Consider two lollipops $L_i=L(c_i,r_i,u_i)$, $i=1,2$, with circles $C_i$
+and stems $R_i$, and set $d=c_2-c_1$.  The pair intersection $L_1\cap L_2$ is
+the union of the four \emph{partial intersections} $C_1\cap C_2$,
+$R_1\cap C_2$, $R_2\cap C_1$, and $R_1\cap R_2$; the middle two are the
+\emph{mixed} ones.  The pair is called \emph{close} if
 \begin{equation}\label{eq:close}
  u_1\cdot u_2\geq0,
 \end{equation}
-that is, the angle between their directed stem vectors is at most
-$\pi/2$.  They are called \emph{intriguing} if either their two circles
-are disjoint, or
+that is, the angle between the stem directions is at most $\pi/2$.  It is
+called \emph{intriguing} if either the two circles are disjoint, or
 \begin{equation}\label{eq:intriguing}
  |d|^2\leq r_1^2+r_2^2.
 \end{equation}
-When the circles meet transversely, \eqref{eq:intriguing} says that the angle
-between equally oriented circle tangents is at most $\pi/2$.
+At a common point of the circles, the two radii form an angle $\theta$ with
+$|d|^2=r_1^2+r_2^2-2r_1r_2\cos\theta$, so \eqref{eq:intriguing} says that
+$\theta\leq\pi/2$ (Figure~\ref{fig:intriguing}); this is the definition of
+\cite{Paulsen} for circles that cross.  Externally tangent circles are not
+intriguing.  This convention matters: an externally tangent pair can have a
+point of tangency, two points in each mixed intersection, and a stem
+crossing, which is more than Proposition~\ref{prop:pair-savings} allows for
+intriguing pairs.
 
-We first establish all pair bounds, including degenerate cases, directly.
+\input{figures/fig_intriguing}
+
+The first lemma is \cite[Lemma~3]{CKS}, in contrapositive form.  The idea:
+if the first stem crosses the second circle twice, the second center lies
+ahead of the first anchor in the direction $u_1$, and then every point of a
+second stem pointing within $\pi/2$ of $u_1$ also lies ahead of it, hence
+outside the first circle.
 
 \begin{lemma}[mixed intersections for a close pair]\label{lem:close-mixed}
 If $u_1\cdot u_2\geq0$, then
@@ -287,65 +328,77 @@ If $c_2+t u_2\in C(c_1,r_1)$ for some $t\geq r_2>0$, then
  \leq |c_2+t u_2-c_1|=r_1.
 \]
 Under \eqref{eq:close} this contradicts $d\cdot u_1>r_1$.  Thus two
-intersections in one mixed component force zero in the reverse component.
-If neither mixed component has two points, each has at most one, proving the
-claim.
+points in one mixed intersection force the reverse mixed intersection to be
+empty.  If neither mixed intersection has two points, each has at most one.
 \end{proof}
+
+For intriguing pairs the mechanism is different: when the circles overlap
+this much, a stem crosses the other circle at most once, and if it does so
+away from the common points of the circles, its anchor lies inside the other
+disk.
 
 \begin{lemma}[mixed intersections for intriguing circles]\label{lem:intr-mixed}
 Assume the circles meet and $|d|^2\leq r_1^2+r_2^2$.
 \begin{enumerate}[label=(\roman*)]
 \item Each set $R(c_i,r_i,u_i)\cap C(c_j,r_j)$ contains at most one point
 outside $C(c_1,r_1)\cap C(c_2,r_2)$.
-\item If both mixed sets contain such a point, then the two stems have no
-finite intersection.
+\item If both mixed sets contain such a point, then the two stems are
+disjoint.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
-Let $p=d\cdot u_1$ and write $|d|^2=p^2+h^2$, where $h$ is the perpendicular
-distance from $c_2$ to the first supporting line.  If the first ray meets the
-second circle in two distinct points with parameters $t_-<t_+$, then
+Let $p=d\cdot u_1$ and write $|d|^2=p^2+h^2$, where $h$ is the distance from
+$c_2$ to the first supporting line.  If the first ray meets the second circle
+in two distinct points with parameters $t_-<t_+$, then
 \[
  t_\pm=p\pm\sqrt{r_2^2-h^2},\qquad t_-\geq r_1.
 \]
-Put $z=p-r_1$.  We have $z>0$ and
-$z\geq\sqrt{r_2^2-h^2}$.  Therefore
+Put $z=p-r_1$.  Then $z>0$ and $z\geq\sqrt{r_2^2-h^2}$, so
 \[
  |d|^2-r_1^2-r_2^2
  =2r_1z+z^2-(r_2^2-h^2)>0,
 \]
-contrary to the hypothesis.  Thus there are not two mixed points.
+contrary to the hypothesis.  Thus the first ray meets the second circle in at
+most one point.
 
-A singleton mixed intersection outside the common circle intersection cannot
-be a tangency.  Indeed, at a tangent parameter $t=p\geq r_1$ one has
+A single mixed point outside the common circle intersection is not a
+tangency.  Indeed, at a tangent parameter $t=p\geq r_1$ one has
 $|d|^2=p^2+r_2^2$; the intriguing inequality forces $p\leq r_1$, hence
-$p=r_1$, and the tangent point is the first anchor and lies on both circles.
-Consequently a singleton outside the common circle intersection is a simple
-root beyond the anchor.  Since the quadratic distance function tends to
-$+\infty$ and has exactly one root after the anchor, its value at the anchor
-is negative.  In other words, the first anchor lies strictly inside the
-second disk.  This proves (i), and gives the corresponding interior statement
-for either orientation.
+$p=r_1$, and the tangent point is the first anchor, which lies on both
+circles.  Consequently such a point is a simple root of the quadratic
+$t\mapsto|c_1+tu_1-c_2|^2-r_2^2$ beyond the anchor.  This quadratic tends to
+$+\infty$ and has exactly one root in $[r_1,\infty)$, so its value at $r_1$ is
+negative: the first anchor lies strictly inside the second disk.  This
+proves (i), and, applied to either order of the two lollipops, also the
+following statement:
+\begin{itemize}
+\item[$(*)$] if $R_i\cap C_j$ contains a point outside $C_1\cap C_2$, then
+the anchor $a_i=c_i+r_iu_i$ satisfies $|a_i-c_j|<r_j$.
+\end{itemize}
 
-Assume now that both outside mixed points exist.  Let
-$a_i=c_i+r_i u_i$ be the anchors.  We have
-$|a_1-c_2|<r_2$ and $|a_2-c_1|<r_1$.  If the two rays met at a finite point,
-write
+Assume now that both outside mixed points exist.  By $(*)$,
+$|a_1-c_2|<r_2$ and $|a_2-c_1|<r_1$.  If the two stems met, we could write
 \[
  x=c_1+(r_1+s)u_1=c_2+(r_2+t)u_2,
  \qquad s,t\geq0.
 \]
-Because $a_1$ is inside the second disk while every point of the second stem
-is outside that disk, $s>0$; similarly $t>0$.  Substituting for $c_2-c_1$ and
+Because $a_1$ lies inside the second disk while every point of the second
+stem lies outside it, $s>0$; similarly $t>0$.  Substituting for $c_2-c_1$ and
 using $u_1\cdot u_2\leq1$ gives
 \[
  |a_1-c_2|^2=|-s u_1+(r_2+t)u_2|^2
- \geq (r_2+t-s)^2.
+ \geq (r_2+t-s)^2,
 \]
-The strict inequality $|a_1-c_2|<r_2$ therefore implies $t<s$.  Interchanging
-$1$ and $2$ gives $s<t$, a contradiction.  This proves (ii).
+so $|a_1-c_2|<r_2$ implies $t<s$.  Interchanging the roles of the two
+lollipops gives $s<t$, a contradiction.  This proves (ii).
 \end{proof}
+
+The resulting bounds on the pair term $q$ of \eqref{eq:qdef} are as
+follows.  For pairs in general position, the first two follow from
+\cite[(31) and Lemma~3]{CKS},
+and the bounds for intriguing pairs are stated in \cite{Paulsen} with a
+sketch of proof.
 
 \begin{proposition}[pair savings]\label{prop:pair-savings}
 For arbitrary lollipops $L,M$,
@@ -360,8 +413,9 @@ For arbitrary lollipops $L,M$,
 \begin{proof}
 The circle--circle intersection has at most two connected components (two
 points, one point, one coincident circle, or none).  Each mixed ray--circle
-intersection has at most two points.  The finite part of a ray--ray
-intersection contributes at most one component not connected to $\infty$.
+intersection has at most two points.  The compactified ray--ray intersection $\widehat R_1\cap\widehat R_2$
+contributes at most one component not containing $\infty$ (none if the
+stems overlap in a ray, which contains $\infty$).
 This gives $q\leq2+2+2+1=7$.
 
 For a close pair, Lemma~\ref{lem:close-mixed} reduces the total mixed
@@ -370,21 +424,20 @@ contribution to at most two, giving $q\leq2+2+1=5$.
 If an intriguing pair has disjoint circles, the circle--circle contribution
 vanishes and the general count gives $q\leq0+2+2+1=5$.  Otherwise the circles
 meet and satisfy \eqref{eq:intriguing}.  Let $m_{12},m_{21}\in\{0,1\}$ count
-mixed points outside the common circle intersection.  Mixed points lying on
-both circles do not create additional components beyond the circle--circle
-components.  By Lemma~\ref{lem:intr-mixed}, if
-$m_{12}=m_{21}=1$ then the finite ray--ray contribution is zero; otherwise it
-is at most one.  Hence in either case
+the mixed points outside the common circle intersection; mixed points on both
+circles lie in a circle--circle component.  By
+Lemma~\ref{lem:intr-mixed}, if $m_{12}=m_{21}=1$ the stems are disjoint, so
 \[
- q\leq2+m_{12}+m_{21}+\1_{\{\text{finite ray--ray component}\}}\leq4.
+ q\leq2+m_{12}+m_{21}+\1_{\{\text{the stems meet}\}}\leq4.
 \]
-Thus an intersecting intriguing pair actually satisfies the stronger bound
-$q\leq4$.  Finally, a pair that is both close and intriguing has bound at
-most four in the intersecting case, and at most $0+2+1=3$ in the disjoint
-case.
+Finally, a pair that is both close and intriguing has $q\leq4$ when the
+circles meet and $q\leq0+2+1=3$ when they are disjoint.
 \end{proof}
 
-The two Ramsey-type consequences are next.
+Neither relation can be avoided for long: among any four lollipops some pair
+is close, and among any five some pair is intriguing.  The first statement is
+used in \cite[\S15.3]{CKS}, and the second is proved in \cite{Paulsen}; we
+reproduce that proof.
 
 \begin{lemma}[forced close pair]\label{lem:forced-close}
 Among any four stem directions there is a close pair.
@@ -399,68 +452,67 @@ sum to $2\pi$, so one gap is at most $\pi/2$.
 Among any five circles there is an intriguing pair.
 \end{lemma}
 
+The proof represents circles as unit vectors for a Lorentzian form on
+$\R^4$, as in inversive geometry \cite{Coxeter}.  Two circles that meet but are not
+intriguing correspond to vectors with negative inner product, and five
+vectors with pairwise negative inner products cannot coexist in four
+dimensions.
+
 \begin{proof}
-Suppose not.  Then every two circles meet, and for their center distance
-$d_{ij}=|c_i-c_j|$ one has
+Suppose not.  Then every two circles meet, and their center distances
+$d_{ij}=|c_i-c_j|$ satisfy
 \begin{equation}\label{eq:nonintr}
  r_i^2+r_j^2<d_{ij}^2\leq(r_i+r_j)^2.
 \end{equation}
-External tangencies can be removed uniformly: because the family is finite,
-there is a number $\lambda>1$, arbitrarily close to one, such that replacing
-all $r_i$ by $\lambda r_i$ preserves
-$d_{ij}^2>\lambda^2(r_i^2+r_j^2)$ and
-$d_{ij}>\lambda|r_i-r_j|$, while making
-$d_{ij}<\lambda(r_i+r_j)$.  Thus the enlarged circles meet transversely and
-at an obtuse equally oriented angle.  We rename their radii $r_i$.
-
 For each circle set
 \[
- v_i=\frac1{r_i}(1,r_i^2-|c_i|^2,c_i)\in\R^4
+ \nu_i=\frac1{r_i}(1,r_i^2-|c_i|^2,c_i)\in\R^4,
 \]
-and equip triples $(\alpha,\beta,x)$ with the symmetric bilinear form
+and equip triples $(\alpha,\beta,x)\in\R\times\R\times\R^2$ with the symmetric
+bilinear form
 \[
  \langle(\alpha,\beta,x),(\alpha',\beta',x')\rangle
- =\frac12(\alpha\beta'+\beta\alpha')+x\cdot x'.
+ =\tfrac12(\alpha\beta'+\beta\alpha')+x\cdot x'.
 \]
-A direct calculation gives
+A direct calculation and \eqref{eq:nonintr} give
 \[
- \langle v_i,v_i\rangle=1,
+ \langle \nu_i,\nu_i\rangle=1,
  \qquad
- \langle v_i,v_j\rangle
- =\frac{r_i^2+r_j^2-d_{ij}^2}{2r_ir_j}\in(-1,0).
+ \langle \nu_i,\nu_j\rangle
+ =\frac{r_i^2+r_j^2-d_{ij}^2}{2r_ir_j}\in[-1,0)\quad(i\ne j).
 \]
 The five vectors are linearly dependent.  In a nonzero relation, positive
 and negative coefficients both occur because every first coordinate is
 positive.  After changing the sign if necessary, write
 \[
- \sum_{i\in P}a_i v_i=\sum_{j\in N}b_j v_j,
- \qquad a_i,b_j>0,
+ \sum_{i\in P}\lambda_i \nu_i=\sum_{j\in N}\mu_j \nu_j,
+ \qquad \lambda_i,\mu_j>0,
 \]
-with $1\leq|P|\leq2$.  Put $w=\sum_{i\in P}v_i$.  If $P=\{i\}$, the inner
-product of the left side with $w$ is $a_i>0$.  If $P=\{i,k\}$, it is
-$(a_i+a_k)(1+\langle v_i,v_k\rangle)>0$.  The inner product of the right side
-with $w$ is strictly negative, because every cross inner product is negative.
-This contradiction proves the lemma.
+with disjoint nonempty $P,N$ and $|P|\leq2$.  Put $\nu_P=\sum_{i\in P}\nu_i$.  If
+$P=\{i\}$, the inner product of the left side with $\nu_P$ is $\lambda_i>0$.  If
+$P=\{i,k\}$, it is $(\lambda_i+\lambda_k)(1+\langle \nu_i,\nu_k\rangle)\geq0$.  The inner
+product of the right side with $\nu_P$ is strictly negative, because every cross
+inner product is negative.  This contradiction proves the lemma.
 \end{proof}
 
 \section{The two-graph reduction}\label{sec:reduction}
 
-Given an arbitrary arrangement, define graphs $D,E$ on the lollipops by
+Given an arbitrary arrangement, define graphs $D,E$ on the index set $[n]$ by
 \[
  ij\in D\iff L_i,L_j\text{ are not close},
  \qquad
  ij\in E\iff L_i,L_j\text{ are not intriguing}.
 \]
 Lemmas~\ref{lem:forced-close} and \ref{lem:forced-intriguing} imply
-\begin{equation}\label{eq:forbidden}
+\[
  D\text{ is }K_4\text{-free},\qquad E\text{ is }K_5\text{-free}.
-\end{equation}
+\]
 Proposition~\ref{prop:pair-savings} gives, for every pair,
 \begin{equation}\label{eq:pointwise-q}
  q(L_i,L_j)\leq
- 4+\1_{ij\in D}+\1_{ij\in E}+\1_{ij\in D\cap E}.
+ 4+\1_{ij\in D}+\1_{ij\in E}+\1_{ij\in D\cap E},
 \end{equation}
-Indeed, the four cases have respective bounds $4,5,5,7$.  Put
+since the four cases have bounds $4,5,5,7$.  Put
 \[
  \sigma(D,E)=|D|+|E|+|D\cap E|.
 \]
@@ -468,409 +520,380 @@ Combining Proposition~\ref{prop:top-region} with \eqref{eq:pointwise-q},
 \begin{equation}\label{eq:region-upper-reduction}
  F\leq4\binom n2+\sigma(D,E)+n+1.
 \end{equation}
-Thus the upper bound in Theorem~\ref{thm:main} follows from the next purely
-combinatorial theorem.
+The upper bound in Theorem~\ref{thm:main} therefore follows from the next
+purely combinatorial theorem.
 
 \begin{theorem}[sharp colored Tur\'an theorem]\label{thm:colored}
 If $D$ is $K_4$-free and $E$ is $K_5$-free on the same $n$-vertex set, then
-\begin{equation}\label{eq:colored}
- \sigma(D,E)\leq S(n)
- =\left\lfloor\frac{33n^2}{32}\right\rfloor-\chi(n).
-\end{equation}
-For every $n$, equality is attained by a four-part construction.
+\[
+ \sigma(D,E)\leq S(n).
+\]
+For every $n$ there are such graphs with $\sigma(D,E)=S(n)$.
 \end{theorem}
 
 \section{Colored Zykov symmetrization}\label{sec:zykov}
 
-Color each unordered pair by
+Color each unordered pair of vertices by
 \[
  0:\text{ neither graph},\quad
  A:E\setminus D,\quad
  B:D\setminus E,\quad
- X:D\cap E.
+ X:D\cap E,
 \]
-The weights are $0,1,1,3$, respectively, and their total is $\sigma(D,E)$.
+with weights $w(0)=0$, $w(A)=w(B)=1$, and $w(X)=3$.  A coloring is
+\emph{feasible} if the pairs of colors $B,X$ contain no $K_4$ and the pairs of
+colors $A,X$ contain no $K_5$.  The total weight
+$\sum_{\{u,v\}}w(c(uv))$ of a coloring $c$ is $\sigma(D,E)$.
 
 \begin{lemma}[colored Zykov reduction]\label{lem:zykov}
-An extremal feasible coloring can be chosen as a blow-up of a complete
-nonzero-colored quotient: the vertices are partitioned into classes
-$V_1,\ldots,V_k$, pairs inside a class have color $0$, and every pair between
-two classes has one fixed color in $\{A,B,X\}$.
+Among the feasible colorings of a finite vertex set, some coloring of
+maximum total weight is a blow-up of a complete nonzero-colored quotient: the
+vertices are partitioned into classes $V_1,\ldots,V_k$, pairs inside a class
+have color $0$, and all pairs between two classes have one common color in
+$\{A,B,X\}$.
 \end{lemma}
 
-\begin{proof}
-Call two vertices \emph{zero-twins} if they are equal, or their mutual color
-is $0$ and their colored neighborhoods agree outside the pair.  This is an
-equivalence relation.  Among all feasible colorings of maximum weight, choose
-one maximizing the sum of squares of the zero-twin class sizes.
+We prove the lemma in a weighted form, which Section~\ref{sec:blocker} uses
+with two colors: give the vertices positive weights $x_v$ and put
+$W(c)=\sum_{\{u,v\}}x_ux_v\,w(c(uv))$.  The statement above is the case
+$x\equiv1$.
 
-Suppose distinct zero-twin classes $P,Q$ are joined by color $0$.  Then every
-$P$--$Q$ pair has color $0$.  Let $d_w(P)$ be the weighted degree of a vertex
-of $P$ to vertices outside $P\cup Q$, and define $d_w(Q)$ similarly.  If
-$d_w(P)\leq d_w(Q)$, replace every vertex of $P$ by a clone of a representative
-of $Q$, keeping all pairs inside $P\cup Q$ color $0$.  The total weight changes
-by
+\begin{proof}
+For a coloring $c$ and a vertex $u$, let
+$d_c(u)=\sum_{v\ne u}x_v\,w(c(uv))$.  For distinct vertices $u,v$, let
+$c^{u\to v}$ be the coloring in which $u$ becomes a copy of $v$:
+$c^{u\to v}(uz)=c(vz)$ for $z\notin\{u,v\}$, $c^{u\to v}(uv)=0$, and all
+other pairs keep their colors.  Copying preserves feasibility: a clique in $c^{u\to v}$ all of whose pairs
+have colors in $\{B,X\}$, respectively $\{A,X\}$, contains at most one of
+$u,v$, since $c^{u\to v}(uv)=0$, and replacing $u$ by $v$ turns it into a
+clique of $c$ with the same colors.  If $c(uv)=0$, then
+\begin{equation}\label{eq:copy}
+ W(c^{u\to v})-W(c)=x_u\bigl(d_c(v)-d_c(u)\bigr).
+\end{equation}
+
+Let $c$ be a feasible coloring of maximum weight.  By \eqref{eq:copy},
+applied in both directions, $d_c(u)=d_c(v)$ whenever $c(uv)=0$.  Suppose
+$c(uv)=c(vy)=0$ but $c(uy)\ne0$.  Making both $u$ and $y$ copies of $v$
+changes the weight by
 \[
- |P|\bigl(d_w(Q)-d_w(P)\bigr)\geq0.
+ x_u\bigl(d_c(v)-d_c(u)\bigr)+x_y\bigl(d_c(v)-d_c(y)\bigr)
+ +x_ux_y\,w(c(uy))=x_ux_y\,w(c(uy))>0,
 \]
-No new $K_4$ in $D$ or $K_5$ in $E$ is created: a new clique containing a
-clone from $P$ but no vertex of $Q$ is obtained from an old clique by replacing
-the clone by its model in $Q$, while a clique cannot use vertices from both
-$P$ and $Q$ because their mutual pairs have color $0$.  If the weighted
-degrees are unequal, extremality is contradicted.  If they are equal, $P$ and
-$Q$ become one zero-twin class.  No other zero-twin class splits, because all
-of its vertices undergo the same color changes toward $P$.  Hence the
-square-sum tie-breaker strictly increases, again a contradiction.  The
-opposite inequality is symmetric.  Hence no zero-colored pair joins distinct classes,
-and the zero-twin definition makes every cross-class color constant.
+contradicting maximality.  Hence ``$u=v$ or $c(uv)=0$'' is an equivalence
+relation; let $V_1,\ldots,V_k$ be its classes and fix $v_i\in V_i$.
+
+Now make the vertices of $V_1$ other than $v_1$ copies of $v_1$, one at a
+time, then those of $V_2$, and so on.  Before each step the current coloring
+has maximum weight and the vertex $u\in V_i$ being copied still has
+$c(uv_i)=0$, since copying keeps every pair inside a class at color $0$.  Hence the
+step changes the weight by $x_u(d_c(v_i)-d_c(u))=0$.  At the end every vertex
+of $V_i$ is a copy of $v_i$, so pairs inside a class have color $0$ and all
+pairs between $V_i$ and $V_j$ have the color $c(v_iv_j)\ne0$.
 \end{proof}
 
-Let the quotient class sizes be $x_1,\ldots,x_k$, with $\sum_i x_i=n$, and
-put
+For nonnegative weights $x_1,\ldots,x_k$ and a graph $G$ on $[k]$, write
 \[
- Q=\sum_i x_i^2,
- \qquad P=\sum_{i<j}x_i x_j=\frac{n^2-Q}{2}.
+ w(G)=\sum_{ij\in E(G)}x_i x_j,\qquad \|x\|^2=\sum_ix_i^2.
 \]
-Let $a$ and $b$ be the total weighted masses $\sum x_i x_j$ on quotient
-edges of colors $A$ and $B$.  Since all other cross-edges have color $X$,
+Apply Lemma~\ref{lem:zykov} with $x\equiv1$ and let $\sigma\geq\sigma(D,E)$ be
+the weight of the resulting coloring.  Let its classes have sizes
+$x_1,\ldots,x_k$, so that $\sum_ix_i=n$, and let $A$ and $B$ be the graphs on
+$[k]$ formed by the quotient edges of colors $A$ and $B$.  Since all other
+quotient edges have color $X$,
 \begin{equation}\label{eq:sigmaquot}
- \sigma=3P-2a-2b=\frac32(n^2-Q)-2a-2b.
+ \sigma=3\sum_{i<j}x_ix_j-2w(A)-2w(B)
+ =\frac32\bigl(n^2-\|x\|^2\bigr)-2w(A)-2w(B).
 \end{equation}
-Because $D$ consists of colors $B,X$, every four quotient vertices contain an
-$A$-edge; hence $\alpha(A)\leq3$.  Similarly $\alpha(B)\leq4$.
+Because $D$ consists of the colors $B$ and $X$, four classes pairwise joined
+by colors other than $A$ would contain a $K_4$ of $D$; hence the independence
+number satisfies $\alpha(A)\leq3$.  Similarly $\alpha(B)\leq4$.
 
 \section{Weighted blockers}\label{sec:blocker}
 
-For nonnegative integer weights $x_1,\ldots,x_k$ of total $n$, and a graph
-$G$ on $[k]$, write
-\[
- w(G)=\sum_{ij\in E(G)}x_i x_j.
-\]
-For $r\geq1$, define
+For nonnegative integer weights $x_1,\ldots,x_k$ of total $n$ and $r\geq1$,
+define
 \[
  \rho_r(x)=\min_{\mathcal P}\sum_{P\in\mathcal P}
- \left(\sum_{i\in P}x_i\right)^2,
+ \Bigl(\sum_{i\in P}x_i\Bigr)^2,
 \]
-where $\mathcal P$ ranges over partitions into $r$ possibly empty parts.
+where $\mathcal P$ ranges over partitions of $[k]$ into $r$ possibly empty
+parts.
 
 \begin{lemma}[weighted Tur\'an theorem]\label{lem:weighted-turan}
-If $G$ is $K_{r+1}$-free, then
+Let $x_1,\ldots,x_k$ be nonnegative integers with sum $n$, let $r\geq1$, and
+let $G$ be a $K_{r+1}$-free graph on $[k]$.  Then
 \[
  w(G)\leq\frac12\bigl(n^2-\rho_r(x)\bigr).
 \]
 \end{lemma}
 
 \begin{proof}
-Zero-weight vertices may be deleted, so assume every $x_i>0$.  Call two
-nonadjacent vertices twins when their open neighborhoods agree, and partition
-the vertices into twin classes.  Among all maximum-weight
-$K_{r+1}$-free graphs, choose one maximizing the sum of the squares of the
-total weights of its twin classes.
-
-Suppose two distinct twin classes $P,Q$ are nonadjacent.  Let $d_w(P)$ and
-$d_w(Q)$ denote the weighted degrees of their vertices outside
-$P\cup Q$; these are constant on each class.  If
-$d_w(P)\leq d_w(Q)$, replace every vertex of $P$ by a clone of a
-representative of $Q$, keeping all pairs in $P\cup Q$ nonadjacent.  The edge
-weight changes by
+Vertices of weight zero contribute neither to $w(G)$ nor to $\rho_r(x)$, so
+we may delete them and assume all weights positive.  Regard a graph as a
+coloring with the colors $0$ (nonadjacent) and $1$ (adjacent), with
+$w(0)=0$ and $w(1)=1$, and call it feasible if it is $K_{r+1}$-free.  Copying
+a vertex preserves this property, by the argument in the proof of
+Lemma~\ref{lem:zykov}: a clique in the new graph contains at most one of $u$
+and its model $v$, and replacing $u$ by $v$ gives a clique of the same size
+in the old graph.  The weight identity \eqref{eq:copy} holds unchanged.  So
+the weighted proof of Lemma~\ref{lem:zykov} yields a $K_{r+1}$-free graph of
+maximum weight that is complete multipartite, as in Zykov's proof of
+Tur\'an's theorem \cite{Turan,Zykov}.  Having no $K_{r+1}$, it has at most
+$r$ parts.  If their total weights are $s_1,\ldots,s_r$, its weight is
 \[
- \left(\sum_{u\in P}x_u\right)\bigl(d_w(Q)-d_w(P)\bigr)\geq0.
+ \sum_{i<j}s_i s_j=\frac12\Bigl(n^2-\sum_i s_i^2\Bigr)
+ \leq\frac12\bigl(n^2-\rho_r(x)\bigr).
 \]
-The operation preserves $K_{r+1}$-freeness: a new clique cannot use vertices
-from both $P$ and $Q$, and a clique using a clone from $P$ maps to an old
-clique by replacing that clone with its model in $Q$.  Strict inequality
-contradicts maximality.  In the equality case $P$ and $Q$ merge, while no
-other twin class splits because every vertex in such a class undergoes the
-same adjacency change toward $P$.  The square-sum tie-breaker therefore
-strictly increases.  The opposite ordering is symmetric.  Hence distinct twin
-classes are pairwise adjacent.
-
-The graph is therefore complete multipartite, and $K_{r+1}$-freeness leaves
-at most $r$ parts.  If their total weights are $s_1,\ldots,s_r$, its edge
-weight is
-\[
- \sum_{i<j}s_i s_j=\frac12\left(n^2-\sum_i s_i^2\right).
-\]
-Minimizing the final square-sum over partitions of the original vertex
-weights is exactly the definition of $\rho_r(x)$.
 \end{proof}
 
 Define
 \begin{equation}\label{eq:Mdef}
- M(n)=\min_{\substack{a+b+c+d=n\\a,b,c,d\in\mathbb Z_{\geq0}}}
- \left[\frac32(a^2+b^2+c^2+d^2)+2ab\right].
+ M(n)=\min_{\substack{m_0+m_1+m_2+m_3=n\\m_i\in\mathbb Z_{\geq0}}}
+ \Bigl[\frac32\sum_{i=0}^3m_i^2+2m_0m_1\Bigr].
 \end{equation}
-For a fixed multiset, the $2ab$ term is minimized by assigning $a,b$ to the
-two smallest entries.  Hence
+Since $3\sum_{i<j}m_im_j=\frac32\bigl(n^2-\sum_im_i^2\bigr)$, the definitions
+\eqref{eq:Sdef} and \eqref{eq:Mdef} give
 \begin{equation}\label{eq:SM}
  S(n)=\frac32n^2-M(n).
 \end{equation}
 
-\begin{proposition}[exact evaluation of $M(n)$ and $S(n)$]\label{prop:exactS}
-Write $n=16k+r$ with $0\leq r<16$.  Then
-\begin{equation}\label{eq:Mclosed}
- M(n)=\frac{15n^2+\delta_r}{32},\qquad
- S(n)=\frac{33n^2-\delta_r}{32},
-\end{equation}
-where the values of $\delta_r$, together with one optimal quadruple, are
-given in Table~\ref{tab:residues}.  In particular,
-\[
- S(n)=\left\lfloor\frac{33n^2}{32}\right\rfloor-\chi(n).
-\]
-\end{proposition}
-
-\begin{table}[ht]
-\centering
-\small
-\caption{For $n=16k+r$, the table gives a minimizing $t_r$, the correction
-$\delta_r$, and an offset $v_r$ such that
-$(a,b,c,d)=(3k,3k,5k,5k)+v_r$ is optimal.}
-\label{tab:residues}
-\begin{tabular}{@{}rcccl@{\qquad}rcccl@{}}
-\toprule
-$r$&$t_r$&$\delta_r$&\multicolumn{2}{c}{$v_r$}
-&$r$&$t_r$&$\delta_r$&\multicolumn{2}{c}{$v_r$}\\
-\midrule
-0&0&0&&$(0,0,0,0)$ & 8&3&32&&$(1,2,2,3)$\\
-1&0&33&&$(0,0,0,1)$& 9&3&17&&$(1,2,3,3)$\\
-2&0&36&&$(0,0,1,1)$&10&4&4&&$(2,2,3,3)$\\
-3&1&9&&$(0,1,1,1)$&11&4&25&&$(2,2,3,4)$\\
-4&2&16&&$(1,1,1,1)$&12&4&16&&$(2,2,4,4)$\\
-5&2&25&&$(1,1,1,2)$&13&5&9&&$(2,3,4,4)$\\
-6&2&4&&$(1,1,2,2)$&14&5&36&&$(2,3,4,5)$\\
-7&3&17&&$(1,2,2,2)$&15&5&33&&$(2,3,5,5)$\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{proof}
-Let $p=a+b$, $q=c+d=n-p$, and let $\varepsilon_m\in\{0,1\}$ denote the
-parity of an integer $m$.  For fixed $p$, write $h=a-b$.  Since
-\[
- a^2+b^2=\frac{p^2+h^2}{2},\qquad
- ab=\frac{p^2-h^2}{4},
-\]
-we have
-\[
- \frac32(a^2+b^2)+2ab=\frac54p^2+\frac14h^2.
-\]
-The minimum occurs when $a,b$ differ by at most one, and hence $h^2=
-\varepsilon_p$.  The same balancing argument for $c,d$ gives
-\begin{equation}\label{eq:Monevar}
- M(n)=\min_{0\leq p\leq n}
- \frac{5p^2+3(n-p)^2+\varepsilon_p+3\varepsilon_{n-p}}4.
-\end{equation}
-Completing the square yields
-\begin{equation}\label{eq:Mcorrection}
- 32M(n)-15n^2=
- \min_{0\leq p\leq n}
- \left((8p-3n)^2+8\varepsilon_p+24\varepsilon_{n-p}\right).
-\end{equation}
-
-Now write $n=16k+r$ and $p=6k+t$.  The expression in parentheses becomes
-\begin{equation}\label{eq:residueobjective}
- (8t-3r)^2+8\varepsilon_t+24\varepsilon_{r-t},
-\end{equation}
-which depends only on $r$ and $t$.  Table~\ref{tab:residues} lists a
-minimizing integer $t_r$ and the resulting value $\delta_r$.  This is a
-complete finite check: every displayed $\delta_r$ is at most $36$, whereas
-$|8t-3r|\geq7$ already makes \eqref{eq:residueobjective} at least $49$; thus
-only the one or two nearest integers to $3r/8$ can compete.  Moreover
-$0\leq t_r\leq r$, so $p=6k+t_r$ is feasible for every $k\geq0$.  Balancing
-the two summands of $p$ and the two summands of $n-p$ gives the optimal
-offset $v_r$ in the table.  This proves \eqref{eq:Mclosed}.
-
-Finally, $n^2\equiv r^2\pmod{32}$.  The table shows that
-$\delta_r\equiv r^2\pmod{32}$ and that $\delta_r$ exceeds the least
-nonnegative residue of $r^2$ by $32$ exactly for
-$r\in\{1,2,8,14,15\}$.  Equation \eqref{eq:SM} therefore gives the claimed
-floor formula for $S(n)$.
-\end{proof}
-
 \begin{lemma}[weighted blocker lemma]\label{lem:blocker}
-If $\alpha(A)\leq3$ and $\alpha(B)\leq4$, then
-\begin{equation}\label{eq:blocker}
- \frac32Q+2w(A)+2w(B)\geq M(n).
-\end{equation}
+Let $x_1,\ldots,x_k$ be nonnegative integers with sum $n$, and let $A$ and
+$B$ be graphs on $[k]$ with independence numbers $\alpha(A)\leq3$ and
+$\alpha(B)\leq4$.  Then
+\[
+ \frac32\|x\|^2+2w(A)+2w(B)\geq M(n).
+\]
 \end{lemma}
 
 \begin{proof}
-The complement of $A$ is $K_4$-free.  Lemma~\ref{lem:weighted-turan} gives
+The complement of $A$ is $K_4$-free, so Lemma~\ref{lem:weighted-turan} gives
 \[
- \frac12(n^2-Q)-w(A)\leq\frac12(n^2-\rho_3(x)),
- \qquad
- w(A)\geq\frac12(\rho_3(x)-Q).
+ \frac12\bigl(n^2-\|x\|^2\bigr)-w(A)\leq\frac12\bigl(n^2-\rho_3(x)\bigr),
+ \qquad\text{that is,}\qquad
+ w(A)\geq\frac12\bigl(\rho_3(x)-\|x\|^2\bigr).
 \]
-Likewise
-$w(B)\geq\frac12(\rho_4(x)-Q)$.  Therefore
+Likewise $w(B)\geq\frac12(\rho_4(x)-\|x\|^2)$.  Therefore
 \begin{equation}\label{eq:rho}
- \frac32Q+2w(A)+2w(B)
- \geq\rho_3(x)+\rho_4(x)-\frac12Q.
+ \frac32\|x\|^2+2w(A)+2w(B)
+ \geq\rho_3(x)+\rho_4(x)-\frac12\|x\|^2.
 \end{equation}
 Choose partitions attaining $\rho_3$ and $\rho_4$, and intersect their parts.
-Let $U=(u_{ij})$ be the resulting $3\times4$ nonnegative integer matrix, with
-row sums $r_i$ and column sums $c_j$.  Then
+Let $U=(u_{ij})$ be the resulting $3\times4$ nonnegative integer matrix of
+part weights, with row sums $h_i$ and column sums $v_j$.  Then
 \[
- \rho_3=\sum_i r_i^2,
- \qquad \rho_4=\sum_j c_j^2,
- \qquad Q\leq\sum_{i,j}u_{ij}^2,
+ \rho_3=\sum_i h_i^2,
+ \qquad \rho_4=\sum_j v_j^2,
+ \qquad \|x\|^2\leq\sum_{i,j}u_{ij}^2,
 \]
-the last inequality following from $\sum z_\ell^2\leq(\sum z_\ell)^2$ in
+the last inequality because $\sum_\ell z_\ell^2\leq(\sum_\ell z_\ell)^2$ in
 each cell.  Thus the right side of \eqref{eq:rho} is at least
 \[
- F(U):=\sum_i r_i^2+\sum_jc_j^2-\frac12\sum_{i,j}u_{ij}^2.
+ \Phi(U):=\sum_i h_i^2+\sum_jv_j^2-\frac12\sum_{i,j}u_{ij}^2,
 \]
-The matrix theorem in Section~\ref{sec:matrix} proves $F(U)\geq M(n)$.
+and Theorem~\ref{thm:matrix} below gives $\Phi(U)\geq M(n)$.
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{thm:colored}]
-Use Lemma~\ref{lem:zykov} and the quotient notation above.  The blocker lemma
-implies $\frac32Q+2a+2b\geq M(n)$.  Equations
-\eqref{eq:sigmaquot}, \eqref{eq:SM}, and Proposition~\ref{prop:exactS} give
+Apply Lemma~\ref{lem:zykov} and use the notation of \eqref{eq:sigmaquot}.
+Lemma~\ref{lem:blocker} and \eqref{eq:SM} give
 \[
- \sigma=\frac32n^2-\left(\frac32Q+2a+2b\right)
- \leq\frac32n^2-M(n)=S(n)
- =\left\lfloor\frac{33n^2}{32}\right\rfloor-\chi(n).
+ \sigma=\frac32n^2-\Bigl(\frac32\|x\|^2+2w(A)+2w(B)\Bigr)
+ \leq\frac32n^2-M(n)=S(n).
 \]
 
-For sharpness, choose $0\leq a\leq b\leq c\leq d$ attaining
-\eqref{eq:Sdef}, and partition the vertex set into four independent classes
-$V_1,V_2,V_3,V_4$ of these sizes.  Let $E$ be the complete four-partite
-graph, and let $D$ be the complete three-partite graph with parts
-$V_1\cup V_2,V_3,V_4$.  Then $E$ is $K_5$-free, $D$ is $K_4$-free, and
+For sharpness, choose $m_0,\ldots,m_3$ attaining \eqref{eq:Sdef} and
+partition the vertex set into classes $V_0,\ldots,V_3$ of these sizes.  Let
+$E$ be the complete four-partite graph with these parts, and let $D$ be the
+complete three-partite graph with parts $V_0\cup V_1$, $V_2$, $V_3$.  Then $E$
+is $K_5$-free, $D$ is $K_4$-free, and
 \[
- \sigma(D,E)=3\sum_{i<j}|V_i||V_j|-2|V_1||V_2|=S(n).
+ \sigma(D,E)=3\sum_{i<j}|V_i||V_j|-2|V_0||V_1|=S(n).
 \]
 \end{proof}
+
+These extremal graphs are realized geometrically in Section~\ref{sec:lower}:
+there $V_i$ is the cluster of lollipops near $Q_i$, the base pair $Q_0,Q_1$
+is close but not intriguing, and every other base pair is neither close nor
+intriguing.
 
 \section{The exact \texorpdfstring{$3\times4$}{3 x 4} matrix inequality}\label{sec:matrix}
 
 \begin{theorem}[matrix theorem]\label{thm:matrix}
 For every $3\times4$ nonnegative integer matrix $U$ of total sum $n$,
-\begin{equation}\label{eq:matrix}
- F(U)=\sum_i r_i^2+\sum_jc_j^2-\frac12\sum_{i,j}u_{ij}^2\geq M(n).
-\end{equation}
+\[
+ \Phi(U)=\sum_i h_i^2+\sum_jv_j^2-\frac12\sum_{i,j}u_{ij}^2\geq M(n).
+\]
 \end{theorem}
 
-View positive cells as weighted edges of $K_{3,4}$.  Expanding row and column
-squares gives
+View the positive cells of $U$ as weighted edges of the complete bipartite
+graph $K_{3,4}$ between rows and columns; this is the \emph{support graph}.
+Expanding the row and column squares gives
 \begin{equation}\label{eq:Fedge}
- F(U)=\frac32\sum_eu_e^2+2\sum_{e\sim f}u_eu_f,
+ \Phi(U)=\frac32\sum_eu_e^2+2\sum_{e\sim f}u_eu_f,
 \end{equation}
-where adjacency means sharing a row or column vertex.
+where the second sum runs over unordered pairs of edges sharing a row or a
+column vertex.
 
 \begin{lemma}[support compression]\label{lem:compression}
-Every nonnegative integer matrix $U$ can be replaced by a matrix $U'$ of the
-same total sum, with $F(U')\leq F(U)$, whose support graph is a star forest.
+Every $3\times4$ nonnegative integer matrix $U$ can be replaced by a
+$3\times4$ matrix $U'$ of the same total sum, with $\Phi(U')\leq\Phi(U)$, whose support graph is a star
+forest.
 \end{lemma}
 
 \begin{proof}
-If the support contains a cycle, add $\eps$ and $-\eps$ alternately around it.
-All row and column sums remain fixed, while
-$-\frac12\sum u_{ij}^2$ is a concave quadratic in $\eps$.  The allowed
-integer values form a finite interval containing zero.  At least one endpoint
-has value no larger than at zero and makes an entry vanish.  Repetition removes
-all cycles.
+We use three moves.  Each changes only positive entries, keeps them
+nonnegative integers, preserves the total, does not increase $\Phi$, and makes
+at least one positive entry zero.  The support therefore shrinks strictly,
+and the process terminates.
 
-Suppose next that a tree component has diameter at least four.  On four
-consecutive path edges of masses $x_1,x_2,x_3,x_4$, use
+\emph{Cycles.}  If the support contains a cycle, which has even length because
+the support graph is bipartite, add $\eps$ and $-\eps$ alternately around
+it.  Row and column sums are unchanged, and
+$-\frac12\sum u_{ij}^2$ is a concave quadratic in $\eps$.  The admissible
+integer values of $\eps$ form a finite interval containing $0$, and one of
+its endpoints has value at most the value at $0$ and makes an entry vanish.
+
+\emph{Paths with four edges.}  On four consecutive edges of a path, with
+masses $x_1,x_2,x_3,x_4$, use
 \[
  (x_1,x_2,x_3,x_4)\mapsto
  (x_1+\eps,x_2-\eps,x_3+\eps,x_4-\eps).
 \]
-The three internal vertex sums are fixed and the two endpoint-square terms
-contribute $2\eps^2$.  The four cell-square terms contribute
-$-\frac12\cdot4\eps^2=-2\eps^2$.  Hence $F$ is affine in $\eps$ on the
-allowed integer interval.  An endpoint does not increase $F$ and deletes an
-edge.  Repetition leaves a forest of diameter at most three.
+The three internal vertex sums are fixed, the two end-vertex squares
+contribute $2\eps^2$, and the four cell squares contribute
+$-\frac12\cdot4\eps^2$.  Hence $\Phi$ is affine in $\eps$, and an endpoint of
+the admissible interval does not increase $\Phi$.
 
-A diameter-three component is a double star.  Let its central edge have mass
-$y$.  Choose leaf masses $x,z$ on opposite sides, and let $A,B$ be the sums of
-the other leaf masses at the respective centers.  Deleting the central edge
-and adding $y$ to the $x$-edge gives, by \eqref{eq:Fedge},
+\emph{Paths with three edges ending at leaves.}  Let such a path have
+central edge of mass $y$ between vertices $P$ and $P'$, end edges of masses
+$x$ at $P$ and $z$ at $P'$, and let $s$ and $s'$ be the sums of the other
+entries at $P$ and $P'$.  Deleting the central edge and adding $y$ to the
+$x$-edge changes only the sums at $P'$ and at the leaf of the $x$-edge, and
+the definition of $\Phi$ gives
 \[
- F_{\rm old}-F_x=y(2B+2z-x).
+ \Phi_{\rm old}-\Phi_x=y(2s'+2z-x).
 \]
 Adding $y$ to the $z$-edge instead gives
-\[
- F_{\rm old}-F_z=y(2A+2x-z).
-\]
-Both expressions cannot be negative, since that would imply
-$x>2B+2z\geq2z$ and $z>2A+2x\geq2x$.  One move therefore does not increase
-$F$ and deletes the central edge.  Repetition removes every diameter-three
-component.  A forest of diameter at most two is a star forest.
-Every move uses only already-positive cells and makes at least one of them
-zero, so the support size strictly decreases.  The procedure therefore
-terminates after finitely many moves.
+$\Phi_{\rm old}-\Phi_z=y(2s+2x-z)$.  Both cannot be negative, since that
+would give $x>2z$ and $z>2x$.
+
+If no move applies, the support has no cycle and no path with four edges, and
+every path with three edges has an end vertex of degree at least two.  Such
+an end vertex closes a $4$-cycle or extends the path to four edges, so there
+is no path with three edges at all.  Every component then has diameter at
+most two, that is, the support is a star forest.
 \end{proof}
 
-For a star of degree $t$, edge masses $z_1,\ldots,z_t$, and total mass
-$s=\sum z_i$, its contribution is
-\begin{equation}\label{eq:star}
- s^2+\frac12\sum_i z_i^2
- \geq\left(1+\frac1{2t}\right)s^2
- =\frac{s^2}{\eta_t},
- \qquad \eta_t=\frac{2t}{2t+1}.
-\end{equation}
-
 \begin{lemma}[star-forest bound]\label{lem:starforest}
-Every star-forest matrix $U$ of total mass $n$ satisfies $F(U)\geq M(n)$.
+Every $3\times4$ nonnegative integer matrix $U$ of total mass $n$ whose
+support graph is a star forest satisfies $\Phi(U)\geq M(n)$.
 \end{lemma}
 
 \begin{proof}
-If $n=0$, then $U=0$ and $F(U)=M(0)=0$.  Assume henceforth that $n>0$.
-Let the nontrivial star components have degrees $t_\nu$ and masses $s_\nu$.
-Except for degree list $(2,1,1)$,
-\begin{equation}\label{eq:Gamma}
- \Gamma:=\sum_\nu\eta_{t_\nu}\leq2.
-\end{equation}
-Indeed, there are at most three nontrivial components because each uses a row
-vertex.  One or two components give $\Gamma<2$.  With three components, their
-vertex counts satisfy $\sum(t_\nu+1)\leq7$, so the only degree lists are
-$(1,1,1)$ and $(2,1,1)$; the former has $\Gamma=2$.
+Write $\Psi(m_0,m_1,m_2,m_3)=\frac32\sum_im_i^2+2m_0m_1$, so that $M(n)$ is
+the minimum of $\Psi$ over quadruples of total $n$.
 
-For all nonexceptional degree lists, \eqref{eq:star} and Cauchy's inequality
-give
-\[
- F(U)\geq\sum_\nu\frac{s_\nu^2}{\eta_{t_\nu}}
- \geq\frac{n^2}{\Gamma}\geq\frac{n^2}{2}.
-\]
-For $n\geq4$, Proposition~\ref{prop:exactS} gives $M(n)\leq n^2/2$:
-for $n=4,5$ this is equality, and for $n\geq6$ it follows from
-$\delta_r\leq36\leq n^2$.  For $1\leq n\leq3$, the same proposition gives
-$M(n)=3n/2$.  Meanwhile
-\[
- F(U)=\frac32n+3\sum_{i,j}\binom{u_{ij}}2
- +2\sum_{e\sim f}u_eu_f\geq\frac32n.
-\]
+Suppose first that every column of $U$ has at most one positive entry, and
+let $v_1,\ldots,v_4$ be the column sums.  By \eqref{eq:Fedge},
+$\Phi(U)=\frac32\sum_jv_j^2+2\sum v_jv_{j'}$, the second sum over pairs of
+columns whose entries lie in a common row.  If some column is empty, then
+$\Phi(U)\geq \Psi(0,v_{j'},\ldots)$ for any labelling that puts the empty column
+first.  Otherwise four entries lie in three rows, so two columns $j,j'$ share
+a row and $\Phi(U)\geq \Psi(v_j,v_{j'},\ldots)$.  Either way $\Phi(U)\geq M(n)$.
 
-It remains to treat degree list $(2,1,1)$.  The degree-two star must be centered
-at a row: if centered at a column it uses two rows, leaving only one row for
-two disjoint edges.  After row and column permutations the positive entries
-are
+Next, suppose some column $j$ has at least two positive entries and some
+column $j'$ is empty.  Move one positive entry $u$ of column $j$ to column
+$j'$ in the same row.  Row sums and the multiset of entries are unchanged,
+and the two column squares change by
 \[
- \begin{pmatrix}a&b&0&0\\0&0&c&0\\0&0&0&d\end{pmatrix}.
+ (v_j-u)^2+u^2-v_j^2=-2u(v_j-u)\leq0.
 \]
-Then
+In a star forest, column $j$ is the center of its star and the row of $u$ is
+a leaf, so the moved entry becomes an isolated edge and the support remains a
+star forest with one fewer empty column.
+
+Repeating this move, we reach a star forest in which either every column has
+at most one entry, handled above, or every column is nonempty and some column
+$j$ has $k\geq2$ entries.  In the latter case the $k$ rows meeting column $j$
+are leaves of its star, so the other three columns are filled from the
+remaining $3-k$ rows.  This forces $k=2$ and one row containing an entry in
+each of the three other columns.  After permuting rows and columns,
 \[
- F(U)=\frac32(a^2+b^2+c^2+d^2)+2ab\geq M(n)
+ U=\begin{pmatrix}a_1&a_2&a_3&0\\0&0&0&b_1\\0&0&0&b_2\end{pmatrix},
+ \qquad a_3=\max(a_1,a_2,a_3),
 \]
-by the definition of $M(n)$.
+and \eqref{eq:Fedge} gives
+\[
+ \Phi(U)-\Psi(b_1,b_2,a_1+a_2,a_3)=2(a_1+a_2)a_3-a_1a_2\geq0.
+\]
+Hence $\Phi(U)\geq M(n)$ in every case.
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{thm:matrix}]
 Compress $U$ to a star-forest matrix $U'$ by Lemma~\ref{lem:compression}.
-Then $F(U)\geq F(U')\geq M(n)$ by Lemma~\ref{lem:starforest}.
+Then $\Phi(U)\geq\Phi(U')\geq M(n)$ by Lemma~\ref{lem:starforest}.
 \end{proof}
 
-Combining Theorem~\ref{thm:colored} with
-\eqref{eq:region-upper-reduction} proves the upper bound in
-Theorem~\ref{thm:main} for all arrangements, including degenerate ones.
+Theorem~\ref{thm:colored} and \eqref{eq:region-upper-reduction} now give
+\begin{equation}\label{eq:upper}
+ F\leq4\binom n2+S(n)+n+1
+\end{equation}
+for every arrangement of $n$ lollipops.
 
 \section{The lower construction}\label{sec:lower}
 
-We now construct generic arrangements attaining the upper bound.  Two
-stability lemmas are stated explicitly because stems are unbounded.
+The arrangements attaining \eqref{eq:upper} are the cluster construction of
+\cite[\S15.3]{CKS}: each lollipop of Karlsson's four-lollipop configuration
+is replaced by a cluster of nearby lollipops.  Making this rigorous takes
+three ingredients: exact data for the base configuration
+(Proposition~\ref{prop:base}); stability of the crossing pattern of a pair
+under small perturbations (Lemma~\ref{lem:chamber}), which needs some care
+because stems are unbounded; and a family of lollipops in which any two
+members meet in four points (Lemma~\ref{lem:local4}).
+
+\subsection{Sign conditions for a pair}
+
+For an ordered pair of lollipops $L_i=L(c_i,r_i,u_i)$ and $L_j$, put
+$d=c_j-c_i$, $p=d\cdot u_i$, and
+\begin{gather*}
+ I^-_{ij}=|d|^2-(r_i-r_j)^2,\qquad
+ I^+_{ij}=(r_i+r_j)^2-|d|^2,\\
+ \Delta_{ij}=r_j^2-(|d|^2-p^2),\qquad
+ A_{ij}=|d-r_i u_i|^2-r_j^2,\qquad
+ T_{ij}=p-r_i,
+\end{gather*}
+and $D_{ij}=\det(u_i,u_j)$.  When $D_{ij}\ne0$, the supporting lines of the
+two stems meet in one point $c_i+t_iu_i=c_j+t_ju_j$, where
+\[
+ t_i=\frac{\det(d,u_j)}{D_{ij}},\qquad
+ t_j=\frac{\det(d,u_i)}{D_{ij}}.
+\]
+
+These quantities decide the four partial intersections through strict
+inequalities.  The circles meet in two points if $I^-_{ij}>0$ and
+$I^+_{ij}>0$, and are disjoint if $I^+_{ij}<0$ or $I^-_{ij}<0$.  The points
+of $R_i\cap C_j$ are the roots $t\geq r_i$ of the convex quadratic
+$\varphi(t)=|c_i+tu_i-c_j|^2-r_j^2$, whose vertex is at $t=p$, whose discriminant
+is a positive multiple of $\Delta_{ij}$, and whose value at $t=r_i$ is
+$A_{ij}$.  Hence $R_i\cap C_j$ has
+\begin{itemize}
+\item no point if $\Delta_{ij}<0$, or if $A_{ij}>0$ and $T_{ij}<0$ (both
+roots lie before the anchor);
+\item one point if $\Delta_{ij}>0$ and $A_{ij}<0$ (the anchor lies inside
+$C_j$);
+\item two points if $\Delta_{ij}>0$, $A_{ij}>0$, and $T_{ij}>0$.
+\end{itemize}
+Finally, $R_i\cap R_j$ is one point if $D_{ij}\ne0$, $t_i>r_i$, and
+$t_j>r_j$, and it is empty if $D_{ij}\ne0$ and $t_i<r_i$ or $t_j<r_j$.  We
+say that the pair satisfies \emph{strict sign conditions} if, for each of
+its four partial intersections (taking both orders for the mixed ones), one
+of these alternatives holds.  In that case neither anchor lies on the other
+lollipop.  Indeed, the anchor $c_i+r_iu_i$ lies on $C_j$ only if
+$A_{ij}=0$, which the mixed alternatives exclude (if $\Delta_{ij}<0$, the
+whole line misses $C_j$); and it lies on the line of the other stem only if
+$t_i=r_i$, which the ray--ray alternatives allow only when $t_j<r_j$, so
+that the common point of the lines is not on the other stem.
 
 \subsection{An all-rational four-lollipop base}
 
@@ -891,12 +914,14 @@ $u_i$ is a unit vector.  Consider
  Q_2&=Q_{\rm anch}\bigl((23/20,13/20),100,u_2\bigr),\\
  Q_3&=Q_{\rm anch}\bigl((21/20,-1/20),100,u_3\bigr).
 \end{align*}
-This is a rational perturbation of Karlsson's four-lollipop construction.
+This is a rational version of Karlsson's configuration \cite[Fig.~45]{CKS}
+(Figure~\ref{fig:base}).
+
+\input{figures/fig_base}
 
 \begin{proposition}[exact rational base table]\label{prop:base}
-Every component intersection in the following table is transverse; the
-supporting stem lines are pairwise nonparallel; no listed intersection is an
-anchor; and the component counts are
+Every pair $Q_i,Q_j$ satisfies strict sign conditions, and the numbers of
+points in its partial intersections are
 \[
 \begin{array}{c|cccc|c}
 \toprule
@@ -915,76 +940,53 @@ Thus the base has forty crossings.
 \end{proposition}
 
 \begin{proof}
-All coordinates are rational, so the verification reduces to strict rational
-inequalities.  For an ordered pair $i,j$, put $d=c_j-c_i$,
-$p=d\cdot u_i$, and
-\[
- \Delta_{ij}=r_j^2-(|d|^2-p^2),\qquad
- A_{ij}=|d-r_i u_i|^2-r_j^2,\qquad
- T_{ij}=p-r_i.
-\]
-The circle--circle component has two transverse points exactly when
-\[
- (r_i-r_j)^2<|d|^2<(r_i+r_j)^2.
-\]
-When $\Delta_{ij}>0$, the supporting line meets the circle twice.  The
-accepted ray component has one point if $A_{ij}<0$, two points if
-$A_{ij}>0$ and $T_{ij}>0$, and no point if $A_{ij}>0$ and $T_{ij}<0$.
-These alternatives follow by evaluating the convex quadratic
-$|c_i+t u_i-c_j|^2-r_j^2$ at $t=r_i$ and locating its vertex at $t=p$.
-
-For the two supporting stem lines, put
-$D_{ij}=\det(u_i,u_j)$.  When $D_{ij}\ne0$, the parameters of their unique
-line intersection are
-\[
- t_i=\frac{\det(d,u_j)}{D_{ij}},\qquad
- t_j=\frac{\det(d,u_i)}{D_{ij}}.
-\]
-It is a ray--ray point precisely when $t_i>r_i$ and $t_j>r_j$.
-
-Substitution of the displayed rational data into these tests gives the six
-rows of the table.  Appendix~\ref{app:certificate} records every reduced
-fraction and its required sign, making the certificate part of the paper.
-In particular, all circle inequalities are strict, every accepted mixed root
-is simple and away from its anchor, all $D_{ij}$ are nonzero, and both
-ray--ray parameters are strictly beyond their anchor thresholds.  The
-smallest absolute decisive quantity is $151/23400>0$.  The ancillary program
-\path{scripts/certify_rational_base.py} regenerates the same certificate
-using only \texttt{fractions.Fraction}; no floating-point branch or sign
-decision is used.
+All data are rational, so each sign condition is a strict inequality
+between rational numbers.  Appendix~\ref{app:certificate} lists the exact
+value of every quantity involved, with its sign: in every pair the circles
+meet in two points, every mixed intersection has the number of points in the
+table, all $D_{ij}$ are nonzero, and the stems cross beyond both anchors.
+The smallest absolute value among these quantities is $151/23400$.
 \end{proof}
 
 \subsection{Pairwise chambers and a polynomial local family}
 
+We identify the lollipop $L(c,r,u)$ with the pair
+$(c,ru)\in\R^2\times(\R^2\setminus\{0\})$, and give the set of lollipops the
+topology of this open subset of $\R^4$.
+
 \begin{lemma}[pairwise chamber stability]\label{lem:chamber}
-Let $L,M$ be a pair for which the circles are neither tangent nor coincident,
-every accepted circle--stem intersection is transverse and away from an
-anchor, the supporting stem lines are nonparallel, and their finite line
-intersection is not an anchor.  Then there are parameter neighborhoods of
-$L$ and $M$ on which the number of intersections in each of the four
-component pairs is constant.  All the stated strict conditions remain valid
-in those neighborhoods.
+If a pair $L,M$ satisfies strict sign conditions, then there are
+neighborhoods $\mathcal U\ni L$ and $\mathcal V\ni M$ such that every pair
+in $\mathcal U\times\mathcal V$ satisfies the same alternatives, and in
+particular has the same number of points in each partial intersection.
 \end{lemma}
 
 \begin{proof}
-Circle--circle alternatives are determined by strict inequalities involving
-the center distance and the sum and difference of radii.  A mixed component
-is determined by a quadratic in the stem parameter.  Simple accepted roots
-vary continuously.  A double root can occur only outside the accepted
-half-line under the hypotheses; its positive distance from the anchor
-threshold persists under a small perturbation.  Thus the number of accepted
-roots is locally constant.  For the stems, the two supporting-line parameters
-are rational functions of the geometric parameters, with denominator the
-nonzero determinant of the direction vectors.  Their strict positions
-relative to the two anchor thresholds persist.  Intersecting the finitely
-many resulting open conditions proves the lemma.
+The quantities $I^\pm_{ij}$, $\Delta_{ij}$, $A_{ij}$, $T_{ij}$, and $D_{ij}$
+are polynomials in the coordinates of $c$ and $ru$ and in $r=|ru|$ and
+$u=ru/r$, so they are continuous; where $D_{ij}\ne0$, so are $t_i$ and
+$t_j$.  Each alternative is a finite conjunction of strict inequalities
+between these functions, so it holds on a neighborhood of $(L,M)$.  Since
+the alternatives determine the numbers of points, these numbers are constant
+there.
 \end{proof}
+
+A point of $R(c,r,u)$ other than the anchor lies at distance greater than
+$r$ from $c$, so the stem of a lollipop meets its circle only at the anchor.
+Consequently, if neither anchor of a pair $L,M$ lies on the other lollipop,
+then the four partial intersections of the pair are pairwise disjoint: a
+point common to two of them would lie on a circle and the stem of the same
+lollipop, hence be its anchor.  In that case $\#(L\cap M)$ is the sum of the
+four partial counts.  This applies to every pair satisfying strict sign
+conditions, so for the base pairs $\#(Q_i\cap Q_j)$ is the total in
+Proposition~\ref{prop:base}.
 
 \begin{lemma}[local four-crossing family]\label{lem:local4}
 Let $\Lambda$ be the unit lollipop centered at the origin with stem
-$\{(q,0):q\geq1\}$.  There is a continuous family
-$(\Gamma_t)_{0\leq t\leq1/4}$, with $\Gamma_0=\Lambda$, such that every two
-distinct members have exactly four transverse crossings, none at an anchor.
+$\{(\xi,0):\xi\geq1\}$.  There is a continuous family
+$(\Gamma_t)_{0\leq t\leq1/4}$ of lollipops, with $\Gamma_0=\Lambda$, such
+that any two distinct members meet in exactly four points, all of them
+transverse crossings and none of them an anchor.
 \end{lemma}
 
 \begin{proof}
@@ -993,166 +995,229 @@ Set
  c_t=(3t,3t),\qquad v_t=(1-t^2,-2t),\qquad r_t=1+t^2,
 \]
 and let $\Gamma_t$ have center $c_t$, radius $r_t$, and stem
-$\{c_t+qv_t:q\geq1\}$.  Since
+$\{c_t+\xi v_t:\xi\geq1\}$.  Since
 $|v_t|^2=(1-t^2)^2+4t^2=(1+t^2)^2=r_t^2$, the stem is radial and outward.
 
-Fix $0\leq s<t\leq1/4$ and put $\delta=t-s$.  The squared center distance is
-$18\delta^2$, while the radius difference is $\delta(s+t)$.  Hence
+Fix $0\leq s<t\leq1/4$ and put $\omega=t-s$.  The squared center distance is
+$18\omega^2$, while the radius difference is $\omega(s+t)$.  Hence
 \[
- \delta^2(s+t)^2<18\delta^2<(2+s^2+t^2)^2,
+ \omega^2(s+t)^2<18\omega^2<(2+s^2+t^2)^2,
 \]
-so the circles meet transversely twice.
+so the circles meet transversely in two points.
 
 For the stem of $\Gamma_s$ against the circle of $\Gamma_t$, put
 \[
- F_{s,t}(q)=|c_s+qv_s-c_t|^2-r_t^2.
+ f_{s,t}(\xi)=|c_s+\xi v_s-c_t|^2-r_t^2.
 \]
-A direct expansion gives
+A direct expansion gives $f_{s,t}(1)=-\omega \beta_{s,t}$, where
 \[
- F_{s,t}(1)=-\delta B_{s,t},
-\]
-where
-\[
- B_{s,t}=6+8s-16t-6s^2+s^3+s^2t+st^2+t^3
+ \beta_{s,t}=6+8s-16t-6s^2+s^3+s^2t+st^2+t^3
  \geq6-16t-6s^2\geq\frac{13}{8}.
 \]
 Moreover
 \[
- \frac12F'_{s,t}(1)
- =(1+s^2)^2-3\delta(1-2s-s^2)
- \geq1-3\delta\geq\frac14.
+ \frac12f'_{s,t}(1)
+ =(1+s^2)^2-3\omega(1-2s-s^2)
+ \geq1-3\omega\geq\frac14.
 \]
-Since $F''_{s,t}=2|v_s|^2>0$, the function is strictly increasing on
-$[1,\infty)$, begins negative, and tends to infinity.  It has exactly one
-simple zero there.
+Since $f''_{s,t}=2|v_s|^2>0$, the function is strictly increasing on
+$[1,\infty)$, begins negative, and tends to infinity, so it has exactly one
+zero there, and the zero is simple.
 
-In the reverse direction, define
+In the reverse direction, put $g_{s,t}(\xi)=|c_t+\xi v_t-c_s|^2-r_s^2$.  Then
 \[
- G_{s,t}(q)=|c_t+qv_t-c_s|^2-r_s^2.
-\]
-Then
-\[
- G_{s,t}(1)=\delta C_{s,t},
-\quad
- C_{s,t}=6-16s+8t-6t^2+s^3+s^2t+st^2+t^3
+ g_{s,t}(1)=\omega \gamma_{s,t},
+ \qquad
+ \gamma_{s,t}=6-16s+8t-6t^2+s^3+s^2t+st^2+t^3
  >6-8t-6t^2\geq\frac{29}{8},
 \]
 and
 \[
- \frac12G'_{s,t}(1)
- =(1+t^2)^2+3\delta(1-2t-t^2)>0.
+ \frac12g'_{s,t}(1)
+ =(1+t^2)^2+3\omega(1-2t-t^2)>0.
 \]
-Thus $G_{s,t}$ is positive and increasing on $[1,\infty)$, so this mixed
-component is empty.
+Thus $g_{s,t}$ is positive and increasing on $[1,\infty)$, and this mixed
+intersection is empty.
 
-Finally,
-\[
- \det(v_s,v_t)=2(s-t)(1+st)\ne0.
-\]
-Solving $c_s+\lambda v_s=c_t+\mu v_t$ gives
+Finally, $\det(v_s,v_t)=2(s-t)(1+st)\ne0$, and solving
+$c_s+\lambda v_s=c_t+\mu v_t$ gives
 \[
  \lambda=\frac{3(1+2t-t^2)}{2(1+st)},\qquad
  \mu=\frac{3(1+2s-s^2)}{2(1+st)}.
 \]
-Both exceed one, because
-\[
- 1+6t-3t^2-2st>0,
- \qquad 1+6s-3s^2-2st>0;
-\]
-the negative terms in either expression have total magnitude at most
-$5/16$.  Hence the stems meet once beyond both anchors.  That ray--ray point
-lies outside both circles, so it cannot coincide with a circle crossing.  The
-unique mixed point lies beyond the anchor of $\Gamma_s$ and hence outside
-its own circle; it cannot lie on the other stem, because the unique ray--ray
-point lies outside the target circle.  Thus no three component intersections
-coincide.  The total is $2+1+0+1=4$.
+Both exceed one, because the negative terms in
+$1+6t-3t^2-2st$ and $1+6s-3s^2-2st$ have total magnitude at most $5/16$.
+Hence the stems cross once, beyond both anchors.
+
+The conditions $f_{s,t}(1)\ne0$ and $g_{s,t}(1)\ne0$ say that neither anchor
+lies on the other circle, and $\lambda,\mu>1$ say that neither anchor lies on
+the other stem.  By the observation preceding the lemma, $\Gamma_s\cap\Gamma_t$
+consists of $2+1+0+1=4$ points.
 \end{proof}
 
-\begin{lemma}[genericization inside a chamber]\label{lem:genericize}
-Let a finite lollipop arrangement have transverse pairwise crossings away from
-anchors and pairwise nonparallel supporting stem lines.  Every sufficiently
-small product neighborhood preserving its pairwise chambers contains an
-arrangement with no finite triple point and with all pairwise component counts
-unchanged.
-\end{lemma}
-
-\begin{proof}
-Shrink to a product of connected coordinate balls on which
-Lemma~\ref{lem:chamber} preserves every pairwise count and strict condition.
-Choose the lollipops successively.  After $k-1$ have been chosen generically,
-their finite pairwise intersection set $P$ is finite.  For a fixed $p\in P$,
-the parameters $(c,r,\theta)$ for which the next circle contains $p$ lie in
-the zero set of the nonzero real-analytic function
-\[
- g_p(c,r,\theta)=|p-c|^2-r^2.
-\]
-The parameters for which its supporting stem line contains $p$ lie in the
-zero set of the nonzero real-analytic function
-\[
- h_p(c,r,\theta)=\det(p-c,u_\theta).
-\]
-Neither function vanishes identically on a coordinate ball: vary $r$ for
-$g_p$, and vary $c$ transversely to $u_\theta$ for $h_p$.  A proper
-real-analytic zero set is closed with empty interior, hence nowhere dense.
-A finite union of these closed nowhere-dense sets cannot contain the open
-parameter ball.  Choose the $k$-th lollipop outside that union.  It avoids all
-old pairwise intersection points, while the chamber conditions retain all
-pairwise counts, transversality, nonparallelity, and anchor exclusions.
-Induction removes every finite triple point.
-\end{proof}
+\subsection{The four-cluster blow-up}
 
 \begin{lemma}[four-cluster blow-up]\label{lem:blowup}
-For any nonnegative integers $m_0,m_1,m_2,m_3$, there is a generic arrangement
-of $n=\sum_i m_i$ lollipops having
+For any nonnegative integers $m_0,m_1,m_2,m_3$ with sum $n$, there is an
+arrangement of $n$ lollipops in which any two meet in finitely many points,
+no point lies on three of them, and
 \begin{equation}\label{eq:Lm}
+ \sum_{i<j}\#(L_i\cap L_j)=
  4\sum_i\binom{m_i}{2}+5m_0m_1
- +7\sum_{\substack{i<j\\(i,j)\ne(0,1)}}m_i m_j
+ +7\sum_{\substack{i<j\\(i,j)\ne(0,1)}}m_i m_j.
 \end{equation}
-finite crossings.
 \end{lemma}
 
 \begin{proof}
-By Proposition~\ref{prop:base} and Lemma~\ref{lem:chamber}, choose
-neighborhoods $\mathcal U_i$ of $Q_i$ such that every cross-cluster pair in
-$\mathcal U_i\times\mathcal U_j$ has the base component counts and nonparallel
-stems.  Map the local family of Lemma~\ref{lem:local4} to $Q_i$ by a
-similarity.  A sufficiently short initial interval lies in $\mathcal U_i$.
-Choose $m_i$ distinct parameters from it.  Same-cluster pairs have four
-crossings, while cross-cluster pairs have five for $(0,1)$ and seven otherwise.
-All pairwise intersections are transverse and away from anchors.  Apply
-Lemma~\ref{lem:genericize} in a sufficiently small product chamber to remove
-accidental triple points without changing any pair count.  Summing gives
+By Proposition~\ref{prop:base} and Lemma~\ref{lem:chamber}, there are
+neighborhoods $\mathcal U_i$ of $Q_i$ such that every pair in
+$\mathcal U_i\times\mathcal U_j$, $i\ne j$, satisfies the same strict sign
+conditions as $Q_i,Q_j$; by the remark after Lemma~\ref{lem:chamber}, such a
+pair meets in $5$ points if $\{i,j\}=\{0,1\}$ and in $7$ points otherwise.
+Let $\tau_i$ be a similarity of the plane with $\tau_i(\Lambda)=Q_i$ and put
+$\Gamma^i_t=\tau_i(\Gamma_t)$.  By continuity there is $t_0\in(0,1/4]$ with
+$\Gamma^i_t\in\mathcal U_i$ for $0\leq t\leq t_0$.  By
+Lemma~\ref{lem:local4}, two distinct members of one cluster meet in four
+points.
+
+For a point $z=(z_1,z_2)$ and the family of Lemma~\ref{lem:local4},
+\begin{align*}
+ |z-c_t|^2-r_t^2&=-t^4+16t^2-6(z_1+z_2)t+|z|^2-1,\\
+ \det(z-c_t,v_t)&=-3t^3+(z_2+6)t^2+(3-2z_1)t-z_2.
+\end{align*}
+Neither polynomial vanishes identically, so for every $z$ only finitely many
+$t$ put $z$ on the circle or on the supporting stem line of $\Gamma_t$, and,
+applying this to $\tau_i^{-1}(z)$, the same holds for $\Gamma^i_t$.
+
+Choose the $n$ lollipops one at a time, $m_i$ of them of the form
+$\Gamma^i_t$ with $t\in(0,t_0]$.  When a lollipop is chosen, finitely many
+points lie on two of the previously chosen lollipops, and we choose its
+parameter different from the parameters already used in its cluster and
+outside the finitely many values that put one of those points on it.  Every
+pair of the final arrangement meets in finitely many points, and a point on
+three lollipops would lie on two of them before the last of the three was
+chosen, which the choice excludes.  Summing the pair counts gives
 \eqref{eq:Lm}.
+
+Since only finitely many values are excluded at each step, the parameters
+may be taken rational.  Take $\tau_i(x)=c_i+r_i(x_1u_i+x_2u_i^\perp)$, where
+$c_i$ and $r_i$ are the center and radius of $Q_i$ and $u_i^\perp$ is $u_i$
+rotated by $\pi/2$; these data are rational.  For rational $t$ the lollipop
+$\Gamma_t$ has rational center and radius and the rational unit direction
+$v_t/r_t$, so every lollipop of the arrangement has rational center,
+radius, and direction.
 \end{proof}
 
-For $n=\sum_i m_i$, subtracting $4\binom n2$ from \eqref{eq:Lm} gives
-\[
- 3\sum_{i<j}m_i m_j-2m_0m_1.
-\]
-For a fixed multiset of cluster sizes, this is maximized by assigning the two
-smallest sizes to $m_0,m_1$.  Maximizing over all quadruples gives $S(n)$.
-The final arrangement is generic, so the equality case of
-Proposition~\ref{prop:top-region} gives
+For $n=\sum_im_i$, subtracting $4\binom n2$ from the right side of
+\eqref{eq:Lm} leaves $3\sum_{i<j}m_im_j-2m_0m_1$, whose maximum over
+quadruples of total $n$ is $S(n)$ by \eqref{eq:Sdef}.  For a maximizing
+quadruple, the equality case of Proposition~\ref{prop:top-region} gives
 \[
  a_{\Lop}(n)\geq4\binom n2+S(n)+n+1.
 \]
-Together with the upper bound already proved, this completes the proof of
-Theorem~\ref{thm:main}.
+Together with \eqref{eq:upper}, this proves \eqref{eq:mainS}.
 
-\section{Consequences and initial values}\label{sec:values}
+\section{Exact evaluation of \texorpdfstring{$S(n)$}{S(n)} and initial values}\label{sec:values}
 
-Proposition~\ref{prop:exactS} shows that the optimal cluster proportions are
-$3:3:5:5$, with a bounded correction depending only on $n\bmod16$.  Since
-$0\leq\delta_r\leq36$, Theorem~\ref{thm:main} immediately gives
+\begin{proposition}[exact evaluation of $M(n)$ and $S(n)$]\label{prop:exactS}
+Write $n=16k+r$ with $0\leq r<16$.  Then
+\begin{equation}\label{eq:Mclosed}
+ M(n)=\frac{15n^2+\delta_r}{32},\qquad
+ S(n)=\frac{33n^2-\delta_r}{32},
+\end{equation}
+where $\delta_r$ is given in Table~\ref{tab:residues}.  In particular,
+\[
+ S(n)=\left\lfloor\frac{33n^2}{32}\right\rfloor-\chi(n).
+\]
+\end{proposition}
+
+\begin{table}[ht]
+\centering
+\small
+\caption{For $n=16k+r$: a minimizing $t_r$ in the proof of
+Proposition~\ref{prop:exactS}, the correction $\delta_r$, and an offset
+$\eta_r$ such that $(m_0,m_1,m_2,m_3)=(3k,3k,5k,5k)+\eta_r$ attains $M(n)$
+and $S(n)$.}
+\label{tab:residues}
+\begin{tabular}{@{}rcccl@{\qquad}rcccl@{}}
+\toprule
+$r$&$t_r$&$\delta_r$&\multicolumn{2}{c}{$\eta_r$}
+&$r$&$t_r$&$\delta_r$&\multicolumn{2}{c}{$\eta_r$}\\
+\midrule
+0&0&0&&$(0,0,0,0)$ & 8&3&32&&$(1,2,2,3)$\\
+1&0&33&&$(0,0,0,1)$& 9&3&17&&$(1,2,3,3)$\\
+2&0&36&&$(0,0,1,1)$&10&4&4&&$(2,2,3,3)$\\
+3&1&9&&$(0,1,1,1)$&11&4&25&&$(2,2,3,4)$\\
+4&2&16&&$(1,1,1,1)$&12&4&16&&$(2,2,4,4)$\\
+5&2&25&&$(1,1,1,2)$&13&5&9&&$(2,3,4,4)$\\
+6&2&4&&$(1,1,2,2)$&14&5&36&&$(2,3,4,5)$\\
+7&3&17&&$(1,2,2,2)$&15&5&33&&$(2,3,5,5)$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}
+Let $p=m_0+m_1$, let $h=m_0-m_1$, and for an integer $m$ let $o_m\in\{0,1\}$ be
+$1$ exactly when $m$ is odd.  Since
+\[
+ \frac32(m_0^2+m_1^2)+2m_0m_1=\frac54p^2+\frac14h^2,
+\]
+the minimum for fixed $p$ takes $m_0,m_1$ as equal as possible, so that
+$h^2=o_p$.  Balancing $m_2,m_3$ in the same way gives
+\[
+ M(n)=\min_{0\leq p\leq n}
+ \frac{5p^2+3(n-p)^2+o_p+3o_{n-p}}4,
+\]
+and completing the square yields
+\[
+ 32M(n)-15n^2=
+ \min_{0\leq p\leq n}
+ \bigl((8p-3n)^2+8o_p+24o_{n-p}\bigr).
+\]
+
+Now write $n=16k+r$ and $p=6k+t$.  The expression in parentheses becomes
+\begin{equation}\label{eq:residueobjective}
+ (8t-3r)^2+8o_t+24o_{r-t},
+\end{equation}
+which depends only on $r$ and $t$.  Table~\ref{tab:residues} lists a
+minimizing integer $t_r$ and the resulting value $\delta_r$.  The check is
+finite: every $\delta_r$ is at most $36$, whereas $|8t-3r|\geq7$ already
+makes \eqref{eq:residueobjective} at least $49$, so only the one or two
+integers nearest to $3r/8$ compete.  Moreover $0\leq t_r\leq r$, so
+$p=6k+t_r$ is admissible for every $k\geq0$.  This proves
+\eqref{eq:Mclosed}, and the formula for $S(n)$ follows from \eqref{eq:SM}.
+Balancing the two summands of $p$ and of $n-p$ gives the offsets $\eta_r$,
+and direct substitution confirms that
+$\Psi((3k,3k,5k,5k)+\eta_r)=(15n^2+\delta_r)/32$, where $\Psi$, defined in the
+proof of Lemma~\ref{lem:starforest}, is the function minimized in
+\eqref{eq:Mdef}.
+
+Finally, $n^2\equiv r^2\pmod{32}$.  The table shows that
+$\delta_r\equiv r^2\pmod{32}$, and that $\delta_r$ exceeds the least
+nonnegative residue of $r^2$ modulo $32$ by $32$ exactly for
+$r\in\{1,2,8,14,15\}$.  This gives the floor formula.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Equation \eqref{eq:mainS} was proved at the end of Section~\ref{sec:lower},
+and Proposition~\ref{prop:exactS} gives \eqref{eq:Sclosed}.  Since
+$4\binom n2+n+1=2n^2-n+1$ and $2n^2$ is an integer, \eqref{eq:main} follows.
+\end{proof}
+
+The optimal cluster proportions are therefore $3:3:5:5$, with a bounded
+correction depending only on $n\bmod16$.  Since $0\leq\delta_r\leq36$,
 \[
  S(n)=\frac{33}{32}n^2+O(1),\qquad
  a_{\Lop}(n)=\frac{97}{32}n^2-n+O(1).
 \]
-The first values, including the formerly unresolved cases $n=18$ and $20$,
-are as follows.
+Table~\ref{tab:values} lists the first values.  For $5\leq n\leq8$ they
+are the lower bounds of \cite[Table~8]{CKS}.
 
-\begin{center}
+\begin{table}[ht]
+\centering
 \small
+\caption{The first values of $S(n)$ and $a_{\Lop}(n)$.}
+\label{tab:values}
 \begin{tabular}{@{}rrr@{\qquad}rrr@{}}
 \toprule
 $n$&$S(n)$&$a_{\Lop}(n)$&$n$&$S(n)$&$a_{\Lop}(n)$\\
@@ -1170,7 +1235,61 @@ $n$&$S(n)$&$a_{\Lop}(n)$&$n$&$S(n)$&$a_{\Lop}(n)$\\
 10&103&294&&&\\
 \bottomrule
 \end{tabular}
-\end{center}
+\end{table}
+
+\section{Formal verification}\label{sec:lean}
+
+Every numbered result of this paper is formalized in Lean~4 \cite{Lean4}
+with Mathlib \cite{Mathlib}, and checked by the Lean kernel; the source is
+available at
+\url{https://github.com/Siddhartha-Mahajan/lollipop-problem-formalization}.
+The development has one directory for each numbered result, containing its
+formal statement and proof, and every proof depends only on the three
+standard axioms of Lean: propositional extensionality, choice, and soundness
+of quotients.
+
+In the formalization, a lollipop is a pair $(c,v)$ of points of the
+Euclidean plane with $v\ne0$; its circle is $C(c,|v|)$ and its stem is
+$\{c+tv:t\geq1\}$.  The number of regions of an arrangement is the
+cardinality of the set of connected components of the complement of the
+union of its lollipops, and $S(n)$ is the finite maximum \eqref{eq:Sdef}.
+The formal statement of Theorem~\ref{thm:main} asserts, for every $n$, that
+every arrangement of $n$ lollipops has finitely many regions, that
+\eqref{eq:Sclosed} holds, that the set of region counts of such arrangements
+has greatest element $4\binom n2+S(n)+n+1$, and that this number equals the
+right side of \eqref{eq:main}.  The two graphs of Theorem~\ref{thm:colored}
+are encoded by the four-coloring of Section~\ref{sec:zykov}.
+
+The formal proof of Proposition~\ref{prop:top-region} does not use homology.
+It adds the lollipops one at a time and cuts each new lollipop, at its
+intersections with the earlier ones, into arcs whose interiors avoid the
+earlier lollipops.  A formalized Jordan curve theorem shows that each such
+arc divides exactly one existing region into two, and counting the arcs gives
+both the inequality and the equality case.  Lemma~\ref{lem:zykov} is
+formalized in the unit-weight form stated; its formal proof chooses, among
+colorings of maximum weight, one that maximizes the sum of the squared sizes
+of the zero-twin classes, and Lemma~\ref{lem:weighted-turan} has a separate
+formal proof.  The other formal proofs follow the arguments given here.
+
+\section{Concluding remarks}\label{sec:remarks}
+
+An optimal arrangement must attain equality in every step of the upper
+bound: each pair attains the bound \eqref{eq:pointwise-q}, and its graphs
+$D,E$ attain Theorem~\ref{thm:colored}.  This does not determine the optimal
+arrangements themselves, and it would be interesting to know whether every
+optimal arrangement for large $n$ is a cluster arrangement as in
+Section~\ref{sec:lower}.
+
+For lollipops of equal radius, the analogous maximum is stated in
+\cite{Paulsen}, with the construction sketched; it is OEIS A396714 \cite{OEIS}.  Among the problems that
+\cite[\S16]{CKS} leave open is the constrained long-legged letter A of
+\cite[\S13.2]{CKS}.  It would be interesting to see whether a reduction to
+a colored Tur\'an problem, as in Sections~\ref{sec:reduction}
+to~\ref{sec:matrix}, applies there.  Finally, our proof of
+Theorem~\ref{thm:colored} relies on the $3\times4$ matrix inequality, which
+is special to the clique sizes $4$ and $5$; a more conceptual proof, or an
+analogue for other pairs of clique sizes, would be of interest.
+
 
 \appendix
 
@@ -1178,33 +1297,20 @@ $n$&$S(n)$&$a_{\Lop}(n)$&$n$&$S(n)$&$a_{\Lop}(n)$\\
 \label{app:certificate}
 
 This appendix supplies the complete exact certificate used in
-Proposition~\ref{prop:base}.  For a pair $Q_i,Q_j$, put $d=c_j-c_i$ and define
-\[
- I^-_{ij}=|d|^2-(r_i-r_j)^2,
- \qquad
- I^+_{ij}=(r_i+r_j)^2-|d|^2.
-\]
-The conditions $I^-_{ij}>0$ and $I^+_{ij}>0$ certify two transverse
-circle--circle intersections.  For an ordered pair $i,j$, define
-\[
- \Delta_{ij}=r_j^2-\bigl(|d|^2-(d\cdot u_i)^2\bigr),\qquad
- A_{ij}=|d-r_i u_i|^2-r_j^2,\qquad
- T_{ij}=d\cdot u_i-r_i.
-\]
-Here $\Delta_{ij}>0$ says that the supporting line meets the target circle.
-If $A_{ij}<0$, exactly one root is accepted by the ray; if $A_{ij}>0$ and
-$T_{ij}>0$, both roots are accepted; and if $A_{ij}>0$ and $T_{ij}<0$, no
-root is accepted.  Finally, let
-\[
- D_{ij}=\det(u_i,u_j),\qquad
- U_i=t_i-r_i,\qquad U_j=t_j-r_j,
-\]
-where $t_i,t_j$ are the supporting-line intersection parameters from
-Proposition~\ref{prop:base}.  The conditions $D_{ij}\ne0$ and $U_i,U_j>0$
-certify one transverse ray--ray intersection beyond both anchors.
+Proposition~\ref{prop:base}, in the notation of Section~\ref{sec:lower}.
+For each pair $Q_i,Q_j$ it lists $I^\pm_{ij}$; for both orders of the pair,
+$\Delta_{ij}$, $A_{ij}$, and $T_{ij}$; and $D_{ij}$ together with
+$U_i=t_i-r_i$ and $U_j=t_j-r_j$.  By the alternatives of
+Section~\ref{sec:lower}, positive $I^\pm_{ij}$ give two circle points,
+$\Delta_{ij}>0$ with $A_{ij}>0$ and $T_{ij}>0$ gives two points of
+$R_i\cap C_j$, $A_{ij}>0$ with $T_{ij}<0$ gives none, and $D_{ij}\ne0$ with
+$U_i,U_j>0$ gives one crossing of the stems.
 
-Every number in Table~\ref{tab:certificate} is an exact reduced fraction.
-The signs imply the component vector $(2,2,0,1)$ for $Q_0,Q_1$ and
+Every number in Table~\ref{tab:certificate} is an exact reduced fraction,
+and the column ``sign'' records its actual sign.  Not every sign is needed:
+for $D_{ij}$ only $D_{ij}\ne0$ matters, and $\Delta_{ij}$ matters only when
+$A_{ij}<0$ or $T_{ij}>0$.
+The signs give the partial counts $(2,2,0,1)$ for $Q_0,Q_1$ and
 $(2,2,2,1)$ for each of the other five pairs.  Thus the total number of
 crossings is $5+5\cdot7=40$.
 
@@ -1217,12 +1323,12 @@ crossings is $5+5\cdot7=40$.
 \caption{Complete exact sign certificate for the rational base.}
 \label{tab:certificate}\\
 \toprule
-pair&test&required sign&exact value\\
+pair&test&sign&exact value\\
 \midrule
 \endfirsthead
 \multicolumn{4}{c}{\tablename\ \thetable\ continued}\\
 \toprule
-pair&test&required sign&exact value\\
+pair&test&sign&exact value\\
 \midrule
 \endhead
 \midrule
@@ -1310,69 +1416,94 @@ are therefore strict with a positive rational margin.
 
 \section*{Reproducibility statement}
 
-The ancillary bundle contains the complete \LaTeX{} source, the compiled PDF,
-the exact rational verifier for Proposition~\ref{prop:base}, a symbolic
-checker for the polynomial local family, an independent checker for the
-closed form in Proposition~\ref{prop:exactS}, their machine-readable outputs,
-and SHA-256 checksums.  The command
-\path{python3 scripts/run_all_checks.py} runs all ancillary checks and confirms
-that the $66$ appendix rows match the regenerated CSV certificate.  The
-rational base verifier uses no floating-point branch or sign decision.  The
-computer checks are reproducibility aids; the proofs in the paper are symbolic
-and do not depend on a finite search.
+The Lean formalization described in Section~\ref{sec:lean} checks every
+numbered result.  The ancillary bundle contains the \LaTeX{} source, the
+compiled PDF, the exact rational verifier for Proposition~\ref{prop:base}, a
+symbolic checker for the polynomial family of Lemma~\ref{lem:local4}, an
+independent checker for the closed form in Proposition~\ref{prop:exactS},
+their machine-readable outputs, and SHA-256 checksums.  The command
+\texttt{python3} \path{scripts/run_all_checks.py} runs these checks and confirms that
+the $66$ rows of Appendix~\ref{app:certificate} match the regenerated
+certificate.  All of these computations are exact.  The figures are
+generated from the same data by \path{scripts/make_figures.py}.
 
 \section*{Acknowledgments}
 
 We thank David O. H. Cutler, Jonas Karlsson, and Neil J. A. Sloane for the
 lollipop problem and for the geometric ideas and constructions on which this
-work builds.
+work builds.  We thank Matthias Paulsen for the intriguing pairs and the
+five-circle lemma, which supply the second obstruction used here, and for
+his work on the problem, on which our upper bound builds.
 
-\clearpage
+\section*{Use of AI tools}
+
+The Lean formalization and its proofs were generated with GPT-5.6 Sol and
+GPT-6 Astra (OpenAI) and Claude Sonnet 5.5 (Anthropic).  The main ideas came
+from the OpenAI models, and Claude Sonnet 5.5 completed the formalization
+where they had left it.  Every formal proof is checked by the Lean kernel.
+
 \begingroup
 \small
-\begin{thebibliography}{9}
-
-\bibitem{CKS}
-D. O. H. Cutler, J. Karlsson, and N. J. A. Sloane,
-\emph{Cutting a Pancake with an Exotic Knife},
-arXiv:2511.15864v3 [math.CO], 19 April 2026,
-\url{https://arxiv.org/abs/2511.15864}.
-
-\bibitem{MahajanChopra}
-S. Mahajan and P. Chopra,
-\emph{A Two-Graph Refinement of Paulsen's Lollipop Bounds},
-arXiv:2606.06064v1 [math.CO], 4 June 2026,
-\url{https://arxiv.org/abs/2606.06064}.
-
-\bibitem{OEIS}
-OEIS Foundation Inc.,
-\emph{The On-Line Encyclopedia of Integer Sequences}, entry A389624,
-``Maximum number of regions that can be formed in the plane by drawing
-lollipop (or qoppa) shapes of any size and orientation,''
-\url{https://oeis.org/A389624}.
-
-\bibitem{Paulsen}
-M. Paulsen,
-\emph{The Lollipop Problem}, 2026,
-\url{https://math.mp42.de/lollipop/}.
+\begin{thebibliography}{99}
 
 \bibitem{BCR}
 J. Bochnak, M. Coste, and M.-F. Roy,
 \emph{Real Algebraic Geometry}, Springer, 1998.
 
+\bibitem{CKS}
+D. O. H. Cutler, J. Karlsson, and N. J. A. Sloane,
+Cutting a pancake with an exotic knife,
+\emph{Journal of Integer Sequences} \textbf{29} (2026), Article 26.4.5.
+
+\bibitem{Coxeter}
+H. S. M. Coxeter,
+The inversive plane and hyperbolic space,
+\emph{Abhandlungen aus dem Mathematischen Seminar der Universit\"at Hamburg}
+\textbf{29} (1966), 217--242.
+
+\bibitem{Lean4}
+L. de Moura and S. Ullrich,
+The Lean~4 theorem prover and programming language,
+in \emph{Automated Deduction -- CADE 28}, Lecture Notes in Computer Science
+\textbf{12699}, Springer, 2021, 625--635.
+
 \bibitem{Hatcher}
 A. Hatcher,
 \emph{Algebraic Topology}, Cambridge University Press, 2002.
 
+\bibitem{MahajanChopra}
+S. Mahajan and P. Chopra,
+A two-graph refinement of Paulsen's lollipop bounds,
+arXiv:2606.06064v1 [math.CO], 4 June 2026,
+\url{https://arxiv.org/abs/2606.06064}.
+
+\bibitem{Mathlib}
+The mathlib Community,
+The Lean mathematical library,
+in \emph{Proceedings of the 9th ACM SIGPLAN International Conference on
+Certified Programs and Proofs (CPP 2020)}, ACM, 2020, 367--381.
+
+\bibitem{OEIS}
+OEIS Foundation Inc.,
+\emph{The On-Line Encyclopedia of Integer Sequences},
+\url{https://oeis.org}; entries A389624 and A396714.
+
+\bibitem{Paulsen}
+M. Paulsen,
+The lollipop problem, web page, 2026,
+\url{https://math.mp42.de/lollipop/}.
+
 \bibitem{Turan}
 P. Tur\'an,
 On an extremal problem in graph theory,
-\emph{Matematikai es Fizikai Lapok} \textbf{48} (1941), 436--452.
+\emph{Matematikai \'es Fizikai Lapok} \textbf{48} (1941), 436--452
+(in Hungarian).
 
 \bibitem{Zykov}
 A. A. Zykov,
 On some properties of linear complexes,
-\emph{Matematicheskii Sbornik} \textbf{24} (1949), 163--188.
+\emph{Matematicheskii Sbornik (N.S.)} \textbf{24(66)} (1949), 163--188
+(in Russian).
 
 \end{thebibliography}
 \endgroup

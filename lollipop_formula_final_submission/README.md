@@ -1,8 +1,10 @@
-# A Colored Turán Proof of the Exact Lollipop Formula
+# The Maximum Number of Regions Formed by n Lollipops
 
-This is the final manuscript and reproducibility bundle. It contains a single,
-self-contained LaTeX source file, the compiled PDF, and ancillary verification
-programs. No Lean files are included.
+This is the manuscript and reproducibility bundle. It contains the LaTeX
+source with its TikZ figures, the compiled PDF, and ancillary verification
+programs. Every numbered result of the paper is also formalized in Lean 4;
+the formalization lives in the parent repository (`../Lollipop/`) and is
+described in Section 10 of the paper.
 
 ## Main result
 
@@ -21,18 +23,22 @@ a_L(n) = floor(97 n^2 / 32) - n + 1 - chi(n).
 ```
 
 The upper bound applies to arbitrary arrangements, including degenerate ones.
-The lower bound is realized by a generic four-cluster construction.
+The lower bound is a rigorous version of the four-cluster construction of
+Cutler, Karlsson, and Sloane (J. Integer Sequences 29 (2026), Article 26.4.5).
 
 ## Bundle layout
 
 - `manuscript/lollipop_formula.tex` — complete LaTeX source.
 - `manuscript/lollipop_formula.pdf` — compiled manuscript.
+- `manuscript/figures/` — TikZ code for the three figures.
 - `scripts/certify_rational_base.py` — exact rational verification of the
   four-lollipop base; regenerates the JSON, text, and CSV certificate.
 - `scripts/verify_local_family.py` — exact symbolic checks and supplementary
   rational/numerical checks for the polynomial local family.
 - `scripts/verify_closed_form.py` — integer-only verification of the period-16
   formulas and displayed optimal quadruples for `0 <= n <= 4096`.
+- `scripts/make_figures.py` — regenerates `manuscript/figures/` from the
+  explicit data and checks the crossing counts stated in the captions.
 - `scripts/run_all_checks.py` — runs all three checks and compares all 66
   appendix entries with the regenerated CSV certificate.
 - `verification/` — machine-readable and human-readable checker outputs.
@@ -41,15 +47,17 @@ The lower bound is realized by a generic four-cluster construction.
 
 ## Compile the manuscript
 
-A standard current TeX Live installation is sufficient. From the bundle root:
+A standard current TeX Live installation, or Tectonic, is sufficient. From the
+bundle root:
 
 ```bash
 cd manuscript
 latexmk -pdf -interaction=nonstopmode -halt-on-error lollipop_formula.tex
+# or: tectonic lollipop_formula.tex
 ```
 
-The manuscript has no external figures, bibliography database, or custom style
-files.
+The figures are TikZ code included from `manuscript/figures/`; there is no
+bibliography database and there are no custom style files.
 
 ## Run the ancillary checks
 

@@ -5,9 +5,13 @@ requirements.txt
 SHA256SUMS
 manuscript/lollipop_formula.tex
 manuscript/lollipop_formula.pdf
+manuscript/figures/fig_lollipop.tex
+manuscript/figures/fig_intriguing.tex
+manuscript/figures/fig_base.tex
 scripts/certify_rational_base.py
 scripts/verify_local_family.py
 scripts/verify_closed_form.py
+scripts/make_figures.py
 scripts/run_all_checks.py
 verification/README.md
 verification/rational_base_verification.json
