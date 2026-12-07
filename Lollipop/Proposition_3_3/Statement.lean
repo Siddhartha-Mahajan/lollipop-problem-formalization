@@ -17,4 +17,6 @@ def Statement : Prop :=
     (PairGeometry.Close L M -> PairGeometry.Intriguing L M ->
       pairExcess L M <= 4)
 
+theorem holds : Statement := proof
+
 end Lollipop.Manuscript.Proposition_3_3

@@ -1,19 +1,6 @@
 import Lollipop.Lemma_3_1.Proof
 
 /-!
-This is the substantive proof compilation unit for `Proposition_3_3`.
-All project proof components used below are integrated here or imported
-directly from another manuscript-numbered `Proof.lean` file.
--/
-
-/-!
-The manuscript-facing proposition is repeated here as `CoreStatement` so
-this proof module does not cyclically import its public statement module.
-`Statement.lean` imports this file and exposes the same expression under the
-public name `Statement`.
--/
-
-/-!
 Manuscript Proposition 3.3 (`prop:pair-savings`): the universal, close,
 intriguing, and combined close/intriguing pair-excess bounds.
 -/
@@ -31,8 +18,6 @@ def CoreStatement : Prop :=
       pairExcess L M <= 4)
 
 end Lollipop.Manuscript.Proposition_3_3
-
-/-! The actual numbered proof. -/
 
 namespace Lollipop.Manuscript.Proposition_3_3
 

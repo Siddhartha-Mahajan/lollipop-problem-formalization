@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.JordanBridge
 import JordanCurveTheorem.SectionAA_RectagApprox
 import Mathlib.Tactic
@@ -73,22 +73,6 @@ theorem isConnected_compl_simpleArc {C : Set Point}
       U V hUo hVo hcoverA hdisjA with hAU | hAV
   · exact hpU (hAU hpA)
   · exact hqV (hAV hqA)
-
-/-- A simple-arc complement has exactly one connected component. -/
-theorem componentCount_compl_simpleArc_eq_one {C : Set Point}
-    (hC : IsSimpleArc C) :
-    componentCount (Cᶜ) = 1 := by
-  have hconn : IsConnected Cᶜ := isConnected_compl_simpleArc hC
-  letI : ConnectedSpace (Cᶜ : Set Point) := Subtype.connectedSpace hconn
-  simp [componentCount]
-
-/-- The connected-component quotient of a simple-arc complement is finite. -/
-theorem finite_connectedComponents_compl_simpleArc {C : Set Point}
-    (hC : IsSimpleArc C) :
-    Finite (ConnectedComponents (Cᶜ : Set Point)) := by
-  have hconn : IsConnected Cᶜ := isConnected_compl_simpleArc hC
-  letI : ConnectedSpace (Cᶜ : Set Point) := Subtype.connectedSpace hconn
-  infer_instance
 
 end SimpleArcComplement
 end EndToEnd

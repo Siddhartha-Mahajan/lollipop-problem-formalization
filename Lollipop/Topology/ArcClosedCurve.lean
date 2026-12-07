@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.JordanBridge
 import JordanCurveTheorem.SectionJ_PathConnectivity
 import Mathlib.Tactic
@@ -145,18 +145,6 @@ theorem isSimpleClosedCurve_union_of_two_arcs
       linarith
   · simp only [h]
     norm_num [hf0, hg0]
-
-/-- The union in the preceding theorem has exactly two complementary
-components. -/
-theorem complement_componentCount_eq_two_of_two_arcs
-    {A B : Set Point} {x z : Point}
-    (hA : IsSimpleArcEnd A x z)
-    (hB : IsSimpleArcEnd B x z)
-    (hxz : x ≠ z)
-    (hinter : A ∩ B ⊆ {x, z}) :
-    componentCount ((A ∪ B)ᶜ) = 2 :=
-  JordanBridge.jordan_complement_componentCount_eq_two
-    (isSimpleClosedCurve_union_of_two_arcs hA hB hxz hinter)
 
 end ArcClosedCurve
 end EndToEnd

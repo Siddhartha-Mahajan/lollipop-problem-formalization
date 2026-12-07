@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.Carrier.Defs
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
 
@@ -40,7 +40,6 @@ lemma norm_circlePt_sub (θ : ℝ) : ‖circlePt L θ - L.center‖ = L.radius :
 
 lemma continuous_circlePt : Continuous (circlePt L) := by
   unfold circlePt; fun_prop
-
 
 lemma exists_width {D : Set Point} (hD : IsClosed D) {α β : ℝ}
     (hopen : ∀ θ ∈ Ioo α β, circlePt L θ ∉ D) :
@@ -100,7 +99,6 @@ lemma dist_tube (w : ℝ → ℝ) (θ u : ℝ) :
     ring
   rw [this, norm_smul, norm_circlePt_sub, Real.norm_eq_abs, abs_div, abs_neg, abs_of_pos hr]
   field_simp
-
 
 /-- KEY LEMMA: the tube map is open on `Ioo α β ×ˢ Ioo (-1) 1`. -/
 lemma isOpen_image_tube {w : ℝ → ℝ} (hw : Continuous w) {α β : ℝ} (hβ : β ≤ α + 2 * Real.pi)
@@ -257,7 +255,6 @@ lemma isOpen_image_tube {w : ℝ → ℝ} (hw : Continuous w) {α β : ℝ} (hβ
   rw [h2]
   exact hΨ_open _ h1
 
-
 lemma tube_nonneg {w : ℝ → ℝ} (hwle : ∀ θ, w θ ≤ L.radius / 2) {θ u : ℝ} (hw : 0 < w θ)
     (hu : u ∈ Ioo (-1 : ℝ) 1) : 0 ≤ L.radius + u * w θ := by
   have := L.radius_pos
@@ -292,104 +289,6 @@ lemma preconnected_tube_image {w : ℝ → ℝ} (hw : Continuous w) {a b c d : �
 
 end CircleAux
 open CircleAux
-
-
-/-- Collars (with germs) for a circular arc. -/
-theorem circle_collars (L : Lollipop) {D : Set Point} (hD : IsClosed D)
-    {α β : ℝ} (hαβ : α < β) (hβ : β ≤ α + 2 * Real.pi)
-    (hopen : ∀ θ ∈ Ioo α β, circlePt L θ ∉ D)
-    (hend : circlePt L α ∈ D ∧ circlePt L β ∈ D) :
-    ∃ U S₁ S₂ : Set Point,
-      Collars D (circleArcSet L α β) S₁ S₂ U ∧
-      ∀ θ₀ ∈ Ioo α β, ∀ δ : ℝ, 0 < δ → Icc (θ₀ - δ) (θ₀ + δ) ⊆ Ioo α β →
-        Germ (circleArcSet L α β) S₁ S₂ U (circlePt L '' Ioo (θ₀ - δ) (θ₀ + δ)) := by
-  obtain ⟨w, hw, hwle, hwpos, hwdist⟩ := exists_width L hD hopen
-  have hΩ : IsOpen (Ioo α β ×ˢ Ioo (-1 : ℝ) 1) := isOpen_Ioo.prod isOpen_Ioo
-  have hmid : (α + β) / 2 ∈ Ioo α β := ⟨by linarith, by linarith⟩
-  refine ⟨tube L w '' (Ioo α β ×ˢ Ioo (-1 : ℝ) 1),
-    tube L w '' (Ioo α β ×ˢ Ioo (-1 : ℝ) 0), tube L w '' (Ioo α β ×ˢ Ioo (0 : ℝ) 1), ?_, ?_⟩
-  · refine
-      { isOpen_U := isOpen_image_tube L hw hβ hwle hwpos hΩ subset_rfl
-        new_sub := ?_
-        U_sub := ?_
-        pre₁ := preconnected_tube_image L hw
-        pre₂ := preconnected_tube_image L hw
-        sub₁ := ?_
-        sub₂ := ?_
-        cover := ?_
-        ne₁ := ?_
-        ne₂ := ?_ }
-    · rintro z ⟨θ, hθ, rfl⟩ hzD
-      have hθα : θ ≠ α := by rintro rfl; exact hzD hend.1
-      have hθβ : θ ≠ β := by rintro rfl; exact hzD hend.2
-      have hθ' : θ ∈ Ioo α β := ⟨lt_of_le_of_ne hθ.1 (Ne.symm hθα), lt_of_le_of_ne hθ.2 hθβ⟩
-      exact ⟨(θ, 0), ⟨hθ', by norm_num, by norm_num⟩, tube_zero L w θ⟩
-    · rintro _ ⟨⟨θ, u⟩, ⟨hθ, hu⟩, rfl⟩ hD'
-      have h1 := hwdist θ hθ _ hD'
-      rw [dist_tube] at h1
-      have h2 : |u * w θ| ≤ w θ := by
-        rw [abs_mul, abs_of_pos (hwpos θ hθ)]
-        have : |u| ≤ 1 := abs_le.2 ⟨hu.1.le, hu.2.le⟩
-        nlinarith [hwpos θ hθ]
-      linarith
-    · rintro _ ⟨⟨θ, u⟩, ⟨hθ, hu⟩, rfl⟩
-      have hu' : u ∈ Ioo (-1 : ℝ) 1 := ⟨hu.1, by linarith [hu.2]⟩
-      refine ⟨⟨(θ, u), ⟨hθ, hu'⟩, rfl⟩, ?_⟩
-      rintro ⟨θ', _, h⟩
-      exact tube_norm_lt L hwle (hwpos θ hθ) hu' hu.2 h.symm
-    · rintro _ ⟨⟨θ, u⟩, ⟨hθ, hu⟩, rfl⟩
-      have hu' : u ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith [hu.1], hu.2⟩
-      refine ⟨⟨(θ, u), ⟨hθ, hu'⟩, rfl⟩, ?_⟩
-      rintro ⟨θ', _, h⟩
-      exact tube_not_circle_pos L hwle (hwpos θ hθ) hu' hu.1.ne' h.symm
-    · rintro x ⟨⟨θ, u⟩, ⟨hθ, hu⟩, rfl⟩ hxE
-      have hne : u ≠ 0 := by
-        rintro rfl
-        rw [tube_zero] at hxE
-        exact hxE ⟨θ, ⟨hθ.1.le, hθ.2.le⟩, rfl⟩
-      rcases lt_or_gt_of_ne hne with h | h
-      · exact Or.inl ⟨(θ, u), ⟨hθ, hu.1, h⟩, rfl⟩
-      · exact Or.inr ⟨(θ, u), ⟨hθ, h, hu.2⟩, rfl⟩
-    · exact ⟨_, ⟨((α + β) / 2, -1 / 2), ⟨hmid, by norm_num, by norm_num⟩, rfl⟩⟩
-    · exact ⟨_, ⟨((α + β) / 2, 1 / 2), ⟨hmid, by norm_num, by norm_num⟩, rfl⟩⟩
-  · intro θ₀ hθ₀ δ hδ hsub
-    have hI : Ioo (θ₀ - δ) (θ₀ + δ) ⊆ Ioo α β := fun x hx => hsub ⟨hx.1.le, hx.2.le⟩
-    have hΩ' : IsOpen (Ioo (θ₀ - δ) (θ₀ + δ) ×ˢ Ioo (-1 : ℝ) 1) := isOpen_Ioo.prod isOpen_Ioo
-    have hΩsub : Ioo (θ₀ - δ) (θ₀ + δ) ×ˢ Ioo (-1 : ℝ) 1 ⊆ Ioo α β ×ˢ Ioo (-1 : ℝ) 1 :=
-      prod_mono hI subset_rfl
-    have hθ₀' : θ₀ ∈ Ioo (θ₀ - δ) (θ₀ + δ) := ⟨by linarith, by linarith⟩
-    refine ⟨⟨tube L w '' (Ioo (θ₀ - δ) (θ₀ + δ) ×ˢ Ioo (-1 : ℝ) 1),
-      tube L w '' (Ioo (θ₀ - δ) (θ₀ + δ) ×ˢ Ioo (-1 : ℝ) 0),
-      tube L w '' (Ioo (θ₀ - δ) (θ₀ + δ) ×ˢ Ioo (0 : ℝ) 1), ?_⟩⟩
-    refine ⟨isOpen_image_tube L hw hβ hwle hwpos hΩ' hΩsub, image_mono hΩsub, ?_,
-      preconnected_tube_image L hw, preconnected_tube_image L hw,
-      ⟨_, ⟨(θ₀, -1 / 2), ⟨hθ₀', by norm_num, by norm_num⟩, rfl⟩⟩,
-      ⟨_, ⟨(θ₀, 1 / 2), ⟨hθ₀', by norm_num, by norm_num⟩, rfl⟩⟩,
-      image_mono (prod_mono hI subset_rfl), image_mono (prod_mono hI subset_rfl), ?_⟩
-    · ext x
-      constructor
-      · rintro ⟨⟨⟨θ, u⟩, ⟨hθ, hu⟩, rfl⟩, ⟨θ', _, h⟩⟩
-        have hθ' := hI hθ
-        have hu0 := u_eq_zero_of_circle L hwle (hwpos θ hθ') hu h.symm
-        subst hu0
-        rw [tube_zero]
-        exact ⟨θ, hθ, rfl⟩
-      · rintro ⟨θ, hθ, rfl⟩
-        refine ⟨⟨(θ, 0), ⟨hθ, by norm_num, by norm_num⟩, tube_zero L w θ⟩, ?_⟩
-        have := hI hθ
-        exact ⟨θ, ⟨this.1.le, this.2.le⟩, rfl⟩
-    · rintro x ⟨⟨⟨θ, u⟩, ⟨hθ, hu⟩, rfl⟩, hxE⟩
-      have hne : u ≠ 0 := by
-        rintro rfl
-        rw [tube_zero] at hxE
-        have := hI hθ
-        exact hxE ⟨θ, ⟨this.1.le, this.2.le⟩, rfl⟩
-      rcases lt_or_gt_of_ne hne with h | h
-      · exact Or.inl ⟨(θ, u), ⟨hθ, hu.1, h⟩, rfl⟩
-      · exact Or.inr ⟨(θ, u), ⟨hθ, h, hu.2⟩, rfl⟩
-
-#print axioms circle_collars
-
 
 end Pieces
 end EndToEnd

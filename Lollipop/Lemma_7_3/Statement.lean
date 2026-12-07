@@ -9,4 +9,6 @@ namespace Lollipop.Manuscript.Lemma_7_3
 
 abbrev Statement : Prop := StarForestMinimumStatement
 
+theorem holds : Statement := proof
+
 end Lollipop.Manuscript.Lemma_7_3

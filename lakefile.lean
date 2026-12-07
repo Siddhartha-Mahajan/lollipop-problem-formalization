@@ -11,6 +11,4 @@ require mathlib from git
 @[default_target]
 lean_lib Lollipop where
 
-lean_lib old_lean_folder where
-
 lean_lib JordanCurveTheorem where

@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.ComponentLifting
 import JordanCurveTheorem.JordanCurveTheoremStatement
 import Mathlib.Topology.Connected.Clopen
@@ -209,48 +209,6 @@ noncomputable def componentsEquivBool
     (side_pairwise_disjoint hAB)
     (iUnion_side hcover)
     (side_isConnected hAconn hBconn hAC hBC)
-
-/-- Component-count form of the separation data returned by the Jordan curve
-theorem. -/
-theorem componentCount_complement_eq_two_of_sides
-    {C A B : Set Point}
-    (hAopen : IsOpen A) (hBopen : IsOpen B)
-    (hAconn : IsConnected A) (hBconn : IsConnected B)
-    (hAB : Disjoint A B) (hAC : Disjoint A C) (hBC : Disjoint B C)
-    (hcover : A ∪ B ∪ C = Set.univ) :
-    Nat.card (ConnectedComponents (Complement C)) = 2 := by
-  calc
-    Nat.card (ConnectedComponents (Complement C)) = Nat.card Bool :=
-      Nat.card_congr
-        (componentsEquivBool hAopen hBopen hAconn hBconn
-          hAB hAC hBC hcover)
-    _ = 2 := by norm_num
-
-/-- A simple closed curve has exactly two complementary connected components,
-expressed in the concrete endpoint's component-count model. -/
-theorem jordan_complement_componentCount_eq_two
-    {C : Set Point} (hC : IsSimpleClosedCurve C) :
-    componentCount (Cᶜ) = 2 := by
-  rcases JordanCurveTheorem.jordan_curve_theorem hC with
-    ⟨A, B, hAopen, hBopen, hAconn, hBconn,
-      hAB, hAC, hBC, hcover⟩
-  simpa [componentCount, Complement] using
-    componentCount_complement_eq_two_of_sides
-      hAopen hBopen hAconn hBconn hAB hAC hBC hcover
-
-/-- The Jordan complement component type is finite. -/
-theorem finite_components_jordan_complement
-    {C : Set Point} (hC : IsSimpleClosedCurve C) :
-    Finite (ConnectedComponents (Cᶜ : Set Point)) := by
-  rcases JordanCurveTheorem.jordan_curve_theorem hC with
-    ⟨A, B, hAopen, hBopen, hAconn, hBconn,
-      hAB, hAC, hBC, hcover⟩
-  simpa [Complement] using
-    Finite.of_injective
-      (componentsEquivBool hAopen hBopen hAconn hBconn
-        hAB hAC hBC hcover)
-      (componentsEquivBool hAopen hBopen hAconn hBconn
-        hAB hAC hBC hcover).injective
 
 /-- Closed-set complement membership in a connected component is equivalent
 to an avoiding simple arc. -/

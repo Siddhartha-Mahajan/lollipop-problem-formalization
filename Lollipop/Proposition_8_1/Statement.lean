@@ -24,4 +24,6 @@ def Statement : Prop :=
     pairCrossingCount RationalBase.Q1 RationalBase.Q3 +
     pairCrossingCount RationalBase.Q2 RationalBase.Q3 = 40
 
+theorem holds : Statement := proof
+
 end Lollipop.Manuscript.Proposition_8_1

@@ -9,4 +9,6 @@ namespace Lollipop.Manuscript.Lemma_7_2
 
 abbrev Statement : Prop := SupportCompressionStatement
 
+theorem holds : Statement := proof
+
 end Lollipop.Manuscript.Lemma_7_2

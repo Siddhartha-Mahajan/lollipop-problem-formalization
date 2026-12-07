@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.Carrier.Defs
 import Lollipop.Topology.Carrier.Defs2
 import Lollipop.Topology.Carrier.CircleCollars
@@ -41,9 +41,6 @@ theorem hatSet_eq_compl (D : Set Point) : hatSet D = ((↑) '' Dᶜ : Set Sphere
 
 theorem norm_stemPt_sub (L : Lollipop) (t : ℝ) :
     ‖stemPt L t - L.center‖ = |t| * ‖L.radial‖ := HatAux.norm_stemPt_sub L t
-
-theorem stem_mem_iff (L : Lollipop) (p : Point) :
-    p ∈ L.stem ↔ ∃ t : ℝ, 1 ≤ t ∧ p = stemPt L t := Iff.rfl
 
 /-- Capped radial coordinate; `∞ ↦ M`. -/
 def gfun (L : Lollipop) (M : ℝ) : Sphere2 → ℝ :=
@@ -136,7 +133,6 @@ theorem hatCarrier_isConnected_aux (L : Lollipop) : IsConnected (hatCarrier L) :
       · exact Or.inr (Or.inr hx)
   rw [heq] at h3
   exact h3
-
 
 theorem circlePt_add_int_mul_two_pi (L : Lollipop) (θ : ℝ) (k : ℤ) :
     circlePt L (θ + k * (2 * Real.pi)) = circlePt L θ := by
@@ -358,7 +354,6 @@ theorem transfer (L : Lollipop) {Z : Set Sphere2} (hZc : IsPreconnected Z)
     · rw [← hz]; exact hA
     · exact absurd (hA hzZ) hzC
 
-
 end ConnAux
 
 /-- Closed connected subsets of the compactified lollipop containing two stem
@@ -433,7 +428,6 @@ theorem isClosed_hatSet {D : Set Point} (hD : IsClosed D) : IsClosed (hatSet D) 
 theorem isClosed_hatCarrier (L : Lollipop) : IsClosed (hatCarrier L) := by
   have h := isClosed_hatSet L.isClosed_carrier
   exact h
-
 
 end Pieces
 end EndToEnd

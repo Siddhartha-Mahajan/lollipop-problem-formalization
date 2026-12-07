@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.Carrier.LocalSides
 import Mathlib.Geometry.Euclidean.Inversion.Calculus
 
@@ -26,9 +26,6 @@ def ψ (q : Point) : Point → Point := EuclideanGeometry.inversion q 1
 
 /-- Extension to the sphere, `∞ ↦ q`. -/
 def Ψ (q : Point) (x : Sphere2) : Point := OnePoint.elim x q (ψ q)
-
-lemma Ψ_infty (q : Point) : Ψ q infinity = q := rfl
-lemma Ψ_fin (q p : Point) : Ψ q (finitePoint p) = ψ q p := rfl
 
 lemma ψ_ψ (q x : Point) : ψ q (ψ q x) = x :=
   EuclideanGeometry.inversion_inversion q one_ne_zero x
@@ -270,7 +267,6 @@ theorem sphere_local_sides_separated_of (hB1 : LocalSidesStmt)
   have hWc : IsPreconnected (ψ q '' W) := hW.image _ ((ψ_continuousOn q).mono hWq)
   exact hmain (ψ q n₁) ⟨n₁, hn₁, rfl⟩ (ψ q n₂) ⟨n₂, hn₂, rfl⟩
     (hWc.subset_connectedComponentIn ⟨n₁, h1W, rfl⟩ hWsub ⟨n₂, h2W, rfl⟩)
-
 
 theorem sphere_local_sides_separated
     (q : Point) {R G : Set Sphere2} {u v : Sphere2} (huv : u ≠ v)

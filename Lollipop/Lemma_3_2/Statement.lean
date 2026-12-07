@@ -19,4 +19,6 @@ def Statement : Prop :=
     (((rc L M \ cc L M).Nonempty /\ (cr L M \ cc L M).Nonempty) ->
       rr L M = ∅)
 
+theorem holds : Statement := proof
+
 end Lollipop.Manuscript.Lemma_3_2

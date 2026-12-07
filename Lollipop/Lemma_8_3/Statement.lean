@@ -22,4 +22,6 @@ def Statement : Prop :=
     (PolynomialFamily.member t).anchor ∉
       pairCrossingSet (PolynomialFamily.member s) (PolynomialFamily.member t))
 
+theorem holds : Statement := proof
+
 end Lollipop.Manuscript.Lemma_8_3

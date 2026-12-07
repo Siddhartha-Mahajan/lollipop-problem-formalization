@@ -13,4 +13,6 @@ def Statement : Prop :=
   forall (L M : Concrete.Lollipop), PairGeometry.Close L M ->
     (cr L M).ncard + (rc L M).ncard <= 2
 
+theorem holds : Statement := proof
+
 end Lollipop.Manuscript.Lemma_3_1

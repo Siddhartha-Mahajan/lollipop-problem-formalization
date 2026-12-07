@@ -6,27 +6,16 @@ import Lollipop.Lemma_7_3.Proof
 import Lollipop.Theorem_7_1.Proof
 import Mathlib.Data.Rat.Defs
 import Mathlib.Tactic
-import Lollipop.Theorem_4_1.Statement
 
 /-!
-This is the substantive proof compilation unit for `Theorem_4_1`.
-All project proof components used below are integrated here or imported
-directly from another manuscript-numbered `Proof.lean` file.
--/
+Theorem 4.1, the sharp colored Turán theorem.
 
-/-!
-Proof component 1: `Core`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
-Certified end-to-end dependency chain for the lollipop upper bound.
-
-This file contains no global proof axioms.  Instead, the still-large external
-or global ingredients are represented as fields of certificate structures.
-Given those certificates, Lean checks the full algebraic implication to the
-concrete finite formula `concreteS`.
+The bound is proved by passing to the zero-twin quotient of an extremal
+coloring (Lemma 5.1), applying the weighted Turán theorem (Lemma 6.1) to the
+blocker graphs, intersecting the resulting partitions into a `3 × 4` matrix
+(Lemma 6.2), and applying the matrix theorem (Theorem 7.1).  Intermediate
+data are bundled in records together with their properties; all of them are
+constructed in the proof.  Sharpness is the four-part construction.
 -/
 
 namespace Lollipop
@@ -44,70 +33,6 @@ structure QuotientData where
 def QuotientIdentity (q : QuotientData) : Prop :=
   q.sigma = (3 / 2 : ℚ) * q.n^2 -
     ((3 / 2 : ℚ) * q.Q + 2*q.aOnlyE + 2*q.bOnlyD)
-
-/-- A quotient whose blocker/matrix certificate is stated against the concrete
-finite definition of `M(n)`. -/
-structure ConcreteCertifiedQuotient extends QuotientData where
-  nNat : ℕ
-  n_eq : n = (nNat : ℚ)
-  rho3 : ℚ
-  rho4 : ℚ
-  entrySq : ℚ
-  a_lower : aOnlyE ≥ (rho3 - Q) / 2
-  b_lower : bOnlyD ≥ (rho4 - Q) / 2
-  Q_le_entrySq : Q ≤ entrySq
-  matrix_bound : partitionMatrixSide rho3 rho4 entrySq ≥ concreteM nNat
-
-/-- Checked blocker conclusion for a concrete certified quotient. -/
-theorem concrete_certified_weighted_blocker (q : ConcreteCertifiedQuotient) :
-    (3 / 2 : ℚ) * q.Q + 2*q.aOnlyE + 2*q.bOnlyD ≥ concreteM q.nNat := by
-  exact blocker_cost_ge_M q.a_lower q.b_lower q.Q_le_entrySq q.matrix_bound
-
-/-- The quotient colored Turan bound against the concrete four-cluster
-extremum `concreteS`. -/
-theorem concrete_certified_quotient_sigma_le_concreteS
-    (q : ConcreteCertifiedQuotient)
-    (hid : QuotientIdentity q.toQuotientData) :
-    q.sigma ≤ concreteS q.nNat := by
-  have hblock := concrete_certified_weighted_blocker q
-  have hS := concreteS_eq_concreteM q.nNat
-  rw [← q.n_eq] at hS
-  exact sigma_le_from_blocker hid hblock hS
-
-/-- A concrete quotient certificate carrying the actual `3 x 4` matrix from
-the intersection of the 3- and 4-partitions. -/
-structure ConcreteMatrixCertifiedQuotient extends QuotientData where
-  nNat : ℕ
-  n_eq : n = (nNat : ℚ)
-  rho3 : ℚ
-  rho4 : ℚ
-  entrySq : ℚ
-  U : Fin 3 → Fin 4 → ℚ
-  a_lower : aOnlyE ≥ (rho3 - Q) / 2
-  b_lower : bOnlyD ≥ (rho4 - Q) / 2
-  Q_le_entrySq : Q ≤ entrySq
-  rho3_eq : rho3 = ∑ i : Fin 3, (rowSum U i)^2
-  rho4_eq : rho4 = ∑ j : Fin 4, (colSum U j)^2
-  entrySq_eq : entrySq = ∑ i : Fin 3, ∑ j : Fin 4, (U i j)^2
-  matrix_bound : matrixF U ≥ concreteM nNat
-
-/-- Checked blocker conclusion for a concrete quotient carrying an explicit
-intersection matrix. -/
-theorem concrete_matrix_certified_weighted_blocker
-    (q : ConcreteMatrixCertifiedQuotient) :
-    (3 / 2 : ℚ) * q.Q + 2*q.aOnlyE + 2*q.bOnlyD ≥ concreteM q.nNat := by
-  exact blocker_cost_ge_of_matrixF_bound q.U q.a_lower q.b_lower q.Q_le_entrySq
-    q.rho3_eq q.rho4_eq q.entrySq_eq q.matrix_bound
-
-/-- The quotient colored Turan bound from an explicit matrix certificate. -/
-theorem concrete_matrix_certified_quotient_sigma_le_concreteS
-    (q : ConcreteMatrixCertifiedQuotient)
-    (hid : QuotientIdentity q.toQuotientData) :
-    q.sigma ≤ concreteS q.nNat := by
-  have hblock := concrete_matrix_certified_weighted_blocker q
-  have hS := concreteS_eq_concreteM q.nNat
-  rw [← q.n_eq] at hS
-  exact sigma_le_from_blocker hid hblock hS
 
 /-- A leaner concrete quotient certificate: the row-square, column-square, and
 entry-square quantities are computed directly from the matrix `U`. -/
@@ -138,26 +63,6 @@ theorem direct_matrix_certified_quotient_sigma_le_concreteS
   have hS := concreteS_eq_concreteM q.nNat
   rw [← q.n_eq] at hS
   exact sigma_le_from_blocker hid hblock hS
-
-/-- A certified colored pair: this packages the output of colored Zykov
-symmetrization, weighted Turan, partition intersection, and the matrix theorem
-as explicit data. -/
-structure CertifiedColoredPair where
-  nNat : ℕ
-  sigma : ℚ
-  quotient : ConcreteMatrixCertifiedQuotient
-  quotient_identity : QuotientIdentity quotient.toQuotientData
-  quotient_nNat : quotient.nNat = nNat
-  quotient_preserves_sigma : quotient.sigma ≥ sigma
-
-/-- Colored Turan bound for a certified colored pair. -/
-theorem certified_colored_turan_bound (p : CertifiedColoredPair) :
-    p.sigma ≤ concreteS p.nNat := by
-  have hq :=
-    concrete_matrix_certified_quotient_sigma_le_concreteS p.quotient p.quotient_identity
-  have hsig := p.quotient_preserves_sigma
-  rw [p.quotient_nNat] at hq
-  linarith
 
 /-- Certified colored pair using the direct matrix quotient certificate. -/
 structure DirectCertifiedColoredPair where
@@ -192,71 +97,7 @@ theorem candidateRegionsChoose_eq_candidateRegions (n : ℕ) :
   unfold candidateRegionsChoose candidateRegions
   rw [Nat.cast_choose_two]
 
-/-- A certified lollipop arrangement for the upper-bound direction.  The
-geometric pairwise estimates and the construction of the colored pair are
-represented by the `crossing_reduction` field. -/
-structure CertifiedLollipopUpper where
-  nNat : ℕ
-  crossings : ℚ
-  regions : ℚ
-  pair : CertifiedColoredPair
-  pair_nNat : pair.nNat = nNat
-  crossing_reduction :
-    crossings ≤ 4 * ((nNat : ℚ) * ((nNat : ℚ) - 1) / 2) + pair.sigma
-  regions_eq : regions = crossings + (nNat : ℚ) + 1
-
-/-- End-to-end certified upper bound. -/
-theorem certified_lollipop_upper_bound (L : CertifiedLollipopUpper) :
-    L.regions ≤ candidateRegions L.nNat := by
-  have ht := certified_colored_turan_bound L.pair
-  rw [L.pair_nNat] at ht
-  have hc := L.crossing_reduction
-  unfold candidateRegions
-  rw [L.regions_eq]
-  linarith
-
-/-- Upper-bound certificate using the direct colored-pair certificate. -/
-structure DirectCertifiedLollipopUpper where
-  nNat : ℕ
-  crossings : ℚ
-  regions : ℚ
-  pair : DirectCertifiedColoredPair
-  pair_nNat : pair.nNat = nNat
-  crossing_reduction :
-    crossings ≤ 4 * ((nNat : ℚ) * ((nNat : ℚ) - 1) / 2) + pair.sigma
-  regions_eq : regions = crossings + (nNat : ℚ) + 1
-
-/-- End-to-end certified upper bound using direct matrix certificates. -/
-theorem direct_certified_lollipop_upper_bound (L : DirectCertifiedLollipopUpper) :
-    L.regions ≤ candidateRegions L.nNat := by
-  have ht := direct_certified_colored_turan_bound L.pair
-  rw [L.pair_nNat] at ht
-  have hc := L.crossing_reduction
-  unfold candidateRegions
-  rw [L.regions_eq]
-  linarith
-
-/-- Upper and lower certificates imply that the candidate value is the greatest
-attained region count in the given class of arrangements. -/
-theorem candidateRegions_isGreatest
-    {Arrangement : Type*} (region : Arrangement → ℚ) (n : ℕ)
-    (upper : ∀ A : Arrangement, region A ≤ candidateRegions n)
-    (lower : ∃ A : Arrangement, region A = candidateRegions n) :
-    IsGreatest (Set.range region) (candidateRegions n) := by
-  constructor
-  · rcases lower with ⟨A, hA⟩
-    exact ⟨A, hA⟩
-  · intro y hy
-    rcases hy with ⟨A, rfl⟩
-    exact upper A
-
 end Lollipop
-
-/-!
-Proof component 2: `Model.Statement`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 Top-level statements for Theorem 1.
@@ -278,50 +119,8 @@ structure ProblemFamily where
   Arrangement : ℕ → Type u
   region : (n : ℕ) → Arrangement n → ℚ
 
-/-- The set of region counts attained by arrangements of size `n`. -/
-def regionSet (P : ProblemFamily.{u}) (n : ℕ) : Set ℚ :=
-  Set.range (P.region n)
-
-/-- Theorem 1 in maximum form:
-`4 * n.choose 2 + S(n) + n + 1` is the greatest attained region count. -/
-def MaximumStatement (P : ProblemFamily.{u}) : Prop :=
-  ∀ n : ℕ, IsGreatest (regionSet P n) (candidateRegionsChoose n)
-
-/-- A problem family with a named maximum-count function `aLop`.  The field
-`aLop_spec` is the mathematical meaning of that name: it is the greatest
-attained region count. -/
-structure MaxProblemFamily where
-  Arrangement : ℕ → Type u
-  region : (n : ℕ) → Arrangement n → ℚ
-  aLop : ℕ → ℚ
-  aLop_spec : ∀ n : ℕ, IsGreatest (Set.range (region n)) (aLop n)
-
-/-- Forget the named maximum-count function. -/
-def MaxProblemFamily.toProblemFamily (P : MaxProblemFamily.{u}) : ProblemFamily.{u} where
-  Arrangement := P.Arrangement
-  region := P.region
-
-/-- Theorem 1 in formula form for a named maximum-count function. -/
-def FormulaStatement (P : MaxProblemFamily.{u}) : Prop :=
-  ∀ n : ℕ, P.aLop n = candidateRegionsChoose n
-
-/-- If the candidate value is greatest, then any named maximum-count function
-with an `IsGreatest` specification is equal to the candidate formula. -/
-theorem formulaStatement_of_maximumStatement
-    (P : MaxProblemFamily.{u})
-    (hmax : MaximumStatement P.toProblemFamily) :
-    FormulaStatement P := by
-  intro n
-  exact (P.aLop_spec n).unique (hmax n)
-
 end TheoremOne
 end Lollipop
-
-/-!
-Proof component 3: `Lower`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 Lower-construction algebra for the lollipop formula.
@@ -395,29 +194,6 @@ lower region count. -/
 def LowerRealization (Arrangement : Type*) (region : Arrangement → ℚ) (n : ℕ) : Prop :=
   ∀ q : QuadVec n, q ∈ quadVecs n → ∃ A : Arrangement, region A = lowerRegionsOfQuad q
 
-/-- A more geometric lower-realization hypothesis for Karlsson blow-ups at
-size `n`: every admissible quadruple can be realized by an arrangement with
-the corresponding crossing count, and the generic region equation
-`regions = crossings + n + 1` holds for that arrangement. -/
-def LowerCrossingRealization
-    (Arrangement : Type*) (region crossings : Arrangement → ℚ) (n : ℕ) : Prop :=
-  ∀ q : QuadVec n, q ∈ quadVecs n →
-    ∃ A : Arrangement,
-      crossings A = lowerCrossingsOfQuad q ∧
-      region A = crossings A + (n : ℚ) + 1
-
-/-- The crossing-count version of the lower construction implies the older
-region-count realization interface. -/
-theorem lowerRealization_of_lowerCrossingRealization
-    {Arrangement : Type*} {region crossings : Arrangement → ℚ} {n : ℕ}
-    (hreal : LowerCrossingRealization Arrangement region crossings n) :
-    LowerRealization Arrangement region n := by
-  intro q hq
-  rcases hreal q hq with ⟨A, hcross, hregion⟩
-  refine ⟨A, ?_⟩
-  rw [hregion, hcross]
-  rfl
-
 /-- The lower realization hypothesis produces an arrangement attaining the
 candidate value. -/
 theorem exists_region_eq_candidate_of_lowerRealization
@@ -429,413 +205,14 @@ theorem exists_region_eq_candidate_of_lowerRealization
   refine ⟨A, ?_⟩
   rw [hA, lowerRegionsOfQuad_eq_candidate_of_excess hq hqmax]
 
-/-- Exactness theorem from upper certificates for all arrangements and a
-lower-realization theorem for all quadruples. -/
-theorem candidateRegions_isGreatest_of_certified_bounds
-    {Arrangement : Type*} (region : Arrangement → ℚ) (n : ℕ)
-    (upperCert :
-      ∀ A : Arrangement,
-        ∃ L : CertifiedLollipopUpper, L.nNat = n ∧ L.regions = region A)
-    (lowerRealization : LowerRealization Arrangement region n) :
-    IsGreatest (Set.range region) (candidateRegions n) := by
-  apply candidateRegions_isGreatest region n
-  · intro A
-    rcases upperCert A with ⟨L, hLn, hLreg⟩
-    have hupper := certified_lollipop_upper_bound L
-    rw [hLn] at hupper
-    rw [← hLreg]
-    exact hupper
-  · exact exists_region_eq_candidate_of_lowerRealization lowerRealization
-
-/-- Exactness theorem in the manuscript's displayed `4 * n.choose 2` form. -/
-theorem candidateRegionsChoose_isGreatest_of_certified_bounds
-    {Arrangement : Type*} (region : Arrangement → ℚ) (n : ℕ)
-    (upperCert :
-      ∀ A : Arrangement,
-        ∃ L : CertifiedLollipopUpper, L.nNat = n ∧ L.regions = region A)
-    (lowerRealization : LowerRealization Arrangement region n) :
-    IsGreatest (Set.range region) (candidateRegionsChoose n) := by
-  rw [candidateRegionsChoose_eq_candidateRegions]
-  exact candidateRegions_isGreatest_of_certified_bounds region n upperCert lowerRealization
-
-/-- Exactness theorem using the direct upper certificates. -/
-theorem candidateRegions_isGreatest_of_direct_certified_bounds
-    {Arrangement : Type*} (region : Arrangement → ℚ) (n : ℕ)
-    (upperCert :
-      ∀ A : Arrangement,
-        ∃ L : DirectCertifiedLollipopUpper, L.nNat = n ∧ L.regions = region A)
-    (lowerRealization : LowerRealization Arrangement region n) :
-    IsGreatest (Set.range region) (candidateRegions n) := by
-  apply candidateRegions_isGreatest region n
-  · intro A
-    rcases upperCert A with ⟨L, hLn, hLreg⟩
-    have hupper := direct_certified_lollipop_upper_bound L
-    rw [hLn] at hupper
-    rw [← hLreg]
-    exact hupper
-  · exact exists_region_eq_candidate_of_lowerRealization lowerRealization
-
-/-- Direct exactness theorem in the manuscript's displayed `4 * n.choose 2`
-form. -/
-theorem candidateRegionsChoose_isGreatest_of_direct_certified_bounds
-    {Arrangement : Type*} (region : Arrangement → ℚ) (n : ℕ)
-    (upperCert :
-      ∀ A : Arrangement,
-        ∃ L : DirectCertifiedLollipopUpper, L.nNat = n ∧ L.regions = region A)
-    (lowerRealization : LowerRealization Arrangement region n) :
-    IsGreatest (Set.range region) (candidateRegionsChoose n) := by
-  rw [candidateRegionsChoose_eq_candidateRegions]
-  exact candidateRegions_isGreatest_of_direct_certified_bounds region n upperCert lowerRealization
-
 end Lollipop
-
-/-!
-Proof component 4: `Upper`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
-Pairwise upper-bound certificates.
-
-`Core.lean` has a compact upper certificate whose `crossing_reduction` field
-already states the summed crossing inequality.  This file exposes the previous
-step in the manuscript: pointwise pair estimates plus a score-sum comparison
-imply that summed crossing inequality.
--/
-
-namespace Lollipop
-
-/-- Upper-bound certificate whose crossing reduction is given in pointwise
-pair form. -/
-structure PairwiseCertifiedLollipopUpper where
-  nNat : ℕ
-  crossings : ℚ
-  regions : ℚ
-  cross : Fin nNat → Fin nNat → ℚ
-  score : Fin nNat → Fin nNat → ℚ
-  pair : CertifiedColoredPair
-  pair_nNat : pair.nNat = nNat
-  crossings_le_pairSum : crossings ≤ pairSum nNat cross
-  pointwise_crossing_bound :
-    ∀ i j : Fin nNat, i < j → cross i j ≤ 4 + score i j
-  score_sum_le_sigma : pairSum nNat score ≤ pair.sigma
-  regions_eq : regions = crossings + (nNat : ℚ) + 1
-
-/-- Pointwise pair estimates imply the manuscript's
-`C <= 4 * binom(n,2) + sigma` crossing reduction. -/
-theorem pairwise_certified_lollipop_crossing_reduction_choose
-    (L : PairwiseCertifiedLollipopUpper) :
-    L.crossings ≤ 4 * ((L.nNat.choose 2 : ℕ) : ℚ) + L.pair.sigma := by
-  have hpair :=
-    pairSum_crossing_le_choose_plus_score L.cross L.score L.pointwise_crossing_bound
-  linarith [L.crossings_le_pairSum, hpair, L.score_sum_le_sigma]
-
-/-- Product-form crossing reduction, matching `candidateRegions`. -/
-theorem pairwise_certified_lollipop_crossing_reduction
-    (L : PairwiseCertifiedLollipopUpper) :
-    L.crossings ≤
-      4 * ((L.nNat : ℚ) * ((L.nNat : ℚ) - 1) / 2) + L.pair.sigma := by
-  have h := pairwise_certified_lollipop_crossing_reduction_choose L
-  rw [Nat.cast_choose_two] at h
-  exact h
-
-/-- Convert a pairwise upper certificate to the compact upper certificate. -/
-def PairwiseCertifiedLollipopUpper.toCertifiedLollipopUpper
-    (L : PairwiseCertifiedLollipopUpper) : CertifiedLollipopUpper where
-  nNat := L.nNat
-  crossings := L.crossings
-  regions := L.regions
-  pair := L.pair
-  pair_nNat := L.pair_nNat
-  crossing_reduction := pairwise_certified_lollipop_crossing_reduction L
-  regions_eq := L.regions_eq
-
-/-- End-to-end upper bound from pairwise data. -/
-theorem pairwise_certified_lollipop_upper_bound
-    (L : PairwiseCertifiedLollipopUpper) :
-    L.regions ≤ candidateRegions L.nNat := by
-  exact certified_lollipop_upper_bound L.toCertifiedLollipopUpper
-
-/-- End-to-end upper bound from pairwise data in the displayed
-`4 * n.choose 2` form. -/
-theorem pairwise_certified_lollipop_upper_bound_choose
-    (L : PairwiseCertifiedLollipopUpper) :
-    L.regions ≤ candidateRegionsChoose L.nNat := by
-  simpa [candidateRegionsChoose_eq_candidateRegions] using
-    pairwise_certified_lollipop_upper_bound L
-
-/-- Direct upper-bound certificate whose crossing reduction is given in
-pointwise pair form. -/
-structure PairwiseDirectCertifiedLollipopUpper where
-  nNat : ℕ
-  crossings : ℚ
-  regions : ℚ
-  cross : Fin nNat → Fin nNat → ℚ
-  score : Fin nNat → Fin nNat → ℚ
-  pair : DirectCertifiedColoredPair
-  pair_nNat : pair.nNat = nNat
-  crossings_le_pairSum : crossings ≤ pairSum nNat cross
-  pointwise_crossing_bound :
-    ∀ i j : Fin nNat, i < j → cross i j ≤ 4 + score i j
-  score_sum_le_sigma : pairSum nNat score ≤ pair.sigma
-  regions_eq : regions = crossings + (nNat : ℚ) + 1
-
-/-- Direct pointwise pair estimates imply the manuscript's
-`C <= 4 * binom(n,2) + sigma` crossing reduction. -/
-theorem pairwise_direct_certified_lollipop_crossing_reduction_choose
-    (L : PairwiseDirectCertifiedLollipopUpper) :
-    L.crossings ≤ 4 * ((L.nNat.choose 2 : ℕ) : ℚ) + L.pair.sigma := by
-  have hpair :=
-    pairSum_crossing_le_choose_plus_score L.cross L.score L.pointwise_crossing_bound
-  linarith [L.crossings_le_pairSum, hpair, L.score_sum_le_sigma]
-
-/-- Direct product-form crossing reduction, matching `candidateRegions`. -/
-theorem pairwise_direct_certified_lollipop_crossing_reduction
-    (L : PairwiseDirectCertifiedLollipopUpper) :
-    L.crossings ≤
-      4 * ((L.nNat : ℚ) * ((L.nNat : ℚ) - 1) / 2) + L.pair.sigma := by
-  have h := pairwise_direct_certified_lollipop_crossing_reduction_choose L
-  rw [Nat.cast_choose_two] at h
-  exact h
-
-/-- Convert a direct pairwise upper certificate to the compact direct upper
-certificate. -/
-def PairwiseDirectCertifiedLollipopUpper.toDirectCertifiedLollipopUpper
-    (L : PairwiseDirectCertifiedLollipopUpper) : DirectCertifiedLollipopUpper where
-  nNat := L.nNat
-  crossings := L.crossings
-  regions := L.regions
-  pair := L.pair
-  pair_nNat := L.pair_nNat
-  crossing_reduction := pairwise_direct_certified_lollipop_crossing_reduction L
-  regions_eq := L.regions_eq
-
-/-- End-to-end upper bound from direct pairwise data. -/
-theorem pairwise_direct_certified_lollipop_upper_bound
-    (L : PairwiseDirectCertifiedLollipopUpper) :
-    L.regions ≤ candidateRegions L.nNat := by
-  exact direct_certified_lollipop_upper_bound L.toDirectCertifiedLollipopUpper
-
-/-- End-to-end upper bound from direct pairwise data in the displayed
-`4 * n.choose 2` form. -/
-theorem pairwise_direct_certified_lollipop_upper_bound_choose
-    (L : PairwiseDirectCertifiedLollipopUpper) :
-    L.regions ≤ candidateRegionsChoose L.nNat := by
-  simpa [candidateRegionsChoose_eq_candidateRegions] using
-    pairwise_direct_certified_lollipop_upper_bound L
-
-/-- Exactness theorem from pairwise upper certificates and lower realization. -/
-theorem candidateRegions_isGreatest_of_pairwise_certified_bounds
-    {Arrangement : Type*} (region : Arrangement → ℚ) (n : ℕ)
-    (upperCert :
-      ∀ A : Arrangement,
-        ∃ L : PairwiseCertifiedLollipopUpper, L.nNat = n ∧ L.regions = region A)
-    (lowerRealization : LowerRealization Arrangement region n) :
-    IsGreatest (Set.range region) (candidateRegions n) := by
-  apply candidateRegions_isGreatest_of_certified_bounds region n
-  · intro A
-    rcases upperCert A with ⟨L, hLn, hLreg⟩
-    exact ⟨L.toCertifiedLollipopUpper, hLn, hLreg⟩
-  · exact lowerRealization
-
-/-- Exactness theorem from pairwise upper certificates in the displayed
-`4 * n.choose 2` form. -/
-theorem candidateRegionsChoose_isGreatest_of_pairwise_certified_bounds
-    {Arrangement : Type*} (region : Arrangement → ℚ) (n : ℕ)
-    (upperCert :
-      ∀ A : Arrangement,
-        ∃ L : PairwiseCertifiedLollipopUpper, L.nNat = n ∧ L.regions = region A)
-    (lowerRealization : LowerRealization Arrangement region n) :
-    IsGreatest (Set.range region) (candidateRegionsChoose n) := by
-  rw [candidateRegionsChoose_eq_candidateRegions]
-  exact candidateRegions_isGreatest_of_pairwise_certified_bounds
-    region n upperCert lowerRealization
-
-/-- Exactness theorem from direct pairwise upper certificates and lower
-realization. -/
-theorem candidateRegions_isGreatest_of_pairwise_direct_certified_bounds
-    {Arrangement : Type*} (region : Arrangement → ℚ) (n : ℕ)
-    (upperCert :
-      ∀ A : Arrangement,
-        ∃ L : PairwiseDirectCertifiedLollipopUpper, L.nNat = n ∧ L.regions = region A)
-    (lowerRealization : LowerRealization Arrangement region n) :
-    IsGreatest (Set.range region) (candidateRegions n) := by
-  apply candidateRegions_isGreatest_of_direct_certified_bounds region n
-  · intro A
-    rcases upperCert A with ⟨L, hLn, hLreg⟩
-    exact ⟨L.toDirectCertifiedLollipopUpper, hLn, hLreg⟩
-  · exact lowerRealization
-
-/-- Direct exactness theorem from pairwise upper certificates in the displayed
-`4 * n.choose 2` form. -/
-theorem candidateRegionsChoose_isGreatest_of_pairwise_direct_certified_bounds
-    {Arrangement : Type*} (region : Arrangement → ℚ) (n : ℕ)
-    (upperCert :
-      ∀ A : Arrangement,
-        ∃ L : PairwiseDirectCertifiedLollipopUpper, L.nNat = n ∧ L.regions = region A)
-    (lowerRealization : LowerRealization Arrangement region n) :
-    IsGreatest (Set.range region) (candidateRegionsChoose n) := by
-  rw [candidateRegionsChoose_eq_candidateRegions]
-  exact candidateRegions_isGreatest_of_pairwise_direct_certified_bounds
-    region n upperCert lowerRealization
-
-end Lollipop
-
-/-!
-Proof component 5: `Model.Proof`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
-Proof of the Theorem 1 statement from the certified subtheorems.
-
-This file is intentionally only an orchestration layer.  The algebraic and
-combinatorial work is proved in the imported modules; the remaining external
-inputs are explicit certificate-producing hypotheses.
--/
-
-namespace Lollipop
-namespace TheoremOne
-
-universe u
-
-/-- Pairwise direct upper certificates for every arrangement in a problem
-family.  This packages the geometric pointwise estimates, two-graph reduction,
-colored quotient certificate, weighted blocker inputs, and matrix certificate
-for each arrangement. -/
-def PairwiseDirectUpperCertificates (P : ProblemFamily.{u}) : Prop :=
-  ∀ n : ℕ, ∀ A : P.Arrangement n,
-    ∃ L : PairwiseDirectCertifiedLollipopUpper,
-      L.nNat = n ∧ L.regions = P.region n A
-
-/-- Lower realization for every size in a problem family. -/
-def LowerRealizations (P : ProblemFamily.{u}) : Prop :=
-  ∀ n : ℕ, LowerRealization (P.Arrangement n) (P.region n) n
-
-/-- Lower crossing-count realization for every size in a problem family.  The
-extra function records the crossing count of each lower-construction
-arrangement; Lean then uses `regions = crossings + n + 1` to recover the older
-lower-realization interface. -/
-def LowerCrossingRealizations
-    (P : ProblemFamily.{u})
-    (crossings : (n : ℕ) → P.Arrangement n → ℚ) : Prop :=
-  ∀ n : ℕ,
-    LowerCrossingRealization (P.Arrangement n) (P.region n) (crossings n) n
-
-/-- Crossing-count lower realizations imply the older region-count lower
-realizations. -/
-theorem lowerRealizations_of_lowerCrossingRealizations
-    (P : ProblemFamily.{u})
-    {crossings : (n : ℕ) → P.Arrangement n → ℚ}
-    (hlower : LowerCrossingRealizations P crossings) :
-    LowerRealizations P := by
-  intro n
-  exact lowerRealization_of_lowerCrossingRealization (hlower n)
-
-/-- The upper-bound half of Theorem 1, derived from pairwise direct
-certificates. -/
-theorem upper_bound_of_pairwise_direct_certificates
-    (P : ProblemFamily.{u})
-    (hupper : PairwiseDirectUpperCertificates P) :
-    ∀ n : ℕ, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  intro n A
-  rcases hupper n A with ⟨L, hLn, hLreg⟩
-  have hbound := pairwise_direct_certified_lollipop_upper_bound_choose L
-  rw [hLn] at hbound
-  rw [← hLreg]
-  exact hbound
-
-/-- The lower-bound half of Theorem 1, derived from the lower-realization
-hypothesis and the finite maximizer of `concreteS n`. -/
-theorem lower_attainment_of_realizations
-    (P : ProblemFamily.{u})
-    (hlower : LowerRealizations P) :
-    ∀ n : ℕ, ∃ A : P.Arrangement n,
-      P.region n A = candidateRegionsChoose n := by
-  intro n
-  rcases exists_region_eq_candidate_of_lowerRealization
-      (Arrangement := P.Arrangement n) (region := P.region n)
-      (n := n) (hlower n) with ⟨A, hA⟩
-  exact ⟨A, by simpa [candidateRegionsChoose_eq_candidateRegions] using hA⟩
-
-/-- Upper bound plus lower attainment imply the maximum statement. -/
-theorem maximumStatement_of_upper_bound_and_lower_attainment
-    (P : ProblemFamily.{u})
-    (hupper :
-      ∀ n : ℕ, ∀ A : P.Arrangement n,
-        P.region n A ≤ candidateRegionsChoose n)
-    (hlower :
-      ∀ n : ℕ, ∃ A : P.Arrangement n,
-        P.region n A = candidateRegionsChoose n) :
-    MaximumStatement P := by
-  intro n
-  constructor
-  · rcases hlower n with ⟨A, hA⟩
-    exact ⟨A, hA⟩
-  · intro y hy
-    rcases hy with ⟨A, rfl⟩
-    exact hupper n A
-
-/-- Theorem 1 in maximum form, proved from pairwise direct upper certificates
-and lower realizations. -/
-theorem theorem_one_maximum_from_pairwise_direct_certificates
-    (P : ProblemFamily.{u})
-    (hupper : PairwiseDirectUpperCertificates P)
-    (hlower : LowerRealizations P) :
-    MaximumStatement P := by
-  exact maximumStatement_of_upper_bound_and_lower_attainment P
-    (upper_bound_of_pairwise_direct_certificates P hupper)
-    (lower_attainment_of_realizations P hlower)
-
-/-- Pairwise direct upper certificates for a family with a named maximum
-function. -/
-def MaxPairwiseDirectUpperCertificates (P : MaxProblemFamily.{u}) : Prop :=
-  PairwiseDirectUpperCertificates P.toProblemFamily
-
-/-- Lower realizations for a family with a named maximum function. -/
-def MaxLowerRealizations (P : MaxProblemFamily.{u}) : Prop :=
-  LowerRealizations P.toProblemFamily
-
-/-- Theorem 1 in formula form:
-`a_Lop(n) = 4 * n.choose 2 + S(n) + n + 1`, proved from pairwise direct upper
-certificates and lower realizations. -/
-theorem theorem_one_formula_from_pairwise_direct_certificates
-    (P : MaxProblemFamily.{u})
-    (hupper : MaxPairwiseDirectUpperCertificates P)
-    (hlower : MaxLowerRealizations P) :
-    FormulaStatement P := by
-  apply formulaStatement_of_maximumStatement
-  exact theorem_one_maximum_from_pairwise_direct_certificates
-    P.toProblemFamily hupper hlower
-
-/-- A single-size version of Theorem 1 in formula form. -/
-theorem theorem_one_formula_at
-    (P : MaxProblemFamily.{u})
-    (hupper : MaxPairwiseDirectUpperCertificates P)
-    (hlower : MaxLowerRealizations P)
-    (n : ℕ) :
-    P.aLop n =
-      4 * ((n.choose 2 : ℕ) : ℚ) + concreteS n + (n : ℚ) + 1 := by
-  exact theorem_one_formula_from_pairwise_direct_certificates P hupper hlower n
-
-end TheoremOne
-end Lollipop
-
-/-!
-Proof component 6: `MatrixAssembly.Dependencies`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 Formal Theorem 1 dependency layer.
 
 This folder keeps the manuscript-facing Theorem 1 proof separate from the
 earlier certificate layer.  The main improvement here is that quotient
-certificates carry the actual integer `3 x 4` matrix from Section 5.  Once
+certificates carry the actual integer `3 x 4` matrix from Section 7.  Once
 `MatrixTheoremStatement` is proved, the per-certificate matrix-bound field of
 `DirectMatrixCertifiedQuotient` is generated automatically.
 -/
@@ -846,7 +223,7 @@ namespace TheoremOneFormal
 open BigOperators
 
 /-- A direct quotient certificate whose matrix is the integer matrix appearing
-in Section 5. -/
+in Section 7. -/
 structure NatMatrixCertifiedQuotient extends QuotientData where
   nNat : ℕ
   n_eq : n = (nNat : ℚ)
@@ -888,7 +265,7 @@ theorem NatMatrixCertifiedQuotient.toDirect_toQuotientData
   rfl
 
 /-- A colored pair certificate whose quotient matrix is integral, so the
-Section 5 theorem discharges its matrix bound. -/
+Section 7 theorem discharges its matrix bound. -/
 structure NatMatrixCertifiedColoredPair where
   nNat : ℕ
   sigma : ℚ
@@ -919,357 +296,8 @@ theorem nat_matrix_certified_colored_turan_bound
   exact direct_certified_colored_turan_bound
     (p.toDirectCertifiedColoredPair hMatrix)
 
-/-- Compact lollipop upper certificate whose colored-pair quotient matrix is
-integral. -/
-structure NatMatrixCertifiedLollipopUpper where
-  nNat : ℕ
-  crossings : ℚ
-  regions : ℚ
-  pair : NatMatrixCertifiedColoredPair
-  pair_nNat : pair.nNat = nNat
-  crossing_reduction :
-    crossings ≤ 4 * ((nNat : ℚ) * ((nNat : ℚ) - 1) / 2) + pair.sigma
-  regions_eq : regions = crossings + (nNat : ℚ) + 1
-
-/-- Convert an integral-matrix upper certificate to the existing direct
-certificate once Section 5 is available. -/
-def NatMatrixCertifiedLollipopUpper.toDirectCertifiedLollipopUpper
-    (hMatrix : MatrixTheoremStatement)
-    (L : NatMatrixCertifiedLollipopUpper) : DirectCertifiedLollipopUpper where
-  nNat := L.nNat
-  crossings := L.crossings
-  regions := L.regions
-  pair := L.pair.toDirectCertifiedColoredPair hMatrix
-  pair_nNat := L.pair_nNat
-  crossing_reduction := L.crossing_reduction
-  regions_eq := L.regions_eq
-
-/-- End-to-end upper bound from a compact integral-matrix upper certificate. -/
-theorem nat_matrix_certified_lollipop_upper_bound
-    (hMatrix : MatrixTheoremStatement)
-    (L : NatMatrixCertifiedLollipopUpper) :
-    L.regions ≤ candidateRegions L.nNat := by
-  exact direct_certified_lollipop_upper_bound
-    (L.toDirectCertifiedLollipopUpper hMatrix)
-
-/-- End-to-end upper bound in the displayed `4 * n.choose 2` form. -/
-theorem nat_matrix_certified_lollipop_upper_bound_choose
-    (hMatrix : MatrixTheoremStatement)
-    (L : NatMatrixCertifiedLollipopUpper) :
-    L.regions ≤ candidateRegionsChoose L.nNat := by
-  simpa [candidateRegionsChoose_eq_candidateRegions] using
-    nat_matrix_certified_lollipop_upper_bound hMatrix L
-
-/-- Pairwise lollipop upper certificate with an integral matrix quotient. -/
-structure PairwiseNatMatrixCertifiedLollipopUpper where
-  nNat : ℕ
-  crossings : ℚ
-  regions : ℚ
-  cross : Fin nNat → Fin nNat → ℚ
-  score : Fin nNat → Fin nNat → ℚ
-  pair : NatMatrixCertifiedColoredPair
-  pair_nNat : pair.nNat = nNat
-  crossings_le_pairSum : crossings ≤ pairSum nNat cross
-  pointwise_crossing_bound :
-    ∀ i j : Fin nNat, i < j → cross i j ≤ 4 + score i j
-  score_sum_le_sigma : pairSum nNat score ≤ pair.sigma
-  regions_eq : regions = crossings + (nNat : ℚ) + 1
-
-/-- Pairwise estimates imply the compact crossing reduction. -/
-theorem pairwise_nat_matrix_certified_lollipop_crossing_reduction_choose
-    (L : PairwiseNatMatrixCertifiedLollipopUpper) :
-    L.crossings ≤ 4 * ((L.nNat.choose 2 : ℕ) : ℚ) + L.pair.sigma := by
-  have hpair :=
-    pairSum_crossing_le_choose_plus_score L.cross L.score L.pointwise_crossing_bound
-  linarith [L.crossings_le_pairSum, hpair, L.score_sum_le_sigma]
-
-/-- Product-form crossing reduction for pairwise integral-matrix
-certificates. -/
-theorem pairwise_nat_matrix_certified_lollipop_crossing_reduction
-    (L : PairwiseNatMatrixCertifiedLollipopUpper) :
-    L.crossings ≤
-      4 * ((L.nNat : ℚ) * ((L.nNat : ℚ) - 1) / 2) + L.pair.sigma := by
-  have h := pairwise_nat_matrix_certified_lollipop_crossing_reduction_choose L
-  rw [Nat.cast_choose_two] at h
-  exact h
-
-/-- Convert a pairwise integral-matrix upper certificate to the compact one. -/
-def PairwiseNatMatrixCertifiedLollipopUpper.toNatMatrixCertifiedLollipopUpper
-    (L : PairwiseNatMatrixCertifiedLollipopUpper) :
-    NatMatrixCertifiedLollipopUpper where
-  nNat := L.nNat
-  crossings := L.crossings
-  regions := L.regions
-  pair := L.pair
-  pair_nNat := L.pair_nNat
-  crossing_reduction :=
-    pairwise_nat_matrix_certified_lollipop_crossing_reduction L
-  regions_eq := L.regions_eq
-
-/-- End-to-end upper bound from pairwise integral-matrix data. -/
-theorem pairwise_nat_matrix_certified_lollipop_upper_bound
-    (hMatrix : MatrixTheoremStatement)
-    (L : PairwiseNatMatrixCertifiedLollipopUpper) :
-    L.regions ≤ candidateRegions L.nNat := by
-  exact nat_matrix_certified_lollipop_upper_bound hMatrix
-    L.toNatMatrixCertifiedLollipopUpper
-
-/-- End-to-end upper bound from pairwise integral-matrix data in the displayed
-`4 * n.choose 2` form. -/
-theorem pairwise_nat_matrix_certified_lollipop_upper_bound_choose
-    (hMatrix : MatrixTheoremStatement)
-    (L : PairwiseNatMatrixCertifiedLollipopUpper) :
-    L.regions ≤ candidateRegionsChoose L.nNat := by
-  simpa [candidateRegionsChoose_eq_candidateRegions] using
-    pairwise_nat_matrix_certified_lollipop_upper_bound hMatrix L
-
-/-- Exactness theorem from pairwise integral-matrix upper certificates, the
-Section 5 matrix theorem, and lower realization. -/
-theorem candidateRegionsChoose_isGreatest_of_pairwise_nat_matrix_certified_bounds
-    (hMatrix : MatrixTheoremStatement)
-    {Arrangement : Type*} (region : Arrangement → ℚ) (n : ℕ)
-    (upperCert :
-      ∀ A : Arrangement,
-        ∃ L : PairwiseNatMatrixCertifiedLollipopUpper,
-          L.nNat = n ∧ L.regions = region A)
-    (lowerRealization : LowerRealization Arrangement region n) :
-    IsGreatest (Set.range region) (candidateRegionsChoose n) := by
-  rw [candidateRegionsChoose_eq_candidateRegions]
-  apply candidateRegions_isGreatest_of_direct_certified_bounds region n
-  · intro A
-    rcases upperCert A with ⟨L, hLn, hLreg⟩
-    exact ⟨L.toNatMatrixCertifiedLollipopUpper.toDirectCertifiedLollipopUpper hMatrix,
-      hLn, hLreg⟩
-  · exact lowerRealization
-
 end TheoremOneFormal
 end Lollipop
-
-/-!
-Proof component 7: `MatrixAssembly.Proof`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
-Theorem 1, organized as a formal dependency graph.
-
-This module states the final theorem using mathlib's `IsGreatest` idiom and
-proves it from named subtheorems.  In contrast with the earlier direct
-certificate layer, the matrix component is a single global hypothesis
-`MatrixTheoremStatement`; it is not repeated as a field of every quotient
-certificate.
--/
-
-namespace Lollipop
-namespace TheoremOneFormal
-
-universe u
-
-/-- Pairwise upper certificates for every arrangement in a problem family,
-with the Section 5 matrix theorem used globally rather than carried inside
-each quotient certificate. -/
-def PairwiseNatMatrixUpperCertificates (P : TheoremOne.ProblemFamily.{u}) :
-    Prop :=
-  ∀ n : ℕ, ∀ A : P.Arrangement n,
-    ∃ L : PairwiseNatMatrixCertifiedLollipopUpper,
-      L.nNat = n ∧ L.regions = P.region n A
-
-/-- The three subtheorems needed for the formal Theorem 1 chain. -/
-structure TheoremOneSubtheorems (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  matrix_theorem : MatrixTheoremStatement
-  upper_certificates : PairwiseNatMatrixUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- A more detailed version of the subtheorem package, exposing the two
-Section 5 inputs that imply the matrix theorem. -/
-structure DetailedTheoremOneSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  support_descent : SupportDescentStepStatement
-  star_forest_minimum : StarForestMinimumStatement
-  upper_certificates : PairwiseNatMatrixUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- A Section 5 package reduced to the finite canonical star-forest cases. -/
-structure CanonicalTheoremOneSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  support_descent : SupportDescentStepStatement
-  canonical_star_forest_cases : CanonicalStarForestMinimumCases
-  upper_certificates : PairwiseNatMatrixUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- Collapse the detailed Section 5 package to the shorter subtheorem package
-by proving the matrix theorem from descent and the star-forest minimum. -/
-def DetailedTheoremOneSubtheorems.toTheoremOneSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : DetailedTheoremOneSubtheorems P) :
-    TheoremOneSubtheorems P where
-  matrix_theorem :=
-    matrix_theorem_of_descent_step_and_star_forest
-      h.support_descent h.star_forest_minimum
-  upper_certificates := h.upper_certificates
-  lower_realizations := h.lower_realizations
-
-/-- Collapse the canonical Section 5 package to the shorter subtheorem package
-by proving the matrix theorem from descent and the canonical star-forest
-cases. -/
-def CanonicalTheoremOneSubtheorems.toTheoremOneSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : CanonicalTheoremOneSubtheorems P) :
-    TheoremOneSubtheorems P where
-  matrix_theorem :=
-    matrix_theorem_of_descent_step_and_canonical_cases
-      h.support_descent h.canonical_star_forest_cases
-  upper_certificates := h.upper_certificates
-  lower_realizations := h.lower_realizations
-
-/-- The upper-bound half of Theorem 1 from the matrix theorem and pairwise
-integral-matrix upper certificates. -/
-theorem upper_bound_of_pairwise_nat_matrix_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (hMatrix : MatrixTheoremStatement)
-    (hupper : PairwiseNatMatrixUpperCertificates P) :
-    ∀ n : ℕ, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  intro n A
-  rcases hupper n A with ⟨L, hLn, hLreg⟩
-  have hbound := pairwise_nat_matrix_certified_lollipop_upper_bound_choose hMatrix L
-  rw [hLn] at hbound
-  rw [← hLreg]
-  exact hbound
-
-/-- The lower-bound half is the previously checked lower-realization algebra,
-converted to the displayed `Nat.choose` form. -/
-theorem lower_attainment_of_realizations_choose
-    (P : TheoremOne.ProblemFamily.{u})
-    (hlower : TheoremOne.LowerRealizations P) :
-    ∀ n : ℕ, ∃ A : P.Arrangement n,
-      P.region n A = candidateRegionsChoose n := by
-  intro n
-  rcases TheoremOne.lower_attainment_of_realizations P hlower n with ⟨A, hA⟩
-  exact ⟨A, by simpa [candidateRegionsChoose_eq_candidateRegions] using hA⟩
-
-/-- Upper bound plus lower attainment imply the mathlib-style maximum
-statement in the displayed formula form. -/
-theorem maximumStatement_of_choose_upper_bound_and_lower_attainment
-    (P : TheoremOne.ProblemFamily.{u})
-    (hupper :
-      ∀ n : ℕ, ∀ A : P.Arrangement n,
-        P.region n A ≤ candidateRegionsChoose n)
-    (hlower :
-      ∀ n : ℕ, ∃ A : P.Arrangement n,
-        P.region n A = candidateRegionsChoose n) :
-    TheoremOne.MaximumStatement P := by
-  intro n
-  constructor
-  · rcases hlower n with ⟨A, hA⟩
-    exact ⟨A, hA⟩
-  · intro y hy
-    rcases hy with ⟨A, rfl⟩
-    exact hupper n A
-
-/-- Theorem 1 in maximum form from its named formal subtheorems. -/
-theorem theorem_one_maximum_from_subtheorems
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : TheoremOneSubtheorems P) :
-    TheoremOne.MaximumStatement P := by
-  exact maximumStatement_of_choose_upper_bound_and_lower_attainment P
-    (upper_bound_of_pairwise_nat_matrix_certificates P
-      h.matrix_theorem h.upper_certificates)
-    (lower_attainment_of_realizations_choose P h.lower_realizations)
-
-/-- Theorem 1 in maximum form from the detailed Section 5 subtheorems,
-upper certificates, and lower realizations. -/
-theorem theorem_one_maximum_from_detailed_subtheorems
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : DetailedTheoremOneSubtheorems P) :
-    TheoremOne.MaximumStatement P := by
-  exact theorem_one_maximum_from_subtheorems P h.toTheoremOneSubtheorems
-
-/-- Theorem 1 in maximum form from support descent, the finite canonical
-star-forest cases, upper certificates, and lower realizations. -/
-theorem theorem_one_maximum_from_canonical_subtheorems
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalTheoremOneSubtheorems P) :
-    TheoremOne.MaximumStatement P := by
-  exact theorem_one_maximum_from_subtheorems P h.toTheoremOneSubtheorems
-
-/-- The same subtheorems for a family with a named maximum function. -/
-def MaxTheoremOneSubtheorems (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  TheoremOneSubtheorems P.toProblemFamily
-
-/-- Detailed subtheorems for a family with a named maximum function. -/
-def MaxDetailedTheoremOneSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  DetailedTheoremOneSubtheorems P.toProblemFamily
-
-/-- Canonical Section 5 subtheorems for a family with a named maximum
-function. -/
-def MaxCanonicalTheoremOneSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  CanonicalTheoremOneSubtheorems P.toProblemFamily
-
-/-- Theorem 1 in formula form for a named maximum-count function. -/
-theorem theorem_one_formula_from_subtheorems
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxTheoremOneSubtheorems P) :
-    TheoremOne.FormulaStatement P := by
-  exact TheoremOne.formulaStatement_of_maximumStatement P
-    (theorem_one_maximum_from_subtheorems P.toProblemFamily h)
-
-/-- Theorem 1 in formula form from the detailed Section 5 subtheorems. -/
-theorem theorem_one_formula_from_detailed_subtheorems
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxDetailedTheoremOneSubtheorems P) :
-    TheoremOne.FormulaStatement P := by
-  exact TheoremOne.formulaStatement_of_maximumStatement P
-    (theorem_one_maximum_from_detailed_subtheorems P.toProblemFamily h)
-
-/-- Theorem 1 in formula form from support descent and the finite canonical
-star-forest cases. -/
-theorem theorem_one_formula_from_canonical_subtheorems
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxCanonicalTheoremOneSubtheorems P) :
-    TheoremOne.FormulaStatement P := by
-  exact TheoremOne.formulaStatement_of_maximumStatement P
-    (theorem_one_maximum_from_canonical_subtheorems P.toProblemFamily h)
-
-/-- Single-size formula statement for Theorem 1. -/
-theorem theorem_one_formula_at_from_subtheorems
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxTheoremOneSubtheorems P)
-    (n : ℕ) :
-    P.aLop n =
-      4 * ((n.choose 2 : ℕ) : ℚ) + concreteS n + (n : ℚ) + 1 := by
-  exact theorem_one_formula_from_subtheorems P h n
-
-/-- Single-size formula statement from the detailed Section 5 subtheorems. -/
-theorem theorem_one_formula_at_from_detailed_subtheorems
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxDetailedTheoremOneSubtheorems P)
-    (n : ℕ) :
-    P.aLop n =
-      4 * ((n.choose 2 : ℕ) : ℚ) + concreteS n + (n : ℚ) + 1 := by
-  exact theorem_one_formula_from_detailed_subtheorems P h n
-
-/-- Single-size formula statement from support descent and the finite
-canonical star-forest cases. -/
-theorem theorem_one_formula_at_from_canonical_subtheorems
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxCanonicalTheoremOneSubtheorems P)
-    (n : ℕ) :
-    P.aLop n =
-      4 * ((n.choose 2 : ℕ) : ℚ) + concreteS n + (n : ℚ) + 1 := by
-  exact theorem_one_formula_from_canonical_subtheorems P h n
-
-end TheoremOneFormal
-end Lollipop
-
-/-!
-Proof component 8: `ColoredTuran.PartitionCertificates`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 End-to-end Theorem 1 certificates with the partition-intersection step
@@ -1297,7 +325,7 @@ open BigOperators
 
 universe u
 
-/-- A quotient certificate whose Section 4 blocker matrix is generated from
+/-- A quotient certificate whose Section 6 blocker matrix is generated from
 two actual partitions of a finite weighted quotient vertex set. -/
 structure PartitionMatrixCertifiedQuotient
     (Vertex : Type u) [Fintype Vertex] [DecidableEq Vertex]
@@ -1386,13 +414,6 @@ def PartitionMatrixCertifiedQuotient.toNatMatrixCertifiedQuotient
     rw [q.Q_eq]
     exact weightSquareSumRat_le_entrySqNat_partitionMatrixNat q.x q.p3 q.p4
 
-@[simp]
-theorem PartitionMatrixCertifiedQuotient.toNat_toQuotientData
-    {Vertex : Type u} [Fintype Vertex] [DecidableEq Vertex]
-    (q : PartitionMatrixCertifiedQuotient Vertex) :
-    q.toNatMatrixCertifiedQuotient.toQuotientData = q.toQuotientData := by
-  rfl
-
 /-- Colored-pair certificate whose quotient matrix is generated by
 intersecting the two weighted Turan partitions. -/
 structure PartitionMatrixCertifiedColoredPair where
@@ -1429,84 +450,8 @@ theorem partition_matrix_certified_colored_turan_bound
   exact TheoremOneFormal.nat_matrix_certified_colored_turan_bound
     matrix_theorem_proven p.toNatMatrixCertifiedColoredPair
 
-/-- Pairwise lollipop upper certificate using partition-generated quotient
-matrices. -/
-structure PairwisePartitionMatrixCertifiedLollipopUpper where
-  nNat : Nat
-  crossings : Rat
-  regions : Rat
-  cross : Fin nNat → Fin nNat → Rat
-  score : Fin nNat → Fin nNat → Rat
-  pair : PartitionMatrixCertifiedColoredPair.{u}
-  pair_nNat : pair.nNat = nNat
-  crossings_le_pairSum : crossings ≤ pairSum nNat cross
-  pointwise_crossing_bound :
-    ∀ i j : Fin nNat, i < j → cross i j ≤ 4 + score i j
-  score_sum_le_sigma : pairSum nNat score ≤ pair.sigma
-  regions_eq : regions = crossings + (nNat : Rat) + 1
-
-/-- Forget partition witnesses and produce the previous integral-matrix upper
-certificate. -/
-def PairwisePartitionMatrixCertifiedLollipopUpper.toPairwiseNatMatrixCertifiedLollipopUpper
-    (L : PairwisePartitionMatrixCertifiedLollipopUpper.{u}) :
-    TheoremOneFormal.PairwiseNatMatrixCertifiedLollipopUpper where
-  nNat := L.nNat
-  crossings := L.crossings
-  regions := L.regions
-  cross := L.cross
-  score := L.score
-  pair := L.pair.toNatMatrixCertifiedColoredPair
-  pair_nNat := L.pair_nNat
-  crossings_le_pairSum := L.crossings_le_pairSum
-  pointwise_crossing_bound := L.pointwise_crossing_bound
-  score_sum_le_sigma := L.score_sum_le_sigma
-  regions_eq := L.regions_eq
-
-/-- End-to-end upper bound for one arrangement from partition-generated
-certificates. -/
-theorem pairwise_partition_matrix_certified_lollipop_upper_bound_choose
-    (L : PairwisePartitionMatrixCertifiedLollipopUpper.{u}) :
-    L.regions ≤ candidateRegionsChoose L.nNat := by
-  exact TheoremOneFormal.pairwise_nat_matrix_certified_lollipop_upper_bound_choose
-    matrix_theorem_proven L.toPairwiseNatMatrixCertifiedLollipopUpper
-
-/-- Upper certificates for every arrangement, with the blocker partition
-intersection represented by concrete finite data. -/
-def PairwisePartitionMatrixUpperCertificates
-    (P : TheoremOne.ProblemFamily.{u}) : Prop :=
-  ∀ n : Nat, ∀ A : P.Arrangement n,
-    ∃ L : PairwisePartitionMatrixCertifiedLollipopUpper.{u},
-      L.nNat = n ∧ L.regions = P.region n A
-
-/-- Convert the refined upper-certificate family into the earlier certificate
-shape. -/
-theorem pairwise_partition_matrix_upper_certificates_to_nat_matrix
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwisePartitionMatrixUpperCertificates P) :
-    TheoremOneFormal.PairwiseNatMatrixUpperCertificates P := by
-  intro n A
-  rcases hupper n A with ⟨L, hLn, hLreg⟩
-  exact ⟨L.toPairwiseNatMatrixCertifiedLollipopUpper, hLn, hLreg⟩
-
-/-- Upper-bound half of Theorem 1 from refined partition-matrix
-certificates. -/
-theorem upper_bound_of_pairwise_partition_matrix_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (hupper : PairwisePartitionMatrixUpperCertificates P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact TheoremOneFormal.upper_bound_of_pairwise_nat_matrix_certificates P
-    matrix_theorem_proven
-    (pairwise_partition_matrix_upper_certificates_to_nat_matrix hupper)
-
 end TheoremOneEndToEnd
 end Lollipop
-
-/-!
-Proof component 9: `ColoredTuran.WeightedTuranCertificates`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 End-to-end quotient certificates using the proved weighted Turan theorem.
@@ -1674,83 +619,8 @@ theorem weighted_turan_certified_colored_turan_bound
   exact partition_matrix_certified_colored_turan_bound
     p.toPartitionMatrixCertifiedColoredPair
 
-/-- Pairwise lollipop upper certificate using weighted-Turan-generated blocker
-partitions. -/
-structure PairwiseWeightedTuranCertifiedLollipopUpper where
-  nNat : Nat
-  crossings : Rat
-  regions : Rat
-  cross : Fin nNat → Fin nNat → Rat
-  score : Fin nNat → Fin nNat → Rat
-  pair : WeightedTuranCertifiedColoredPair.{u}
-  pair_nNat : pair.nNat = nNat
-  crossings_le_pairSum : crossings ≤ pairSum nNat cross
-  pointwise_crossing_bound :
-    ∀ i j : Fin nNat, i < j → cross i j ≤ 4 + score i j
-  score_sum_le_sigma : pairSum nNat score ≤ pair.sigma
-  regions_eq : regions = crossings + (nNat : Rat) + 1
-
-/-- Convert the weighted-Turan-generated upper certificate into the existing
-partition-matrix certificate. -/
-noncomputable def PairwiseWeightedTuranCertifiedLollipopUpper.toPairwisePartitionMatrixCertifiedLollipopUpper
-    (L : PairwiseWeightedTuranCertifiedLollipopUpper.{u}) :
-    PairwisePartitionMatrixCertifiedLollipopUpper.{u} where
-  nNat := L.nNat
-  crossings := L.crossings
-  regions := L.regions
-  cross := L.cross
-  score := L.score
-  pair := L.pair.toPartitionMatrixCertifiedColoredPair
-  pair_nNat := L.pair_nNat
-  crossings_le_pairSum := L.crossings_le_pairSum
-  pointwise_crossing_bound := L.pointwise_crossing_bound
-  score_sum_le_sigma := L.score_sum_le_sigma
-  regions_eq := L.regions_eq
-
-/-- End-to-end upper bound for one arrangement from actual blocker graphs and
-the proved weighted Turan theorem. -/
-theorem pairwise_weighted_turan_certified_lollipop_upper_bound_choose
-    (L : PairwiseWeightedTuranCertifiedLollipopUpper.{u}) :
-    L.regions ≤ candidateRegionsChoose L.nNat := by
-  exact pairwise_partition_matrix_certified_lollipop_upper_bound_choose
-    L.toPairwisePartitionMatrixCertifiedLollipopUpper
-
-/-- Upper certificates for every arrangement where the weighted Turan
-partitions are generated internally from clique-free blocker complements. -/
-def PairwiseWeightedTuranUpperCertificates
-    (P : TheoremOne.ProblemFamily.{u}) : Prop :=
-  ∀ n : Nat, ∀ A : P.Arrangement n,
-    ∃ L : PairwiseWeightedTuranCertifiedLollipopUpper.{u},
-      L.nNat = n ∧ L.regions = P.region n A
-
-/-- Convert weighted-Turan-generated upper certificates into the existing
-partition-matrix certificate family. -/
-theorem pairwise_weighted_turan_upper_certificates_to_partition_matrix
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwiseWeightedTuranUpperCertificates P) :
-    PairwisePartitionMatrixUpperCertificates P := by
-  intro n A
-  rcases hupper n A with ⟨L, hLn, hLreg⟩
-  exact ⟨L.toPairwisePartitionMatrixCertifiedLollipopUpper, hLn, hLreg⟩
-
-/-- Upper-bound half of Theorem 1 from blocker graphs whose complements satisfy
-the clique-free hypotheses required by weighted Turan. -/
-theorem upper_bound_of_pairwise_weighted_turan_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (hupper : PairwiseWeightedTuranUpperCertificates P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact upper_bound_of_pairwise_partition_matrix_certificates P
-    (pairwise_weighted_turan_upper_certificates_to_partition_matrix hupper)
-
 end TheoremOneEndToEnd
 end Lollipop
-
-/-!
-Proof component 10: `ColoredTuran.ColoredQuotientCertificates`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 Colored quotient certificates.
@@ -2045,7 +915,7 @@ def ColoredQuotientCertifiedColoredPair.toWeightedTuranCertifiedColoredPair
       quotient_preserves_sigma := p.quotient_preserves_sigma }
 
 /-- Colored Turan bound from a no-zero colored quotient, the proved weighted
-Turan theorem, partition-intersection bookkeeping, and Section 5. -/
+Turan theorem, partition-intersection bookkeeping, and Section 7. -/
 theorem colored_quotient_certified_colored_turan_bound
     (p : ColoredQuotientCertifiedColoredPair.{u}) :
     p.sigma ≤ concreteS p.nNat := by
@@ -2053,7 +923,7 @@ theorem colored_quotient_certified_colored_turan_bound
     p.toWeightedTuranCertifiedColoredPair
 
 /-- Colored Turan bound for a colored graph already in zero-twin quotient form.
-The remaining global colored-Zykov task is to prove that every extremal pair can
+The colored-Zykov step shows that every extremal pair can
 be transformed into this `ZeroTwinQuotientReady` form. -/
 theorem zeroTwin_colored_turan_bound
     {V : Type u} [Fintype V] [DecidableEq V]
@@ -2199,7 +1069,7 @@ theorem pairwise_colored_graph_certified_lollipop_crossing_reduction
   exact h
 
 /-- End-to-end upper bound for one arrangement from the original colored graph,
-colored Zykov, the quotient construction, weighted Turan, and Section 5. -/
+colored Zykov, the quotient construction, weighted Turan, and Section 7. -/
 theorem pairwise_colored_graph_certified_lollipop_upper_bound_choose
     (L : PairwiseColoredGraphCertifiedLollipopUpper.{u}) :
     L.regions ≤ candidateRegionsChoose L.nNat := by
@@ -2211,100 +1081,8 @@ theorem pairwise_colored_graph_certified_lollipop_upper_bound_choose
   rw [L.regions_eq]
   linarith
 
-/-- Upper certificates for every arrangement whose two-graph colored pair is
-provided as an original colored graph with `D`/`E` clique-free. -/
-def PairwiseColoredGraphUpperCertificates
-    (P : TheoremOne.ProblemFamily.{u}) : Prop :=
-  ∀ n : Nat, ∀ A : P.Arrangement n,
-    ∃ L : PairwiseColoredGraphCertifiedLollipopUpper.{u},
-      L.nNat = n ∧ L.regions = P.region n A
-
-/-- Upper-bound half of Theorem 1 from original colored graph certificates. -/
-theorem upper_bound_of_pairwise_colored_graph_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (hupper : PairwiseColoredGraphUpperCertificates P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  intro n A
-  rcases hupper n A with ⟨L, hLn, hLreg⟩
-  rw [← hLreg, ← hLn]
-  exact pairwise_colored_graph_certified_lollipop_upper_bound_choose L
-
-/-- Pairwise lollipop upper certificate whose two-graph colored pair is
-represented by a no-zero colored quotient. -/
-structure PairwiseColoredQuotientCertifiedLollipopUpper where
-  nNat : Nat
-  crossings : Rat
-  regions : Rat
-  cross : Fin nNat → Fin nNat → Rat
-  score : Fin nNat → Fin nNat → Rat
-  pair : ColoredQuotientCertifiedColoredPair.{u}
-  pair_nNat : pair.nNat = nNat
-  crossings_le_pairSum : crossings ≤ pairSum nNat cross
-  pointwise_crossing_bound :
-    ∀ i j : Fin nNat, i < j → cross i j ≤ 4 + score i j
-  score_sum_le_sigma : pairSum nNat score ≤ pair.sigma
-  regions_eq : regions = crossings + (nNat : Rat) + 1
-
-/-- Forget the colored-quotient layer after Lean has derived the blocker
-graphs and weighted-Turan hypotheses. -/
-def PairwiseColoredQuotientCertifiedLollipopUpper.toPairwiseWeightedTuranCertifiedLollipopUpper
-    (L : PairwiseColoredQuotientCertifiedLollipopUpper.{u}) :
-    PairwiseWeightedTuranCertifiedLollipopUpper.{u} where
-  nNat := L.nNat
-  crossings := L.crossings
-  regions := L.regions
-  cross := L.cross
-  score := L.score
-  pair := L.pair.toWeightedTuranCertifiedColoredPair
-  pair_nNat := L.pair_nNat
-  crossings_le_pairSum := L.crossings_le_pairSum
-  pointwise_crossing_bound := L.pointwise_crossing_bound
-  score_sum_le_sigma := L.score_sum_le_sigma
-  regions_eq := L.regions_eq
-
-/-- End-to-end upper bound for one arrangement from a no-zero colored quotient,
-the proved weighted Turan theorem, partition-intersection bookkeeping, and
-Section 5. -/
-theorem pairwise_colored_quotient_certified_lollipop_upper_bound_choose
-    (L : PairwiseColoredQuotientCertifiedLollipopUpper.{u}) :
-    L.regions ≤ candidateRegionsChoose L.nNat := by
-  exact pairwise_weighted_turan_certified_lollipop_upper_bound_choose
-    L.toPairwiseWeightedTuranCertifiedLollipopUpper
-
-/-- Upper certificates for every arrangement whose two-graph colored pair has
-a no-zero colored quotient certificate. -/
-def PairwiseColoredQuotientUpperCertificates
-    (P : TheoremOne.ProblemFamily.{u}) : Prop :=
-  ∀ n : Nat, ∀ A : P.Arrangement n,
-    ∃ L : PairwiseColoredQuotientCertifiedLollipopUpper.{u},
-      L.nNat = n ∧ L.regions = P.region n A
-
-/-- Convert no-zero colored quotient upper certificates into weighted-Turan
-upper certificates by deriving the blocker graphs and their clique-free
-complement hypotheses. -/
-theorem pairwise_colored_quotient_upper_certificates_to_weighted_turan
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwiseColoredQuotientUpperCertificates P) :
-    PairwiseWeightedTuranUpperCertificates P := by
-  intro n A
-  rcases hupper n A with ⟨L, hLn, hLreg⟩
-  exact
-    ⟨L.toPairwiseWeightedTuranCertifiedLollipopUpper, hLn, hLreg⟩
-
-/-- Upper-bound half of Theorem 1 from no-zero colored quotient certificates. -/
-theorem upper_bound_of_pairwise_colored_quotient_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (hupper : PairwiseColoredQuotientUpperCertificates P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact upper_bound_of_pairwise_weighted_turan_certificates P
-    (pairwise_colored_quotient_upper_certificates_to_weighted_turan hupper)
-
 end TheoremOneEndToEnd
 end Lollipop
-
-/-! The actual numbered proof. -/
 
 /-!
 Proof of manuscript Theorem 4.1.
@@ -2327,14 +1105,133 @@ the weighted Turan, blocker, and `3 x 4` matrix arguments live in the numbered
 proofs for Lemmas 6.1, 6.2, 7.2, 7.3, and Theorem 7.1.
 -/
 
+namespace Lollipop
+namespace TheoremOneEndToEnd
+
+open BigOperators
+
+/-- Pair colors of the four-part construction: color `0` inside a class,
+`A` between the first two classes, and `X` otherwise. -/
+def fourPartColor (a b : Fin 4) : PairColor :=
+  if a = b then PairColor.zero
+  else if a.val < 2 ∧ b.val < 2 then PairColor.A else PairColor.X
+
+theorem fourPartColor_symm (a b : Fin 4) : fourPartColor a b = fourPartColor b a := by
+  unfold fourPartColor
+  by_cases h : a = b
+  · subst h; rfl
+  · rw [if_neg h, if_neg (Ne.symm h)]
+    by_cases h' : a.val < 2 ∧ b.val < 2
+    · rw [if_pos h', if_pos ⟨h'.2, h'.1⟩]
+    · rw [if_neg h', if_neg (fun h'' => h' ⟨h''.2, h''.1⟩)]
+
+variable {V : Type*} [DecidableEq V]
+
+/-- The four-part colored graph with classes `f⁻¹(a)`. -/
+def fourPart (f : V → Fin 4) : ColoredGraph V where
+  color v w := fourPartColor (f v) (f w)
+  color_symm v w := fourPartColor_symm _ _
+  color_self v := by simp [fourPartColor]
+
+/-- A complete multipartite graph with at most `r` parts has no `K_{r+1}`. -/
+private theorem cliqueFree_of_adj_ne {G : SimpleGraph V} {r : ℕ} (g : V → Fin r)
+    (hg : ∀ v w, G.Adj v w → g v ≠ g w) : G.CliqueFree (r + 1) := by
+  intro t ht
+  have hinj : Set.InjOn g t := by
+    intro v hv w hw hvw
+    by_contra hne
+    exact hg v w (ht.1 hv hw hne) hvw
+  have := Finset.card_le_card_of_injOn g (fun _ _ => Finset.mem_univ _) hinj
+  rw [ht.2, Finset.card_univ, Fintype.card_fin] at this
+  omega
+
+theorem fourPart_DGraph_cliqueFree (f : V → Fin 4) : (fourPart f).DGraph.CliqueFree 4 := by
+  let g : Fin 4 → Fin 3 := fun a => if a.val < 2 then 0 else ⟨a.val - 1, by omega⟩
+  refine cliqueFree_of_adj_ne (r := 3) (fun v => g (f v)) ?_
+  intro v w hvw hg
+  change ColoredGraph.isDColor (fourPartColor (f v) (f w)) = true at hvw
+  revert hvw hg
+  generalize f v = a
+  generalize f w = b
+  fin_cases a <;> fin_cases b <;> simp [g, fourPartColor, ColoredGraph.isDColor]
+
+theorem fourPart_EGraph_cliqueFree (f : V → Fin 4) : (fourPart f).EGraph.CliqueFree 5 := by
+  refine cliqueFree_of_adj_ne (r := 4) f ?_
+  intro v w hvw hf
+  change ColoredGraph.isEColor (fourPartColor (f v) (f w)) = true at hvw
+  rw [hf] at hvw
+  simp [fourPartColor, ColoredGraph.isEColor] at hvw
+
+omit [DecidableEq V] in
+/-- Grouping a double sum by the classes of `f`. -/
+private theorem sum_sum_by_class [Fintype V] (f : V → Fin 4) (h : Fin 4 → Fin 4 → ℚ) :
+    ∑ v, ∑ w, h (f v) (f w) =
+      ∑ a, ∑ b, ((Finset.univ.filter (fun v => f v = a)).card : ℚ) *
+        (Finset.univ.filter (fun v => f v = b)).card * h a b := by
+  have hone : ∀ F : Fin 4 → ℚ, ∑ w, F (f w) =
+      ∑ b, ((Finset.univ.filter (fun v => f v = b)).card : ℚ) * F b := by
+    intro F
+    rw [← Finset.sum_fiberwise Finset.univ f (fun w => F (f w))]
+    refine Finset.sum_congr rfl (fun b _ => ?_)
+    rw [Finset.sum_congr rfl (fun w hw => by rw [(Finset.mem_filter.1 hw).2])]
+    simp
+  rw [hone (fun a => ∑ w, h a (f w))]
+  refine Finset.sum_congr rfl (fun a _ => ?_)
+  rw [hone (fun b => h a b), Finset.mul_sum]
+  refine Finset.sum_congr rfl (fun b _ => ?_)
+  ring
+
+/-- The weight of the four-part construction with class sizes `c` is
+`2 (3 Σ c_a c_b - 2 c_0 c_1)`. -/
+theorem fourPart_orderedColorWeight [Fintype V] (f : V → Fin 4) :
+    (fourPart f).orderedColorWeight =
+      2 * clusterExcess
+        (Finset.univ.filter (fun v => f v = 0)).card
+        (Finset.univ.filter (fun v => f v = 1)).card
+        (Finset.univ.filter (fun v => f v = 2)).card
+        (Finset.univ.filter (fun v => f v = 3)).card := by
+  unfold ColoredGraph.orderedColorWeight ColoredGraph.colorDegree
+  change ∑ v, ∑ w, (fourPartColor (f v) (f w)).weight = _
+  rw [sum_sum_by_class f (fun a b => (fourPartColor a b).weight)]
+  simp only [Fin.sum_univ_four]
+  simp [fourPartColor, PairColor.weight, clusterExcess]
+  ring
+
+end TheoremOneEndToEnd
+
+open TheoremOneEndToEnd TheoremOneManuscript.ExplicitInputs in
+/-- Sharpness of the colored Turán theorem: for every `n` the bound `S(n)` is
+attained by a four-part construction. -/
+theorem colored_turan_sharp (n : ℕ) :
+    ∃ C : ColoredGraph (Fin n),
+      C.DGraph.CliqueFree 4 ∧ C.EGraph.CliqueFree 5 ∧
+      C.orderedColorWeight / 2 = TheoremOneManuscript.manuscriptS n := by
+  obtain ⟨q, hq, hqmax⟩ :=
+    Finset.exists_mem_eq_sup' (quadVecs_nonempty n) quadVecExcess
+  let f := canonicalQuadCluster q hq
+  refine ⟨fourPart f, fourPart_DGraph_cliqueFree f, fourPart_EGraph_cliqueFree f, ?_⟩
+  rw [fourPart_orderedColorWeight]
+  have hcard : ∀ r : Fin 4,
+      (((Finset.univ.filter (fun v => f v = r)).card : ℕ) : ℚ) = quadEntry q r :=
+    fun r => canonicalQuadCluster_card_eq q hq r
+  rw [hcard 0, hcard 1, hcard 2, hcard 3]
+  change 2 * quadVecExcess q / 2 = concreteS n
+  rw [concreteS, hqmax]
+  ring
+
+end Lollipop
+
 namespace Lollipop.Manuscript.Theorem_4_1
 
 universe u
 
 open TheoremOneEndToEnd
 
-theorem proof {V : Type u} [Fintype V] [DecidableEq V]
-    (C : ColoredGraph V) : Statement C := by
+theorem bound {V : Type u} [Fintype V] [DecidableEq V]
+    (C : ColoredGraph V) :
+    C.DGraph.CliqueFree 4 -> C.EGraph.CliqueFree 5 ->
+      C.orderedColorWeight / 2 <=
+        TheoremOneManuscript.manuscriptS (Fintype.card V) := by
   -- These are exactly the two hypotheses in the manuscript: the graph formed
   -- by colors `B` and `X` is `K_4`-free, while the graph formed by colors `A`
   -- and `X` is `K_5`-free.
@@ -2345,7 +1242,7 @@ theorem proof {V : Type u} [Fintype V] [DecidableEq V]
   -- the manuscript's maximum over sorted tuples `a <= b <= c <= d`.
   rw [TheoremOneManuscript.manuscriptS_eq_concreteS]
 
-  -- Manuscript Lemma 5.1 (proved in `Lollipop/Lemma_5_1/Proof.lean`) chooses a
+  -- Lemma 5.1 (proved in `Lollipop/Lemma_5_1/Proof.lean`) chooses a
   -- feasible coloring `Cmax` on the same vertex type.  Its objective is at
   -- least that of `C`, and its zero-twin classes are ready to be quotiented.
   obtain ⟨Cmax, hCmax, hweight_le, hquotient_ready⟩ :=
@@ -2364,5 +1261,19 @@ theorem proof {V : Type u} [Fintype V] [DecidableEq V]
   -- Division by two preserves the objective comparison.  Combining that
   -- comparison with the bound for `Cmax` proves the desired bound for `C`.
   linarith
+
+/-- The statement of Theorem 4.1: the bound `σ(D,E) ≤ S(n)` for a `K₄`-free `D`
+and a `K₅`-free `E` (encoded by a four-coloring of the pairs, whose ordered
+weight is `2σ`), and its attainment for every `n`. -/
+def CoreStatement : Prop :=
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (C : ColoredGraph V),
+      C.DGraph.CliqueFree 4 → C.EGraph.CliqueFree 5 →
+        C.orderedColorWeight / 2 ≤ TheoremOneManuscript.manuscriptS (Fintype.card V)) ∧
+  ∀ n : ℕ, ∃ C : ColoredGraph (Fin n),
+    C.DGraph.CliqueFree 4 ∧ C.EGraph.CliqueFree 5 ∧
+    C.orderedColorWeight / 2 = TheoremOneManuscript.manuscriptS n
+
+theorem proof : CoreStatement.{u} :=
+  ⟨fun C => bound C, colored_turan_sharp⟩
 
 end Lollipop.Manuscript.Theorem_4_1

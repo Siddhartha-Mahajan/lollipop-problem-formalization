@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.CircleInsertion
 import Lollipop.Topology.CircleJordan
 import Lollipop.Topology.JordanClassifier
@@ -7,7 +7,7 @@ import Lollipop.Topology.LocalizedTopology
 /-!
 # Main theorem spine: topology
 
-First-insertion part of the concrete topology spine (ported from the archived
+First-insertion part of the concrete topology spine (from the archived
 development): inserting one lollipop into the empty carrier is a single
 localized split.  The later insertions are handled in `Carrier/Final.lean`.
 -/
@@ -946,7 +946,6 @@ theorem localizedExactInsertionFiltration_zero
       m = componentCount (InsertionFan.insertionFan A 0 hk) := by
   refine ⟨1, firstInsertionLocalizedExactFiltration A hk, ?_⟩
   rw [componentCount_insertionFan_zero A hk]
-
 
 end Topology
 end MainTheorem

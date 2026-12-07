@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.ComponentSurjectivity
 
 /-!
@@ -150,25 +150,6 @@ def boundedChainOfLocalizedEdge
       (old_subset_carrierExtension C E))
     (oneComponentSplitDataOfLocalizedEdge active hloc activeClassifier
       active_injective)
-
-/-- Forget exactness from a localized one-edge split chain. -/
-def chainOfLocalizedEdge
-    {C E : Set Point} (hCclosed : IsClosed C)
-    (L : Lollipop) (hE : E ⊆ L.carrier)
-    (active : ConnectedComponents (Cᶜ : Set Point))
-    (hloc : EdgeLocalized C E active)
-    (activeClassifier :
-      ComponentFibers.Fiber
-        (ComponentFibers.inclusionMap
-          (ComponentSurjectivity.complementSubset
-            (old_subset_carrierExtension C E))) active →
-          Fin 2)
-    (active_injective : Injective activeClassifier)
-    (active_surjective : Surjective activeClassifier) :
-    ComponentSplitChain.Chain 1
-      ((carrierExtension C E)ᶜ) (Cᶜ) :=
-  (exactChainOfLocalizedEdge hCclosed L hE active hloc
-    activeClassifier active_injective active_surjective).toChain
 
 end LocalInsertion
 end EndToEnd

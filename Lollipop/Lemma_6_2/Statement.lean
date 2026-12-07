@@ -30,4 +30,8 @@ abbrev Statement
         2 * weightedEdgeMass x B.Adj ≥
       concreteM (totalWeightNat x)
 
+theorem holds {V : Type u} [Fintype V] [DecidableEq V] (x : V → Nat)
+    (A B : SimpleGraph V) [DecidableRel A.Adj] [DecidableRel B.Adj] :
+    Statement x A B := proof x A B
+
 end Lollipop.Manuscript.Lemma_6_2

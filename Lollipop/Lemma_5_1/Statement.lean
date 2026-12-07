@@ -20,4 +20,7 @@ abbrev Statement {V : Type u} [Fintype V] [DecidableEq V]
       C.orderedColorWeight <= Cmax.orderedColorWeight /\
       Cmax.ZeroTwinQuotientReady
 
+theorem holds {V : Type u} [Fintype V] [DecidableEq V] (C : ColoredGraph V) :
+    Statement C := proof C
+
 end Lollipop.Manuscript.Lemma_5_1

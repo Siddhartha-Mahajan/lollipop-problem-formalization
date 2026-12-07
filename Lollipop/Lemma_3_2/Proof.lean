@@ -1,19 +1,6 @@
 import Lollipop.Lemma_3_1.Proof
 
 /-!
-This is the substantive proof compilation unit for `Lemma_3_2`.
-All project proof components used below are integrated here or imported
-directly from another manuscript-numbered `Proof.lean` file.
--/
-
-/-!
-The manuscript-facing proposition is repeated here as `CoreStatement` so
-this proof module does not cyclically import its public statement module.
-`Statement.lean` imports this file and exposes the same expression under the
-public name `Statement`.
--/
-
-/-!
 Manuscript Lemma 3.2 (`lem:intr-mixed`): for an intersecting intriguing pair,
 each outside mixed component has at most one point, and two such components
 force the finite ray--ray intersection to be empty.
@@ -33,8 +20,6 @@ def CoreStatement : Prop :=
       rr L M = ∅)
 
 end Lollipop.Manuscript.Lemma_3_2
-
-/-! The actual numbered proof. -/
 
 namespace Lollipop.Manuscript.Lemma_3_2
 

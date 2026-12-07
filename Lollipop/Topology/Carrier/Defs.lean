@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.PrimitiveArcs
 import Lollipop.Topology.CircleJordan
 import Lollipop.Topology.SimpleArcComplement
@@ -28,14 +28,10 @@ def stemPt (L : Lollipop) (t : ℝ) : Point := L.stemMap t
 
 /-- Closed circular arc over the angle interval `[α, β]`. -/
 def circleArcSet (L : Lollipop) (α β : ℝ) : Set Point := circlePt L '' Icc α β
-/-- Its relative interior. -/
-def circleArcOpen (L : Lollipop) (α β : ℝ) : Set Point := circlePt L '' Ioo α β
 /-- Closed stem segment `[s, t]`. -/
 def segSet (L : Lollipop) (s t : ℝ) : Set Point := stemPt L '' Icc s t
-def segOpen (L : Lollipop) (s t : ℝ) : Set Point := stemPt L '' Ioo s t
 /-- Closed stem ray `[s, ∞)`. -/
 def raySet (L : Lollipop) (s : ℝ) : Set Point := stemPt L '' Ici s
-def rayOpen (L : Lollipop) (s : ℝ) : Set Point := stemPt L '' Ioi s
 
 /-- Two collars of a closed edge `E` relative to a closed carrier `D`: an open
 set `U ⊆ Dᶜ` containing the new part `E \ D`, and two nonempty preconnected sets
@@ -75,7 +71,6 @@ structure Germ (E S₁ S₂ U γ : Set Point) : Prop where
 def IsSphereArc (P : Set Sphere2) (x y : Sphere2) : Prop :=
   ∃ f : ℝ → Sphere2, P = f '' Icc 0 1 ∧ Continuous f ∧
     InjOn f (Icc 0 1) ∧ f 0 = x ∧ f 1 = y
-
 
 end Pieces
 end EndToEnd

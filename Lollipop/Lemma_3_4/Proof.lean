@@ -3,18 +3,6 @@ import Lollipop.Proposition_2_1.Proof
 import Mathlib.Tactic
 
 /-!
-This is the substantive proof compilation unit for `Lemma_3_4`.
-All project proof components used below are integrated here or imported
-directly from another manuscript-numbered `Proof.lean` file.
--/
-
-/-!
-Proof component 1: `EndToEnd.InsertionFan`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
 # Insertion fans
 
 For an ordered prefix insertion, the compactified old/new overlap is the
@@ -286,85 +274,6 @@ theorem pairIntersectionFan_eq_inter_pointedCarrierUnion
     · exact Or.inl rfl
     · exact Or.inr ⟨i, hi, ⟨hzA, hzL⟩⟩
 
-/-- Membership in an occupied prefix is membership in one final-arrangement
-carrier with natural index below the prefix length. -/
-theorem mem_occupied_prefix_iff_exists_lt
-    {n : ℕ} (A : Arrangement n) {k : ℕ} (hk : k < n) (x : Point) :
-    x ∈ occupied (PlanarInsertion.prefixArrangement A k (Nat.le_of_lt hk)) ↔
-      ∃ i : Fin n, i.1 < k ∧ x ∈ (A i).carrier := by
-  constructor
-  · intro hx
-    obtain ⟨r, hr⟩ := mem_occupied_iff.mp hx
-    let i : Fin n := ⟨r.1, lt_trans r.2 hk⟩
-    refine ⟨i, r.2, ?_⟩
-    change x ∈
-      (A ⟨r.1, r.2.trans_le (Nat.le_of_lt hk)⟩).carrier at hr
-    simpa [i] using hr
-  · rintro ⟨i, hik, hi⟩
-    apply mem_occupied_iff.mpr
-    let r : Fin k := ⟨i.1, hik⟩
-    refine ⟨r, ?_⟩
-    change x ∈
-      (A ⟨r.1, r.2.trans_le (Nat.le_of_lt hk)⟩).carrier
-    simpa [r] using hi
-
-/-- The pointed union of compactified previous carriers is exactly the
-compactified occupied set of the old prefix. -/
-theorem pointedPreviousCarriers_eq_hatOccupied_prefix
-    {n : ℕ} (A : Arrangement n) (k : ℕ) (hk : k < n) :
-    pointedFinsetUnion infinity
-        (previousIndices (⟨k, hk⟩ : Fin n))
-        (fun i => hatCarrier (A i)) =
-      hatOccupied (PlanarInsertion.prefixArrangement A k
-        (Nat.le_of_lt hk)) := by
-  ext z
-  cases z using OnePoint.rec with
-  | infty =>
-      change infinity ∈ pointedFinsetUnion infinity
-          (previousIndices (⟨k, hk⟩ : Fin n))
-          (fun i => hatCarrier (A i)) ↔
-        infinity ∈ hatOccupied (PlanarInsertion.prefixArrangement A k
-          (Nat.le_of_lt hk))
-      simp [pointedFinsetUnion]
-  | coe x =>
-      change finitePoint x ∈ pointedFinsetUnion infinity
-          (previousIndices (⟨k, hk⟩ : Fin n))
-          (fun i => hatCarrier (A i)) ↔
-        finitePoint x ∈ hatOccupied (PlanarInsertion.prefixArrangement A k
-          (Nat.le_of_lt hk))
-      rw [mem_pointedFinsetUnion_iff infinity (finitePoint x)
-        (previousIndices (⟨k, hk⟩ : Fin n)) (fun i => hatCarrier (A i))]
-      rw [finitePoint_mem_hatOccupied_iff]
-      rw [mem_occupied_prefix_iff_exists_lt A hk x]
-      constructor
-      · rintro (hInf | ⟨i, hi, hmem⟩)
-        · exact (finitePoint_ne_infinity x hInf).elim
-        · have hlt : i.1 < k := by
-            have hltFin : i < (⟨k, hk⟩ : Fin n) := by
-              simpa [previousIndices] using hi
-            change i.1 < (⟨k, hk⟩ : Fin n).1 at hltFin
-            simpa using hltFin
-          exact ⟨i, hlt,
-            (finitePoint_mem_hatCarrier_iff (A i) x).1 hmem⟩
-      · rintro ⟨i, hik, hmem⟩
-        exact Or.inr ⟨i, by
-          have hltFin : i < (⟨k, hk⟩ : Fin n) := by
-            change i.1 < (⟨k, hk⟩ : Fin n).1
-            simpa using hik
-          simpa [previousIndices] using hltFin,
-          (finitePoint_mem_hatCarrier_iff (A i) x).2 hmem⟩
-
-/-- The insertion fan is the actual compactified overlap of the new carrier
-with the old prefix occupied carrier. -/
-theorem insertionFan_eq_inter_hatOccupied_prefix
-    {n : ℕ} (A : Arrangement n) (k : ℕ) (hk : k < n) :
-    insertionFan A k hk =
-      hatCarrier (A ⟨k, hk⟩) ∩
-        hatOccupied (PlanarInsertion.prefixArrangement A k
-          (Nat.le_of_lt hk)) := by
-  rw [insertionFan, pairIntersectionFan_eq_inter_pointedCarrierUnion,
-    pointedPreviousCarriers_eq_hatOccupied_prefix]
-
 /-- Natural component-excess budget for a pair-intersection fan. -/
 theorem componentCount_pairIntersectionFan_sub_one_le_sum
     {ι : Type*} (s : Finset ι) (A : ι → Lollipop) (L : Lollipop) :
@@ -452,17 +361,6 @@ theorem previous_pair_disjoint_of_isGeneric
     rw [← hno]
     exact hxinter
   simp at hxempty
-
-/-- Generic arrangements have exact ordered insertion fan counts. -/
-theorem componentCount_insertionFan_eq_one_add_sum_of_isGeneric
-    {n : ℕ} {A : Arrangement n} (hA : IsGeneric A)
-    (k : ℕ) (hk : k < n) :
-    componentCount (insertionFan A k hk) =
-      1 + ∑ i ∈ previousIndices (⟨k, hk⟩ : Fin n),
-        pairExcessNat (A i) (A ⟨k, hk⟩) :=
-  componentCount_insertionFan_eq_one_add_sum k hk
-    (previous_pair_finite_of_isGeneric hA k hk)
-    (previous_pair_disjoint_of_isGeneric hA k hk)
 
 /-- `previousPairAdded` is the sum over the filtered set of earlier indices. -/
 theorem previousPairAdded_eq_sum_previousIndices
@@ -747,15 +645,6 @@ theorem generic_region_eq_of_exactFan
     _ = ((totalCrossingsNat A : ℕ) : ℚ) + (n : ℚ) + 1 := by
       rw [pairSum_pairExcessTable_eq_totalCrossingsNat_of_isGeneric hA]
 
-/-- Universal fan-bounded split-chain data imply the ordered insertion region
-bound used by `PlanarTopologyPorts`. -/
-theorem planarInsertionRegionBoundStatement_of_fan
-    (hfan : ∀ {n : ℕ} (A : Arrangement n),
-      OrderedInsertionFanSplitChainBound A) :
-    PlanarInsertion.PlanarInsertionRegionBoundStatement := by
-  exact PlanarInsertion.planarInsertionRegionBoundStatement_of_splitChain
-    (fun A => orderedInsertionSplitChainBound_of_fan A (hfan A))
-
 /-- Build the planar topology port from fan-bounded insertion split chains and
 the still-separate generic Euler equation. -/
 def planarTopologyPorts_of_fan
@@ -802,12 +691,6 @@ end InsertionFan
 end EndToEnd
 end Concrete
 end Lollipop
-
-/-!
-Proof component 2: `EndToEnd.Upper`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 # Concrete upper-bound assembly
@@ -906,20 +789,9 @@ theorem regionCountRat_le_candidate (ports : UpperPorts)
 theorem regionUpper (ports : UpperPorts) (n : ℕ) : RegionUpperStatement n :=
   fun A => regionCountRat_le_candidate ports A
 
-theorem regionUpper_all (ports : UpperPorts) :
-    ∀ n : ℕ, RegionUpperStatement n :=
-  regionUpper ports
-
 end EndToEnd
 end Concrete
 end Lollipop
-
-/-!
-The manuscript-facing proposition is repeated here as `CoreStatement` so
-this proof module does not cyclically import its public statement module.
-`Statement.lean` imports this file and exposes the same expression under the
-public name `Statement`.
--/
 
 /-!
 Manuscript Lemma 3.4 (`lem:forced-close`): every four stem directions contain
@@ -936,8 +808,6 @@ def CoreStatement : Prop :=
       i ≠ j /\ PairGeometry.Close (A i) (A j)
 
 end Lollipop.Manuscript.Lemma_3_4
-
-/-! The actual numbered proof. -/
 
 namespace Lollipop.Manuscript.Lemma_3_4
 

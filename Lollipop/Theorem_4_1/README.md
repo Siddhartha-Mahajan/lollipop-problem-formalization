@@ -1,11 +1,13 @@
 # Theorem 4.1: proof guide
 
-The manuscript states that if `D` and `E` are graphs on the same `n` vertices,
+The paper states that if `D` and `E` are graphs on the same `n` vertices,
 `D` is `K₄`-free, and `E` is `K₅`-free, then
 
 ```text
-|D| + |E| + |D ∩ E| ≤ S(n).
+|D| + |E| + |D ∩ E| ≤ S(n),
 ```
+
+and that for every `n` there are such graphs with equality.
 
 The Lean statement represents the two graphs by one four-coloring:
 
@@ -36,22 +38,19 @@ so the theorem divides it by two.
    proved in `Lollipop/Lemma_6_1/Proof.lean`.
 5. Intersection of those partitions into the `3 × 4` matrix and the blocker
    algebra are proved in `Lollipop/Lemma_6_2/Proof.lean`.
-6. Support descent and the star-forest cases are proved in
-   `Lollipop/Lemma_7_2/Proof.lean` and `Lollipop/Lemma_7_3/Proof.lean`; their
-   final matrix-theorem assembly is in `Lollipop/Theorem_7_1/Proof.lean`.
-7. `manuscriptS_eq_concreteS` is proved in
-   `Lollipop/Lemma_6_2/Proof.lean`; it identifies the finite maximum used
-   internally with the sorted four-part definition printed in the manuscript.
+6. Support compression and the star-forest bound are proved in
+   `Lollipop/Lemma_7_2/Proof.lean` and `Lollipop/Lemma_7_3/Proof.lean`; the
+   matrix theorem is assembled in `Lollipop/Theorem_7_1/Proof.lean`.
+7. Sharpness (`colored_turan_sharp`, at the end of `Proof.lean`) takes a
+   quadruple attaining `S(n)`, partitions `Fin n` into four classes of those
+   sizes (`canonicalQuadCluster`, in `Lollipop/Lemma_7_2/Proof.lean`), and
+   colors the pairs `0` inside a class, `A` between the first two classes,
+   and `X` otherwise.
 
-## What “certificate” means in internal filenames
+## Records in the proof
 
-Some inherited internal identifiers contain the word `Certificate`.  These
-are dependent Lean records: they bundle a quotient, weights, partitions, or a
-matrix together with proofs of the required properties.  Theorem 4.1 does not
-take any such record as an assumption.  Its proof constructs every record from
-`C`, the `K₄`-free proof, and the `K₅`-free proof.
-
-There are no external certificate files, unchecked solver outputs,
-`native_decide`, `sorry`, `admit`, or project axioms in Theorem 4.1's transitive
-Lean dependency closure.  `AxiomAudit.lean` asks Lean to print the kernel axiom
-dependencies of both the numbered theorem and the underlying library endpoint.
+Some internal identifiers contain the word `Certified`.  These are dependent
+Lean records bundling a quotient, weights, partitions, or a matrix with proofs
+of their properties.  Theorem 4.1 takes no such record as an assumption; its
+proof constructs every one of them from the coloring and the two
+clique-freeness proofs.

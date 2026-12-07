@@ -4,18 +4,6 @@ import Mathlib.Tactic
 import Mathlib.Topology.Order.IntermediateValue
 
 /-!
-This is the substantive proof compilation unit for `Lemma_8_3`.
-All project proof components used below are integrated here or imported
-directly from another manuscript-numbered `Proof.lean` file.
--/
-
-/-!
-Proof component 1: `Manuscript.PrimitiveGeometry.PolynomialBlowUp`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
 # The corrected local blow-up family
 
 This file formalizes the algebraic core of the replacement for the false
@@ -55,11 +43,6 @@ def anchor (t : ℝ) : R2 := center t + vector t
 /-- A point on the supporting stem line, using the center-based parameter. -/
 def stemPoint (t q : ℝ) : R2 := center t + q • vector t
 
-/-- The radial vector has exactly the required length. -/
-theorem radial_identity (t : ℝ) :
-    (1 - t ^ 2) ^ 2 + (-2 * t) ^ 2 = (1 + t ^ 2) ^ 2 := by
-  ring
-
 /-- Coordinate form of the radial identity in the primitive geometry model. -/
 theorem normSq2_vector (t : ℝ) :
     TheoremOneEndToEnd.PaulsenLinearAlgebra.normSq2 (vector t) = radius t ^ 2 := by
@@ -72,7 +55,6 @@ theorem normSq2_vector (t : ℝ) :
 theorem radius_pos (t : ℝ) : 0 < radius t := by
   unfold radius
   positivity
-
 
 /-- The polynomial anchor lies on its polynomial circle. -/
 theorem anchor_mem_circleSet (t : ℝ) :
@@ -107,42 +89,6 @@ def lollipop (t : ℝ) : EuclideanLollipop where
   normalizedDirection := 0
   normalizedDirection_nonneg := by norm_num
   normalizedDirection_lt_one := by norm_num
-
-/-- Every member of the corrected family is radial outward. -/
-theorem lollipop_isRadialOutward (t : ℝ) :
-    (lollipop t).IsRadialOutward := by
-  refine ⟨1, by norm_num, ?_⟩
-  simp [lollipop, anchor]
-
-/-- Center-based parameters `q ≥ 1` describe points on the actual half-line. -/
-theorem stemPoint_mem_raySet {t q : ℝ} (hq : 1 ≤ q) :
-    stemPoint t q ∈ raySet (anchor t) (vector t) := by
-  refine ⟨q - 1, sub_nonneg.mpr hq, ?_⟩
-  ext i
-  simp [stemPoint, anchor, Pi.add_apply, Pi.smul_apply]
-  ring
-
-/-- Squared distance of a supporting-stem point from its own center. -/
-theorem distSq2_stemPoint_center (t q : ℝ) :
-    TheoremOneEndToEnd.PaulsenLinearAlgebra.distSq2
-        (stemPoint t q) (center t) = q ^ 2 * radius t ^ 2 := by
-  unfold stemPoint center vector radius point2
-  unfold TheoremOneEndToEnd.PaulsenLinearAlgebra.distSq2
-    TheoremOneEndToEnd.PaulsenLinearAlgebra.normSq2
-    TheoremOneEndToEnd.PaulsenLinearAlgebra.dot2
-  simp [Pi.add_apply, Pi.sub_apply, Pi.smul_apply]
-  ring
-
-/-- A point strictly beyond the anchor is strictly outside its own circle. -/
-theorem stemPoint_strictly_outside_own_circle
-    {t q : ℝ} (hq : 1 < q) :
-    radius t ^ 2 <
-      TheoremOneEndToEnd.PaulsenLinearAlgebra.distSq2
-        (stemPoint t q) (center t) := by
-  rw [distSq2_stemPoint_center]
-  have hr : 0 < radius t ^ 2 := sq_pos_of_pos (radius_pos t)
-  have hq2 : 1 < q ^ 2 := by nlinarith
-  nlinarith [mul_pos (sub_pos.mpr hq2) hr]
 
 /-- The polynomial used for the stem of `Γ_s` against the circle of `Γ_t`. -/
 def F (s t q : ℝ) : ℝ :=
@@ -206,22 +152,6 @@ def FhalfDerivativeAtOne (s t : ℝ) : ℝ :=
 def GhalfDerivativeAtOne (s t : ℝ) : ℝ :=
   (1 + t ^ 2) ^ 2 + 3 * (t - s) * (1 - 2 * t - t ^ 2)
 
-/-- Direct differentiation identity for `F` at `q=1`. -/
-theorem FhalfDerivativeAtOne_eq (s t : ℝ) :
-    (1 - s ^ 2) * (3 * s + (1 - s ^ 2) - 3 * t) +
-        (-2 * s) * (3 * s - 2 * s - 3 * t) =
-      FhalfDerivativeAtOne s t := by
-  unfold FhalfDerivativeAtOne
-  ring
-
-/-- Direct differentiation identity for `G` at `q=1`. -/
-theorem GhalfDerivativeAtOne_eq (s t : ℝ) :
-    (1 - t ^ 2) * (3 * t + (1 - t ^ 2) - 3 * s) +
-        (-2 * t) * (3 * t - 2 * t - 3 * s) =
-      GhalfDerivativeAtOne s t := by
-  unfold GhalfDerivativeAtOne
-  ring
-
 private theorem parameter_square_bounds
     {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
     s ^ 2 ≤ (1 : ℝ) / 16 ∧ t ^ 2 ≤ (1 : ℝ) / 16 ∧
@@ -268,116 +198,6 @@ theorem circle_strict_inequalities
       nlinarith [sq_nonneg (s ^ 2 + t ^ 2)]
     nlinarith
 
-/-- Along-center coordinate of the two circle--circle intersections, measured
-from `c_s` in the `(1,1)` direction. -/
-def circleAlpha (s t : ℝ) : ℝ :=
-  (16 * t - 20 * s - s ^ 3 - s ^ 2 * t - s * t ^ 2 - t ^ 3) / 12
-
-/-- Squared perpendicular coordinate of the two circle--circle intersections.
-The strict circle inequalities prove this is positive. -/
-def circleBetaSq (s t : ℝ) : ℝ :=
-  ((18 - (s + t) ^ 2) *
-    ((2 + s ^ 2 + t ^ 2) ^ 2 - 18 * (t - s) ^ 2)) / 144
-
-/-- One of the two circle--circle intersection points.  The sign parameter
-`ε = 1` gives one point and `ε = -1` gives the other. -/
-def circleCirclePoint (s t ε : ℝ) : R2 :=
-  point2
-    (3 * s + circleAlpha s t + ε * Real.sqrt (circleBetaSq s t))
-    (3 * s + circleAlpha s t - ε * Real.sqrt (circleBetaSq s t))
-
-/-- The perpendicular coordinate is strictly positive for distinct ordered
-parameters in the local family. -/
-theorem circleBetaSq_pos
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    0 < circleBetaSq s t := by
-  rcases circle_strict_inequalities hs hst ht with ⟨hnear, hfar⟩
-  have hdelta : 0 < t - s := sub_pos.mpr hst
-  have hdelta_sq_pos : 0 < (t - s) ^ 2 := sq_pos_of_pos hdelta
-  have hfirst : 0 < 18 - (s + t) ^ 2 := by nlinarith
-  have hsecond : 0 < (2 + s ^ 2 + t ^ 2) ^ 2 - 18 * (t - s) ^ 2 := by
-    nlinarith
-  unfold circleBetaSq
-  positivity
-
-/-- The signed circle--circle point lies on the `s`-circle. -/
-theorem circleCirclePoint_mem_leftCircle
-    {s t ε : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4)
-    (hε : ε ^ 2 = 1) :
-    circleCirclePoint s t ε ∈ circleSet (lollipop s).center (lollipop s).radius := by
-  have hbeta_nonneg : 0 ≤ circleBetaSq s t :=
-    le_of_lt (circleBetaSq_pos hs hst ht)
-  have hsqrt : (Real.sqrt (circleBetaSq s t)) ^ 2 = circleBetaSq s t :=
-    Real.sq_sqrt hbeta_nonneg
-  have hbeta_def :
-      circleBetaSq s t =
-        ((18 - (s + t) ^ 2) *
-          ((2 + s ^ 2 + t ^ 2) ^ 2 - 18 * (t - s) ^ 2)) / 144 := by
-    rfl
-  unfold circleCirclePoint circleSet lollipop center point2 circleAlpha radius
-  unfold TheoremOneEndToEnd.PaulsenLinearAlgebra.distSq2
-    TheoremOneEndToEnd.PaulsenLinearAlgebra.normSq2
-    TheoremOneEndToEnd.PaulsenLinearAlgebra.dot2
-  simp [Pi.sub_apply]
-  nlinarith [hsqrt, hε, hbeta_def]
-
-/-- The signed circle--circle point lies on the `t`-circle. -/
-theorem circleCirclePoint_mem_rightCircle
-    {s t ε : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4)
-    (hε : ε ^ 2 = 1) :
-    circleCirclePoint s t ε ∈ circleSet (lollipop t).center (lollipop t).radius := by
-  have hbeta_nonneg : 0 ≤ circleBetaSq s t :=
-    le_of_lt (circleBetaSq_pos hs hst ht)
-  have hsqrt : (Real.sqrt (circleBetaSq s t)) ^ 2 = circleBetaSq s t :=
-    Real.sq_sqrt hbeta_nonneg
-  have hbeta_def :
-      circleBetaSq s t =
-        ((18 - (s + t) ^ 2) *
-          ((2 + s ^ 2 + t ^ 2) ^ 2 - 18 * (t - s) ^ 2)) / 144 := by
-    rfl
-  unfold circleCirclePoint circleSet lollipop center point2 circleAlpha radius
-  unfold TheoremOneEndToEnd.PaulsenLinearAlgebra.distSq2
-    TheoremOneEndToEnd.PaulsenLinearAlgebra.normSq2
-    TheoremOneEndToEnd.PaulsenLinearAlgebra.dot2
-  simp [Pi.sub_apply]
-  nlinarith [hsqrt, hε, hbeta_def]
-
-/-- The two signed circle--circle witnesses are distinct. -/
-theorem circleCirclePoint_pos_ne_neg
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    circleCirclePoint s t 1 ≠ circleCirclePoint s t (-1) := by
-  intro h
-  have hbeta_pos : 0 < circleBetaSq s t := circleBetaSq_pos hs hst ht
-  have hsqrt_pos : 0 < Real.sqrt (circleBetaSq s t) :=
-    Real.sqrt_pos.2 hbeta_pos
-  have hcoord := congrArg (fun p : R2 => p 0) h
-  simp [circleCirclePoint, point2] at hcoord
-  nlinarith
-
-/-- A signed circle--circle witness is a primitive carrier-intersection
-point. -/
-theorem circleCirclePoint_mem_pairIntersectionSet
-    {s t ε : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4)
-    (hε : ε ^ 2 = 1) :
-    circleCirclePoint s t ε ∈ pairIntersectionSet (lollipop s) (lollipop t) :=
-  mem_pairIntersectionSet_of_mem_circleSets
-    (circleCirclePoint_mem_leftCircle hs hst ht hε)
-    (circleCirclePoint_mem_rightCircle hs hst ht hε)
-
-/-- The positive circle--circle witness is a primitive carrier-intersection
-point. -/
-theorem circleCirclePoint_pos_mem_pairIntersectionSet
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    circleCirclePoint s t 1 ∈ pairIntersectionSet (lollipop s) (lollipop t) := by
-  exact circleCirclePoint_mem_pairIntersectionSet hs hst ht (by norm_num)
-
-/-- The negative circle--circle witness is a primitive carrier-intersection
-point. -/
-theorem circleCirclePoint_neg_mem_pairIntersectionSet
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    circleCirclePoint s t (-1) ∈ pairIntersectionSet (lollipop s) (lollipop t) := by
-  exact circleCirclePoint_mem_pairIntersectionSet hs hst ht (by norm_num)
-
 /-- Uniform lower bound for the factor in `F(s,t,1)`. -/
 theorem B_lower
     {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
@@ -413,39 +233,6 @@ theorem F_one_neg
   have hB : 0 < B s t := lt_of_lt_of_le (by norm_num) (B_lower hs hst ht)
   nlinarith [mul_pos hdelta hB]
 
-/-- A convenient expanded value of `F(s,t,2)`. -/
-theorem F_two (s t : ℝ) :
-    F s t 2 =
-      (3 - 12 * t + 16 * t ^ 2 - t ^ 4) +
-        12 * s * (1 - t - s ^ 2) +
-        2 * s ^ 2 + 12 * s ^ 2 * t + 4 * s ^ 4 := by
-  unfold F
-  ring
-
-/-- The accepted mixed component has positive circle power at parameter
-`q = 2`, uniformly for `0 ≤ s < t ≤ 1/4`. -/
-theorem F_two_pos
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    0 < F s t 2 := by
-  have ht0 : 0 ≤ t := le_trans hs (le_of_lt hst)
-  have htpos : 0 < t := lt_of_le_of_lt hs hst
-  have hsle : s ≤ (1 : ℝ) / 4 := le_trans (le_of_lt hst) ht
-  rcases parameter_square_bounds hs hst ht with ⟨hs2le, ht2le, _hstle⟩
-  have ht_sq_pos : 0 < t ^ 2 := sq_pos_of_pos htpos
-  have hbase₀ : 0 ≤ 3 - 12 * t := by nlinarith
-  have hfactor : 0 < 16 - t ^ 2 := by nlinarith
-  have hbase₁ : 0 < 16 * t ^ 2 - t ^ 4 := by
-    have hmul : 0 < t ^ 2 * (16 - t ^ 2) :=
-      mul_pos ht_sq_pos hfactor
-    nlinarith
-  have hbase : 0 < 3 - 12 * t + 16 * t ^ 2 - t ^ 4 := by
-    nlinarith
-  have hstem_factor : 0 ≤ 1 - t - s ^ 2 := by nlinarith
-  have hstem : 0 ≤ 12 * s * (1 - t - s ^ 2) := by positivity
-  have hextra : 0 ≤ 2 * s ^ 2 + 12 * s ^ 2 * t + 4 * s ^ 4 := by positivity
-  rw [F_two]
-  nlinarith
-
 /-- The reverse stem anchor lies strictly outside the earlier circle. -/
 theorem G_one_pos
     {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
@@ -454,15 +241,6 @@ theorem G_one_pos
   have hdelta : 0 < t - s := sub_pos.mpr hst
   have hC : 0 < C s t := lt_trans (by norm_num) (C_lower hs hst ht)
   exact mul_pos hdelta hC
-
-/-- Taylor expansion of the reverse mixed polynomial around the anchor
-parameter `q = 1`. -/
-theorem G_taylor_one (s t q : ℝ) :
-    G s t q =
-      G s t 1 + 2 * (q - 1) * GhalfDerivativeAtOne s t +
-        (q - 1) ^ 2 * radius t ^ 2 := by
-  unfold G GhalfDerivativeAtOne radius
-  ring
 
 /-- Uniform positive derivative bound for the accepted mixed component. -/
 theorem FhalfDerivativeAtOne_lower
@@ -492,20 +270,6 @@ theorem GhalfDerivativeAtOne_pos
   unfold GhalfDerivativeAtOne
   nlinarith
 
-/-- The reverse mixed polynomial stays positive on the accepted half-line. -/
-theorem G_pos_of_one_le
-    {s t q : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4)
-    (hq : 1 ≤ q) :
-    0 < G s t q := by
-  have hG1 : 0 < G s t 1 := G_one_pos hs hst ht
-  have hderiv : 0 < GhalfDerivativeAtOne s t :=
-    GhalfDerivativeAtOne_pos hs hst ht
-  have hq0 : 0 ≤ q - 1 := sub_nonneg.mpr hq
-  have hterm₁ : 0 ≤ 2 * (q - 1) * GhalfDerivativeAtOne s t := by positivity
-  have hterm₂ : 0 ≤ (q - 1) ^ 2 * radius t ^ 2 := by positivity
-  rw [G_taylor_one]
-  nlinarith
-
 /-- Determinant of the two polynomial stem directions. -/
 theorem direction_determinant (s t : ℝ) :
     (1 - s ^ 2) * (-2 * t) - (-2 * s) * (1 - t ^ 2) =
@@ -533,15 +297,6 @@ def lambda (s t : ℝ) : ℝ :=
 def mu (s t : ℝ) : ℝ :=
   3 * (1 + 2 * s - s ^ 2) / (2 * (1 + s * t))
 
-/-- The explicit parameters solve the two supporting-line equations. -/
-theorem rayRay_solution_coordinates
-    (s t : ℝ) (hden : 1 + s * t ≠ 0) :
-    3 * s + lambda s t * (1 - s ^ 2) =
-        3 * t + mu s t * (1 - t ^ 2) ∧
-      3 * s - 2 * s * lambda s t =
-        3 * t - 2 * t * mu s t := by
-  constructor <;> unfold lambda mu <;> field_simp [hden] <;> ring
-
 /-- The intersection lies strictly beyond the anchor on the `s` stem. -/
 theorem one_lt_lambda
     {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
@@ -562,284 +317,6 @@ theorem one_lt_mu
   have hden : 0 < 2 * (1 + s * t) := by positivity
   unfold mu
   rw [lt_div_iff₀ hden]
-  nlinarith
-
-/-- The explicit ray--ray intersection point, written using the `s`-stem
-parameter. -/
-def rayRayPoint (s t : ℝ) : R2 := stemPoint s (lambda s t)
-
-/-- The explicit ray--ray point has the same coordinates when written using
-the `t`-stem parameter. -/
-theorem rayRayPoint_eq_stemPoint_t
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) :
-    rayRayPoint s t = stemPoint t (mu s t) := by
-  have ht0 : 0 ≤ t := le_trans hs (le_of_lt hst)
-  have hden_pos : 0 < 1 + s * t := by positivity
-  have hden : 1 + s * t ≠ 0 := ne_of_gt hden_pos
-  rcases rayRay_solution_coordinates s t hden with ⟨hx, hy⟩
-  ext i
-  fin_cases i
-  · simpa [rayRayPoint, stemPoint, center, vector, point2, Pi.add_apply,
-      Pi.smul_apply] using hx
-  · simp [rayRayPoint, stemPoint, center, vector, point2, Pi.add_apply,
-      Pi.smul_apply]
-    nlinarith [hy]
-
-/-- The explicit ray--ray point lies on the `s`-stem half-line. -/
-theorem rayRayPoint_mem_leftRay
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    rayRayPoint s t ∈
-      raySet (lollipop s).anchor (lollipop s).rayDirection := by
-  have hlambda : 1 ≤ lambda s t :=
-    le_of_lt (one_lt_lambda hs hst ht)
-  simpa [rayRayPoint, lollipop] using
-    (stemPoint_mem_raySet (t := s) (q := lambda s t) hlambda)
-
-/-- The explicit ray--ray point lies on the `t`-stem half-line. -/
-theorem rayRayPoint_mem_rightRay
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    rayRayPoint s t ∈
-      raySet (lollipop t).anchor (lollipop t).rayDirection := by
-  have hmu : 1 ≤ mu s t := le_of_lt (one_lt_mu hs hst ht)
-  have heq := rayRayPoint_eq_stemPoint_t hs hst
-  rw [heq]
-  simpa [lollipop] using
-    (stemPoint_mem_raySet (t := t) (q := mu s t) hmu)
-
-/-- The explicit ray--ray point is strictly outside the circle of the
-`s`-member of the family. -/
-theorem rayRayPoint_strictly_outside_leftCircle
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    (lollipop s).radius ^ 2 <
-      TheoremOneEndToEnd.PaulsenLinearAlgebra.distSq2
-        (rayRayPoint s t) (lollipop s).center := by
-  have hlambda := one_lt_lambda hs hst ht
-  simpa [rayRayPoint, lollipop] using
-    (stemPoint_strictly_outside_own_circle (t := s) (q := lambda s t)
-      hlambda)
-
-/-- The explicit ray--ray point is strictly outside the circle of the
-`t`-member of the family. -/
-theorem rayRayPoint_strictly_outside_rightCircle
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    (lollipop t).radius ^ 2 <
-      TheoremOneEndToEnd.PaulsenLinearAlgebra.distSq2
-        (rayRayPoint s t) (lollipop t).center := by
-  have hmu := one_lt_mu hs hst ht
-  have heq := rayRayPoint_eq_stemPoint_t hs hst
-  rw [heq]
-  simpa [lollipop] using
-    (stemPoint_strictly_outside_own_circle (t := t) (q := mu s t) hmu)
-
-/-- The explicit ray--ray point is not on the circle of the `s`-member. -/
-theorem rayRayPoint_not_mem_leftCircle
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    rayRayPoint s t ∉
-      circleSet (lollipop s).center (lollipop s).radius := by
-  intro hmem
-  have hout := rayRayPoint_strictly_outside_leftCircle hs hst ht
-  simp [circleSet] at hmem
-  nlinarith
-
-/-- The explicit ray--ray point is not on the circle of the `t`-member. -/
-theorem rayRayPoint_not_mem_rightCircle
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    rayRayPoint s t ∉
-      circleSet (lollipop t).center (lollipop t).radius := by
-  intro hmem
-  have hout := rayRayPoint_strictly_outside_rightCircle hs hst ht
-  simp [circleSet] at hmem
-  nlinarith
-
-/-- The ray--ray component of two distinct ordered polynomial-family members
-has an explicit primitive witness. -/
-theorem rayRayPoint_mem_pairIntersectionSet
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    rayRayPoint s t ∈ pairIntersectionSet (lollipop s) (lollipop t) :=
-  mem_pairIntersectionSet_of_mem_raySets
-    (rayRayPoint_mem_leftRay hs hst ht)
-    (rayRayPoint_mem_rightRay hs hst ht)
-
-/-- Circle--circle witnesses are distinct from the ray--ray witness. -/
-theorem circleCirclePoint_ne_rayRayPoint
-    {s t ε : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4)
-    (hε : ε ^ 2 = 1) :
-    circleCirclePoint s t ε ≠ rayRayPoint s t := by
-  intro h
-  have hcircle := circleCirclePoint_mem_leftCircle hs hst ht hε
-  exact rayRayPoint_not_mem_leftCircle hs hst ht (by simpa [h] using hcircle)
-
-/-- The positive circle--circle witness is distinct from the ray--ray
-witness. -/
-theorem circleCirclePoint_pos_ne_rayRayPoint
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    circleCirclePoint s t 1 ≠ rayRayPoint s t := by
-  exact circleCirclePoint_ne_rayRayPoint hs hst ht (by norm_num)
-
-/-- The negative circle--circle witness is distinct from the ray--ray
-witness. -/
-theorem circleCirclePoint_neg_ne_rayRayPoint
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    circleCirclePoint s t (-1) ≠ rayRayPoint s t := by
-  exact circleCirclePoint_ne_rayRayPoint hs hst ht (by norm_num)
-
-/-- There is an accepted point where the `s`-stem meets the `t`-circle. -/
-theorem exists_rayCirclePoint
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    ∃ p : R2,
-      p ∈ raySet (lollipop s).anchor (lollipop s).rayDirection ∧
-        p ∈ circleSet (lollipop t).center (lollipop t).radius := by
-  have hcont : ContinuousOn (fun q : ℝ => F s t q) (Set.Icc (1 : ℝ) 2) := by
-    unfold F
-    fun_prop
-  have hF1 : F s t 1 < 0 := F_one_neg hs hst ht
-  have hF2 : 0 < F s t 2 := F_two_pos hs hst ht
-  have hzero_mem : (0 : ℝ) ∈ Set.Icc (F s t 1) (F s t 2) :=
-    ⟨le_of_lt hF1, le_of_lt hF2⟩
-  rcases intermediate_value_Icc (show (1 : ℝ) ≤ 2 by norm_num) hcont hzero_mem
-    with ⟨q, hqIcc, hqzero⟩
-  refine ⟨stemPoint s q, ?_, ?_⟩
-  · have hq : 1 ≤ q := hqIcc.1
-    simpa [lollipop] using
-      (stemPoint_mem_raySet (t := s) (q := q) hq)
-  · have hgeom := F_eq_geometry s t q
-    have hcircle : stemPoint s q ∈ circleSet (center t) (radius t) := by
-      simp [circleSet]
-      nlinarith
-    simpa [lollipop] using hcircle
-
-/-- The chosen accepted point where the `s`-stem meets the `t`-circle. -/
-noncomputable def rayCirclePoint
-    (s t : ℝ) (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    R2 :=
-  Classical.choose (exists_rayCirclePoint hs hst ht)
-
-/-- The chosen ray--circle witness lies on the `s`-ray. -/
-theorem rayCirclePoint_mem_leftRay
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    rayCirclePoint s t hs hst ht ∈
-      raySet (lollipop s).anchor (lollipop s).rayDirection :=
-  (Classical.choose_spec (exists_rayCirclePoint hs hst ht)).1
-
-/-- The chosen ray--circle witness lies on the `t`-circle. -/
-theorem rayCirclePoint_mem_rightCircle
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    rayCirclePoint s t hs hst ht ∈
-      circleSet (lollipop t).center (lollipop t).radius :=
-  (Classical.choose_spec (exists_rayCirclePoint hs hst ht)).2
-
-/-- The chosen ray--circle witness is a primitive carrier-intersection point. -/
-theorem rayCirclePoint_mem_pairIntersectionSet
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    rayCirclePoint s t hs hst ht ∈ pairIntersectionSet (lollipop s) (lollipop t) :=
-  mem_pairIntersectionSet_of_mem_raySet_of_mem_circleSet
-    (rayCirclePoint_mem_leftRay hs hst ht)
-    (rayCirclePoint_mem_rightCircle hs hst ht)
-
-/-- The chosen ray--circle witness is not on the `s`-circle.  This separates
-the ray--circle component from the two circle--circle witnesses. -/
-theorem rayCirclePoint_not_mem_leftCircle
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    rayCirclePoint s t hs hst ht ∉
-      circleSet (lollipop s).center (lollipop s).radius := by
-  intro hcircle
-  have hleftRay := rayCirclePoint_mem_leftRay hs hst ht
-  rcases hleftRay with ⟨a, ha, hp⟩
-  let q : ℝ := 1 + a
-  have hq : 1 ≤ q := by
-    dsimp [q]
-    nlinarith
-  have hpstem : rayCirclePoint s t hs hst ht = stemPoint s q := by
-    rw [hp]
-    ext i
-    fin_cases i <;>
-      simp [q, lollipop, stemPoint, anchor, center, vector, point2,
-        Pi.add_apply, Pi.smul_apply] <;>
-      ring
-  have hpCircle' : stemPoint s q ∈ circleSet (center s) (radius s) := by
-    simpa [hpstem, lollipop] using hcircle
-  have hdist :
-      TheoremOneEndToEnd.PaulsenLinearAlgebra.distSq2
-          (stemPoint s q) (center s) = radius s ^ 2 := by
-    simpa [circleSet] using hpCircle'
-  have hdist_formula := distSq2_stemPoint_center s q
-  have hrpos : 0 < radius s ^ 2 := sq_pos_of_pos (radius_pos s)
-  have hq_sq : q ^ 2 = 1 := by nlinarith
-  have hq_one : q = 1 := by
-    nlinarith [sq_nonneg (q - 1)]
-  have hrightCircle := rayCirclePoint_mem_rightCircle hs hst ht
-  have hpRight' : stemPoint s 1 ∈ circleSet (center t) (radius t) := by
-    simpa [hpstem, hq_one, lollipop] using hrightCircle
-  have hdist_right :
-      TheoremOneEndToEnd.PaulsenLinearAlgebra.distSq2
-          (stemPoint s 1) (center t) = radius t ^ 2 := by
-    simpa [circleSet] using hpRight'
-  have hgeom := F_eq_geometry s t 1
-  have hFzero : F s t 1 = 0 := by nlinarith
-  have hFneg := F_one_neg hs hst ht
-  nlinarith
-
-/-- Circle--circle witnesses are distinct from the accepted ray--circle
-witness. -/
-theorem circleCirclePoint_ne_rayCirclePoint
-    {s t ε : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4)
-    (hε : ε ^ 2 = 1) :
-    circleCirclePoint s t ε ≠ rayCirclePoint s t hs hst ht := by
-  intro h
-  have hcircle := circleCirclePoint_mem_leftCircle hs hst ht hε
-  exact rayCirclePoint_not_mem_leftCircle hs hst ht (by simpa [h] using hcircle)
-
-/-- The positive circle--circle witness is distinct from the accepted
-ray--circle witness. -/
-theorem circleCirclePoint_pos_ne_rayCirclePoint
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    circleCirclePoint s t 1 ≠ rayCirclePoint s t hs hst ht := by
-  exact circleCirclePoint_ne_rayCirclePoint hs hst ht (by norm_num)
-
-/-- The negative circle--circle witness is distinct from the accepted
-ray--circle witness. -/
-theorem circleCirclePoint_neg_ne_rayCirclePoint
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    circleCirclePoint s t (-1) ≠ rayCirclePoint s t hs hst ht := by
-  exact circleCirclePoint_ne_rayCirclePoint hs hst ht (by norm_num)
-
-/-- The accepted ray--circle witness is distinct from the ray--ray witness. -/
-theorem rayCirclePoint_ne_rayRayPoint
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    rayCirclePoint s t hs hst ht ≠ rayRayPoint s t := by
-  intro h
-  have hcircle := rayCirclePoint_mem_rightCircle hs hst ht
-  exact rayRayPoint_not_mem_rightCircle hs hst ht (by simpa [h] using hcircle)
-
-/-- The reverse mixed component is empty: no accepted point on the `t`-stem
-lies on the `s`-circle. -/
-theorem not_exists_circleRayPoint
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    ¬ ∃ p : R2,
-      p ∈ circleSet (lollipop s).center (lollipop s).radius ∧
-        p ∈ raySet (lollipop t).anchor (lollipop t).rayDirection := by
-  rintro ⟨p, hpCircle, hpRay⟩
-  rcases hpRay with ⟨a, ha, hp⟩
-  let q : ℝ := 1 + a
-  have hq : 1 ≤ q := by
-    dsimp [q]
-    nlinarith
-  have hpstem : p = stemPoint t q := by
-    rw [hp]
-    ext i
-    fin_cases i <;>
-      simp [q, lollipop, stemPoint, anchor, center, vector, point2,
-        Pi.add_apply, Pi.smul_apply] <;>
-      ring
-  have hpCircle' : stemPoint t q ∈ circleSet (center s) (radius s) := by
-    simpa [hpstem, lollipop] using hpCircle
-  have hdist :
-      TheoremOneEndToEnd.PaulsenLinearAlgebra.distSq2
-          (stemPoint t q) (center s) = radius s ^ 2 := by
-    simpa [circleSet] using hpCircle'
-  have hgeom := G_eq_geometry s t q
-  have hGzero : G s t q = 0 := by nlinarith
-  have hGpos := G_pos_of_one_le hs hst ht hq
   nlinarith
 
 /-- The complete scalar package used by the corrected local crossing proof. -/
@@ -868,12 +345,6 @@ end PolynomialBlowUp
 end PrimitiveGeometry
 end TheoremOneManuscript
 end Lollipop
-
-/-!
-Proof component 2: `EndToEnd.Lower.PolynomialFamily`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 # Corrected polynomial four-crossing family
@@ -1225,26 +696,80 @@ def around (Q : Lollipop) (t : ℝ) : Lollipop :=
 theorem continuous_around (Q : Lollipop) : Continuous (around Q) := by
   exact continuous_mapLollipop (similarityTo Q) |>.comp continuous_local
 
-/-- A positive similarity preserves the exact four-crossing local pattern. -/
-theorem around_pairCrossingCount_eq_four
-    (Q : Lollipop) {s t : ℝ}
-    (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ (1 : ℝ) / 4) :
-    pairCrossingCount (around Q s) (around Q t) = 4 := by
-  rw [around, around, PlaneSimilarity.pairCrossingCount_map]
-  exact local_pairCrossingCount_eq_four hs hst ht
+open Polynomial
+
+/-- Only finitely many members of the local family pass through a given point:
+membership in the circle is a quartic equation in the parameter with leading
+coefficient `-1`, and membership in the stem forces a cubic equation with
+leading coefficient `-3`. -/
+theorem finite_member_through (x : Point) :
+    {t : ℝ | x ∈ (member t).carrier}.Finite := by
+  obtain ⟨e₁, he₁⟩ : ∃ e : ℝ, e = 6 * (x 0 + x 1) := ⟨_, rfl⟩
+  obtain ⟨e₀, he₀⟩ : ∃ e : ℝ, e = x 0 ^ 2 + x 1 ^ 2 - 1 := ⟨_, rfl⟩
+  obtain ⟨f₂, hf₂⟩ : ∃ e : ℝ, e = x 1 + 6 := ⟨_, rfl⟩
+  obtain ⟨f₁, hf₁⟩ : ∃ e : ℝ, e = 3 - 2 * x 0 := ⟨_, rfl⟩
+  obtain ⟨f₀, hf₀⟩ : ∃ e : ℝ, e = x 1 := ⟨_, rfl⟩
+  let p₁ : ℝ[X] := -X ^ 4 + C 16 * X ^ 2 - C e₁ * X + C e₀
+  let p₂ : ℝ[X] := -C 3 * X ^ 3 + C f₂ * X ^ 2 + C f₁ * X - C f₀
+  have hp₁ : p₁ ≠ 0 := by
+    intro h
+    have := congrArg (fun p => p.coeff 4) h
+    simp [p₁, coeff_X_pow, coeff_C_mul] at this
+  have hp₂ : p₂ ≠ 0 := by
+    intro h
+    have := congrArg (fun p => p.coeff 3) h
+    simp [p₂, coeff_X_pow, coeff_C_mul] at this
+  refine ((Polynomial.finite_setOf_isRoot hp₁).union
+    (Polynomial.finite_setOf_isRoot hp₂)).subset ?_
+  intro t ht
+  simp only [Set.mem_setOf_eq, Set.mem_union, IsRoot.def] at ht ⊢
+  have hc0 : (member t).center 0 = 3 * t := by
+    simp [member, PB.center, R2.toPoint, TheoremOneManuscript.PrimitiveGeometry.PolynomialBlowUp.center,
+      TheoremOneManuscript.PrimitiveGeometry.point2]
+  have hc1 : (member t).center 1 = 3 * t := by
+    simp [member, PB.center, R2.toPoint, TheoremOneManuscript.PrimitiveGeometry.PolynomialBlowUp.center,
+      TheoremOneManuscript.PrimitiveGeometry.point2]
+  have hv0 : (member t).radial 0 = 1 - t ^ 2 := by
+    simp [member, PB.vector, R2.toPoint, TheoremOneManuscript.PrimitiveGeometry.PolynomialBlowUp.vector,
+      TheoremOneManuscript.PrimitiveGeometry.point2]
+  have hv1 : (member t).radial 1 = -2 * t := by
+    simp [member, PB.vector, R2.toPoint, TheoremOneManuscript.PrimitiveGeometry.PolynomialBlowUp.vector,
+      TheoremOneManuscript.PrimitiveGeometry.point2]
+  rcases ht with hcirc | ⟨s, -, hs⟩
+  · left
+    have hr : (member t).radius = 1 + t ^ 2 := by
+      rw [local_radius]; rfl
+    have hsq : ‖x - (member t).center‖ ^ 2 = (1 + t ^ 2) ^ 2 := by
+      rw [show ‖x - (member t).center‖ = (member t).radius from hcirc, hr]
+    rw [point_norm_sq_eq] at hsq
+    simp only [PiLp.sub_apply, hc0, hc1] at hsq
+    simp only [p₁, eval_add, eval_sub, eval_mul, eval_pow, eval_C, eval_X, eval_neg]
+    rw [he₁, he₀]
+    nlinarith [hsq]
+  · right
+    have h0 : x 0 = 3 * t + s * (1 - t ^ 2) := by
+      rw [← hc0, ← hv0, hs]; simp
+    have h1 : x 1 = 3 * t + s * (-2 * t) := by
+      rw [← hc1, ← hv1, hs]; simp
+    simp only [p₂, eval_add, eval_sub, eval_mul, eval_pow, eval_C, eval_X, eval_neg]
+    rw [hf₂, hf₁, hf₀, h0, h1]
+    ring
+
+/-- The same finiteness for the family transported to a base lollipop. -/
+theorem finite_around_through (Q : Lollipop) (x : Point) :
+    {t : ℝ | x ∈ (around Q t).carrier}.Finite := by
+  refine (finite_member_through ((similarityTo Q).invFun x)).subset ?_
+  intro t ht
+  have h := (PlaneSimilarity.mem_map_carrier_iff (similarityTo Q) (member t)
+    ((similarityTo Q).invFun x)).1
+  rw [PlaneSimilarity.right_inv] at h
+  exact h ht
 
 end PolynomialFamily
 end Lower
 end EndToEnd
 end Concrete
 end Lollipop
-
-/-!
-The manuscript-facing proposition is repeated here as `CoreStatement` so
-this proof module does not cyclically import its public statement module.
-`Statement.lean` imports this file and exposes the same expression under the
-public name `Statement`.
--/
 
 /-!
 Manuscript Lemma 8.3 (`lem:local4`): the polynomial family starts at the
@@ -1269,8 +794,6 @@ def CoreStatement : Prop :=
       pairCrossingSet (PolynomialFamily.member s) (PolynomialFamily.member t))
 
 end Lollipop.Manuscript.Lemma_8_3
-
-/-! The actual numbered proof. -/
 
 namespace Lollipop.Manuscript.Lemma_8_3
 

@@ -14,4 +14,6 @@ def Statement : Prop :=
     ∃ i ∈ t, ∃ j ∈ t,
       i ≠ j /\ PairGeometry.Intriguing (A i) (A j)
 
+theorem holds : Statement := proof
+
 end Lollipop.Manuscript.Lemma_3_5

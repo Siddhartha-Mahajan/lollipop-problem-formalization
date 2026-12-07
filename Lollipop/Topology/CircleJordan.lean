@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.JordanBridge
 import JordanCurveTheorem.SectionN_K33
 import Mathlib.Tactic
@@ -109,20 +109,6 @@ theorem isSimpleClosedCurve_circle (L : Lollipop) :
   refine ⟨circleParam L, circle_eq_range_circleParam L,
     continuous_circleParam L, circleParam_injOn_Ico L,
     circleParam_zero_eq_one L⟩
-
-/-- The complement of a concrete lollipop circle has exactly two connected
-components. -/
-theorem componentCount_circle_compl_eq_two (L : Lollipop) :
-    componentCount (L.circleᶜ) = 2 :=
-  JordanBridge.jordan_complement_componentCount_eq_two
-    (isSimpleClosedCurve_circle L)
-
-/-- The complement of a concrete lollipop circle has finitely many connected
-components. -/
-theorem finite_connectedComponents_circle_compl (L : Lollipop) :
-    Finite (ConnectedComponents (L.circleᶜ : Set Point)) :=
-  JordanBridge.finite_components_jordan_complement
-    (isSimpleClosedCurve_circle L)
 
 end CircleJordan
 end EndToEnd

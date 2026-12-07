@@ -1,19 +1,27 @@
-import Lollipop.Theorem_1_1.Concrete
+import Lollipop.Theorem_1_1.Proof
 
 /-!
-Manuscript Theorem 1.1 (`thm:main`): for every `n`, the maximum number of
-regions is `4 * choose n 2 + S(n) + n + 1`.
+Manuscript Theorem 1.1 (`thm:main`, exact lollipop formula): for every `n`,
+`S(n) = ⌊33 n² / 32⌋ - χ(n)`, and the maximum number of regions of an
+arrangement of `n` lollipops is `4 C(n,2) + S(n) + n + 1 =
+⌊97 n² / 32⌋ - n + 1 - χ(n)`.  Every arrangement has finitely many regions.
 -/
 
 namespace Lollipop.Manuscript.Theorem_1_1
 
-universe u
+open Concrete Concrete.EndToEnd
 
-/-- The manuscript-facing statement: concrete Euclidean lollipops. -/
-abbrev Statement : Prop := ConcreteStatement
+def Statement : Prop :=
+  ∀ n : ℕ,
+    (∀ A : Arrangement n, Finite (ConnectedComponents (FreeSpace A))) ∧
+    TheoremOneManuscript.manuscriptS n =
+      (⌊(33 * (n : ℚ) ^ 2) / 32⌋ : ℚ) - residueIndicator n ∧
+    IsGreatest
+      (Set.range (fun A : Arrangement n => (regionCount A : ℚ)))
+      (4 * ((n.choose 2 : ℕ) : ℚ) + TheoremOneManuscript.manuscriptS n + (n : ℚ) + 1) ∧
+    4 * ((n.choose 2 : ℕ) : ℚ) + TheoremOneManuscript.manuscriptS n + (n : ℚ) + 1 =
+      (⌊(97 * (n : ℚ) ^ 2) / 32⌋ : ℚ) - n + 1 - residueIndicator n
 
-/-- The abstract-problem-family form assembled from the subtheorem package. -/
-abbrev AbstractStatement (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  TheoremOneManuscript.FormalizedProof.FinalTheoremOneStatement P
+theorem holds : Statement := proof
 
 end Lollipop.Manuscript.Theorem_1_1

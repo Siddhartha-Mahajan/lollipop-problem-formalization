@@ -5,8 +5,8 @@ import Lollipop.Topology.PlanarPorts
 
 Final assembly of the lollipop maximum theorem for concrete Euclidean lollipops
 with no caller-supplied packages: the upper bound uses the proved topology
-ports, the lower bound the proved chamber-genericity theorem and the blow-up
-construction.
+ports, and the lower bound the four-cluster blow-up (Lemma 8.4) together with
+the equality case of Proposition 2.1.
 -/
 
 noncomputable section
@@ -33,9 +33,7 @@ theorem candidate_eq_choose (n : ℕ) : candidate n = candidateRegionsChoose n :
 /-- Lower bound for every size. -/
 theorem regionLower_proved (n : ℕ) : RegionLowerStatement n := by
   rcases exists_region_eq_candidate_of_lowerRealization
-    (Lower.BlowUp.lowerRealization
-      Topology.planarTopologyPorts.generic_region_eq
-      Genericity.chamberGenericityAvoidance_all n) with ⟨A, hA⟩
+    (Lower.BlowUp.lowerRealization Topology.planarTopologyPorts.generic_region_eq n) with ⟨A, hA⟩
   refine ⟨A, ?_⟩
   rw [hA, candidate_eq_choose, candidateRegionsChoose_eq_candidateRegions]
 

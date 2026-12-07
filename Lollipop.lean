@@ -16,4 +16,4 @@ import Lollipop.Proposition_8_1.Statement
 import Lollipop.Lemma_8_2.Statement
 import Lollipop.Lemma_8_3.Statement
 import Lollipop.Lemma_8_4.Statement
-import Lollipop.Lemma_8_5.Statement
+import Lollipop.Proposition_9_1.Statement

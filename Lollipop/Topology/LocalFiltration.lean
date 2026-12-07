@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.LocalInsertion
 
 /-!
@@ -66,15 +66,6 @@ structure LocalizedExactEdgeStep (L : Lollipop) (C E : Set Point) where
 
 namespace LocalizedExactEdgeStep
 
-/-- Forget exactness. -/
-def toLocalizedEdgeStep {L : Lollipop} {C E : Set Point}
-    (s : LocalizedExactEdgeStep L C E) :
-    LocalizedEdgeStep C E where
-  active := s.active
-  localized := s.localized
-  activeClassifier := s.activeClassifier
-  active_injective := s.active_injective
-
 /-- Compile one exact localized edge step to a one-step exact split chain. -/
 def toExactChain {L : Lollipop} {C E : Set Point}
     (s : LocalizedExactEdgeStep L C E) :
@@ -107,18 +98,6 @@ inductive LocalizedEdgeFiltration :
 
 namespace LocalizedEdgeFiltration
 
-/-- Concatenate two localized edge filtrations. -/
-def append {m n : ℕ} {C D E : Set Point}
-    (head : LocalizedEdgeFiltration m C D)
-    (tail : LocalizedEdgeFiltration n D E) :
-    LocalizedEdgeFiltration (m + n) C E := by
-  induction tail with
-  | nil _ =>
-      simpa using head
-  | snoc tail edge step ih =>
-      simpa [Nat.add_assoc] using
-        LocalizedEdgeFiltration.snoc (ih head) edge step
-
 /-- Compile a finite localized edge filtration to a bounded split chain from
 the final complement to the initial complement. -/
 def toChain :
@@ -147,30 +126,6 @@ inductive LocalizedExactEdgeFiltration (L : Lollipop) :
         (LocalInsertion.carrierExtension D E)
 
 namespace LocalizedExactEdgeFiltration
-
-/-- Forget exactness from every step of an exact localized edge filtration. -/
-def toLocalizedEdgeFiltration {L : Lollipop} :
-    ∀ {m : ℕ} {C D : Set Point},
-      LocalizedExactEdgeFiltration L m C D →
-        LocalizedEdgeFiltration m C D
-  | 0, C, _, .nil _ => by
-      simpa using LocalizedEdgeFiltration.nil C
-  | _m + 1, _C, _, .snoc head edge step => by
-      simpa using
-        LocalizedEdgeFiltration.snoc
-          (toLocalizedEdgeFiltration head) edge step.toLocalizedEdgeStep
-
-/-- Concatenate two exact localized edge filtrations. -/
-def append {L : Lollipop} {m n : ℕ} {C D E : Set Point}
-    (head : LocalizedExactEdgeFiltration L m C D)
-    (tail : LocalizedExactEdgeFiltration L n D E) :
-    LocalizedExactEdgeFiltration L (m + n) C E := by
-  induction tail with
-  | nil _ =>
-      simpa using head
-  | snoc tail edge step ih =>
-      simpa [Nat.add_assoc] using
-        LocalizedExactEdgeFiltration.snoc (ih head) edge step
 
 /-- Compile an exact localized edge filtration to an exact split chain from
 the final complement to the initial complement. -/

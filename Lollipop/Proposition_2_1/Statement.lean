@@ -15,4 +15,6 @@ def Statement : Prop :=
   (forall {n : Nat} {A : Arrangement n}, IsGeneric A ->
       regionCountRat A = ((totalCrossingsNat A : Nat) : Rat) + (n : Rat) + 1)
 
+theorem holds : Statement := proof
+
 end Lollipop.Manuscript.Proposition_2_1

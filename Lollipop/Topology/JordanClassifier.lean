@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.JordanBridge
 import Lollipop.Topology.LocalInsertion
 import Mathlib.Tactic
@@ -62,17 +62,6 @@ noncomputable def sideOfComponent
         (ComponentFibers.inclusionMap
           (ComponentSurjectivity.complementSubset hJK) c))
 
-@[simp] theorem sideOfComponent_mk
-    {K J : Set Point} (hJK : J ⊆ K) (hJ : IsSimpleClosedCurve J)
-    (x : (Kᶜ : Set Point)) :
-    sideOfComponent hJK hJ (ConnectedComponents.mk x) =
-      boolToFin2
-        (jordanComplementComponentsEquivBool hJ
-          (ConnectedComponents.mk
-            (ComponentFibers.inclusion
-              (ComponentSurjectivity.complementSubset hJK) x))) := by
-  rfl
-
 /-- Arc-lifting obligation inside the active old component.  Equal Jordan side
 must be witnessed by a simple arc avoiding the enlarged carrier. -/
 def ActiveSideArcLifting
@@ -128,88 +117,6 @@ theorem activeSide_injective_of_arcLifting
   · obtain ⟨P, hP, hPK⟩ := hlift x y hd he hside hxy
     exact JordanBridge.connectedComponents_mk_eq_of_simpleArcLifting
       x y hP hPK
-
-/-- Bounded split data for a localized edge, with the active classifier
-supplied by Jordan sides. -/
-def oneComponentSplitDataOfJordanLocalizedEdge
-    {C E J : Set Point}
-    (hJK : J ⊆ LocalInsertion.carrierExtension C E)
-    (hJ : IsSimpleClosedCurve J)
-    (active : ConnectedComponents (Cᶜ : Set Point))
-    (hloc : LocalInsertion.EdgeLocalized C E active)
-    (hlift : ActiveSideArcLifting
-      (LocalInsertion.old_subset_carrierExtension C E) hJK hJ active) :
-    ComponentFibers.OneComponentSplitData
-      (ComponentSurjectivity.complementSubset
-        (LocalInsertion.old_subset_carrierExtension C E)) :=
-  LocalInsertion.oneComponentSplitDataOfLocalizedEdge active hloc
-    (fun a => sideOfComponent hJK hJ a.1)
-    (activeSide_injective_of_arcLifting
-      (LocalInsertion.old_subset_carrierExtension C E) hJK hJ active
-      hlift)
-
-/-- Exact split data for a localized edge, with the active classifier supplied
-by Jordan sides. -/
-def exactOneComponentSplitDataOfJordanLocalizedEdge
-    {C E J : Set Point} (hCclosed : IsClosed C)
-    (L : Lollipop) (hE : E ⊆ L.carrier)
-    (hJK : J ⊆ LocalInsertion.carrierExtension C E)
-    (hJ : IsSimpleClosedCurve J)
-    (active : ConnectedComponents (Cᶜ : Set Point))
-    (hloc : LocalInsertion.EdgeLocalized C E active)
-    (hlift : ActiveSideArcLifting
-      (LocalInsertion.old_subset_carrierExtension C E) hJK hJ active)
-    (hside : ActiveSideSurjective
-      (LocalInsertion.old_subset_carrierExtension C E) hJK hJ active) :
-    ComponentFibers.ExactOneComponentSplitData
-      (ComponentSurjectivity.complementSubset
-        (LocalInsertion.old_subset_carrierExtension C E)) :=
-  LocalInsertion.exactOneComponentSplitDataOfLocalizedEdge hCclosed L hE
-    active hloc (fun a => sideOfComponent hJK hJ a.1)
-    (activeSide_injective_of_arcLifting
-      (LocalInsertion.old_subset_carrierExtension C E) hJK hJ active
-      hlift)
-    hside
-
-/-- A localized edge with Jordan-side arc lifting gives a bounded one-step
-split chain. -/
-def boundedChainOfJordanLocalizedEdge
-    {C E J : Set Point}
-    (hJK : J ⊆ LocalInsertion.carrierExtension C E)
-    (hJ : IsSimpleClosedCurve J)
-    (active : ConnectedComponents (Cᶜ : Set Point))
-    (hloc : LocalInsertion.EdgeLocalized C E active)
-    (hlift : ActiveSideArcLifting
-      (LocalInsertion.old_subset_carrierExtension C E) hJK hJ active) :
-    ComponentSplitChain.Chain 1
-      ((LocalInsertion.carrierExtension C E)ᶜ) (Cᶜ) :=
-  LocalInsertion.boundedChainOfLocalizedEdge active hloc
-    (fun a => sideOfComponent hJK hJ a.1)
-    (activeSide_injective_of_arcLifting
-      (LocalInsertion.old_subset_carrierExtension C E) hJK hJ active
-      hlift)
-
-/-- A localized edge with exact Jordan-side data gives an exact one-step split
-chain. -/
-def exactChainOfJordanLocalizedEdge
-    {C E J : Set Point} (hCclosed : IsClosed C)
-    (L : Lollipop) (hE : E ⊆ L.carrier)
-    (hJK : J ⊆ LocalInsertion.carrierExtension C E)
-    (hJ : IsSimpleClosedCurve J)
-    (active : ConnectedComponents (Cᶜ : Set Point))
-    (hloc : LocalInsertion.EdgeLocalized C E active)
-    (hlift : ActiveSideArcLifting
-      (LocalInsertion.old_subset_carrierExtension C E) hJK hJ active)
-    (hside : ActiveSideSurjective
-      (LocalInsertion.old_subset_carrierExtension C E) hJK hJ active) :
-    ComponentSplitChain.ExactChain 1
-      ((LocalInsertion.carrierExtension C E)ᶜ) (Cᶜ) :=
-  LocalInsertion.exactChainOfLocalizedEdge hCclosed L hE active hloc
-    (fun a => sideOfComponent hJK hJ a.1)
-    (activeSide_injective_of_arcLifting
-      (LocalInsertion.old_subset_carrierExtension C E) hJK hJ active
-      hlift)
-    hside
 
 end JordanClassifier
 end EndToEnd

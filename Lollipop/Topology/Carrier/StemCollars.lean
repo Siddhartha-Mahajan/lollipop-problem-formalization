@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.Carrier.Defs
 
 noncomputable section
@@ -467,12 +467,6 @@ theorem ray_leaf_collar (L : Lollipop) {D : Set Point} (hD : IsClosed D)
     · exact hfn τ hτ (by linarith)
     · subst h; exact hfree
     · exact hopen τ h
-
-#print axioms seg_collars
-#print axioms ray_collars
-#print axioms seg_leaf_collar
-#print axioms ray_leaf_collar
-
 
 end StemAux
 export StemAux (seg_collars ray_collars seg_leaf_collar ray_leaf_collar)

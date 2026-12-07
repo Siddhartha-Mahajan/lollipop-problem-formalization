@@ -24,18 +24,6 @@ import Mathlib.Topology.Connected.TotallyDisconnected
 import Mathlib.Topology.Order.IntermediateValue
 
 /-!
-This is the substantive proof compilation unit for `Proposition_2_1`.
-All project proof components used below are integrated here or imported
-directly from another manuscript-numbered `Proof.lean` file.
--/
-
-/-!
-Proof component 1: `Basic`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
 # Concrete Euclidean lollipops
 
 This file starts the certificate-free endpoint requested in
@@ -118,12 +106,6 @@ theorem anchor_mem_stem (L : Lollipop) : L.anchor ∈ L.stem := by
 theorem circle_subset_carrier (L : Lollipop) : L.circle ⊆ L.carrier :=
   fun _ hx => Or.inl hx
 
-theorem stem_subset_carrier (L : Lollipop) : L.stem ⊆ L.carrier :=
-  fun _ hx => Or.inr hx
-
-theorem anchor_mem_carrier (L : Lollipop) : L.anchor ∈ L.carrier :=
-  stem_subset_carrier L (anchor_mem_stem L)
-
 end Lollipop
 
 /-- An arrangement of `n` concrete lollipops. -/
@@ -152,10 +134,6 @@ to the planar graph/topology engine.
 -/
 def regionCount {n : ℕ} (A : Arrangement n) : ℕ :=
   Nat.card (ConnectedComponents (FreeSpace A))
-
-/-- Finiteness obligation for concrete lollipop complement components. -/
-def RegionFinitenessStatement (n : ℕ) : Prop :=
-  ∀ A : Arrangement n, Finite (ConnectedComponents (FreeSpace A))
 
 /-- Region count coerced to `ℚ`, matching the manuscript formula stack. -/
 def regionCountRat {n : ℕ} (A : Arrangement n) : ℚ :=
@@ -197,21 +175,8 @@ theorem lollipopMaximum_of_upper_lower {n : ℕ}
     rcases hy with ⟨A, rfl⟩
     exact hupper A
 
-/-- All-`n` assembly form of the certificate-free endpoint. -/
-theorem lollipopMaximum_all_of_upper_lower
-    (hupper : ∀ n : ℕ, RegionUpperStatement n)
-    (hlower : ∀ n : ℕ, RegionLowerStatement n) :
-    ∀ n : ℕ, LollipopMaximumStatement n :=
-  fun n => lollipopMaximum_of_upper_lower (hupper n) (hlower n)
-
 end Concrete
 end Lollipop
-
-/-!
-Proof component 2: `Topology`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 # Elementary topology of concrete lollipops
@@ -343,12 +308,6 @@ end Concrete
 end Lollipop
 
 /-!
-Proof component 3: `Empty`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
 # Empty concrete arrangement
 
 The obstruction note points out that the abstract certificate interface can
@@ -363,21 +322,6 @@ namespace Lollipop
 namespace Concrete
 
 open Set
-
-/-- The manuscript extremum has value `0` at size `0`. -/
-theorem manuscriptS_zero :
-    TheoremOneManuscript.manuscriptS 0 = 0 := by
-  rw [TheoremOneManuscript.manuscriptS_eq_concreteS]
-  rw [Lollipop.concreteS_eq_concreteM, Lollipop.concreteM_zero]
-  norm_num
-
-/-- The concrete target formula has value `1` at size `0`. -/
-theorem candidate_zero : candidate 0 = 1 := by
-  simp [candidate, manuscriptS_zero]
-
-/-- The unique empty arrangement, named for use as the `n = 0` lower witness. -/
-def emptyArrangement : Arrangement 0 :=
-  fun i => nomatch i
 
 theorem occupied_zero (A : Arrangement 0) : occupied A = ∅ := by
   ext x
@@ -404,25 +348,8 @@ theorem regionCount_zero (A : Arrangement 0) : regionCount A = 1 := by
 theorem regionCountRat_zero (A : Arrangement 0) : regionCountRat A = 1 := by
   simp [regionCountRat, regionCount_zero A]
 
-theorem regionUpperStatement_zero : RegionUpperStatement 0 := by
-  intro A
-  rw [regionCountRat_zero A, candidate_zero]
-
-theorem regionLowerStatement_zero : RegionLowerStatement 0 :=
-  ⟨emptyArrangement, by rw [regionCountRat_zero, candidate_zero]⟩
-
-/-- Concrete certificate-free maximum theorem for the empty arrangement. -/
-theorem lollipopMaximum_zero : LollipopMaximumStatement 0 :=
-  lollipopMaximum_of_upper_lower regionUpperStatement_zero regionLowerStatement_zero
-
 end Concrete
 end Lollipop
-
-/-!
-Proof component 4: `ColoredTuran.GeometricReduction`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 Geometric-input reduction.
@@ -800,35 +727,8 @@ noncomputable def toPairwiseColoredGraphCertifiedLollipopUpper
 
 end PairwiseGeometricLollipopUpper
 
-/-- Upper certificates for every arrangement from exactly the geometric
-close/intriguing data used in the manuscript. -/
-def PairwiseGeometricUpperCertificates
-    (P : TheoremOne.ProblemFamily.{u}) : Prop :=
-  ∀ n : Nat, ∀ A : P.Arrangement n,
-    ∃ L : PairwiseGeometricLollipopUpper,
-      L.nNat = n ∧ L.regions = P.region n A
-
-/-- Upper-bound half of Theorem 1 from the manuscript's close/intriguing
-geometric upper data. -/
-theorem upper_bound_of_pairwise_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (hupper : PairwiseGeometricUpperCertificates P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  intro n A
-  rcases hupper n A with ⟨L, hLn, hLreg⟩
-  rw [← hLreg, ← hLn]
-  exact pairwise_colored_graph_certified_lollipop_upper_bound_choose
-    L.toPairwiseColoredGraphCertifiedLollipopUpper
-
 end TheoremOneEndToEnd
 end Lollipop
-
-/-!
-Proof component 5: `ColoredTuran.CloseDirection`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 Finite direction pigeonhole for the close-pair input.
@@ -860,26 +760,6 @@ theorem cyclicClosePair_symm (a b : ℝ) :
 theorem cyclicClose_symm {V : Type*} (theta : V → ℝ) (i j : V) :
     cyclicClose theta i j ↔ cyclicClose theta j i := by
   exact cyclicClosePair_symm (theta i) (theta j)
-
-/-- If the ordinary normalized-angle distance lies strictly between the two
-close thresholds, then the cyclic-close predicate is false. -/
-theorem not_cyclicClosePair_of_abs_between
-    {a b : ℝ}
-    (hlo : (1 / 4 : ℝ) < |a - b|)
-    (hhi : |a - b| < (3 / 4 : ℝ)) :
-    ¬ cyclicClosePair a b := by
-  intro hclose
-  rcases hclose with hle | hge
-  · linarith
-  · linarith
-
-/-- Map-valued version of `not_cyclicClosePair_of_abs_between`. -/
-theorem not_cyclicClose_of_abs_between
-    {V : Type*} {theta : V → ℝ} {i j : V}
-    (hlo : (1 / 4 : ℝ) < |theta i - theta j|)
-    (hhi : |theta i - theta j| < (3 / 4 : ℝ)) :
-    ¬ cyclicClose theta i j :=
-  not_cyclicClosePair_of_abs_between hlo hhi
 
 private theorem cyclicClosePair_of_ordered_sub_le
     {a b : ℝ} (hab : a ≤ b) (h : b - a ≤ (1 / 4 : ℝ)) :
@@ -1029,12 +909,6 @@ end TheoremOneEndToEnd
 end Lollipop
 
 /-!
-Proof component 6: `ColoredTuran.PaulsenLinearAlgebra`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
 Paulsen's five-circle linear algebra obstruction.
 
 The manuscript appendix proves that five pairwise non-intriguing circles
@@ -1120,43 +994,6 @@ theorem circleObtuseCondition_of_not_circleIntriguing {V : Type*}
   classical
   exact of_not_not h
 
-/-- Algebraic case split for the formal intriguing-circle relation.
-
-Since `circleIntriguingPair` is the negation of the open obtuse-distance
-interval, an intriguing pair lies on one of the two closed sides of that
-interval. -/
-theorem circleIntriguingPair_iff_distSq2_le_or_radius_add_sq_le
-    (r s : ℝ) (x y : R2) :
-    circleIntriguingPair r s x y ↔
-      distSq2 x y ≤ r ^ 2 + s ^ 2 ∨
-        (r + s) ^ 2 ≤ distSq2 x y := by
-  unfold circleIntriguingPair circleObtuseCondition
-  constructor
-  · intro h
-    by_cases hleft : distSq2 x y ≤ r ^ 2 + s ^ 2
-    · exact Or.inl hleft
-    · have hleft_lt : r ^ 2 + s ^ 2 < distSq2 x y :=
-        lt_of_not_ge hleft
-      right
-      by_contra hright
-      have hright_lt : distSq2 x y < (r + s) ^ 2 :=
-        lt_of_not_ge hright
-      exact h ⟨hleft_lt, hright_lt⟩
-  · rintro (hleft | hright) ⟨hleft_lt, hright_lt⟩
-    · exact (not_lt_of_ge hleft) hleft_lt
-    · exact (not_lt_of_ge hright) hright_lt
-
-/-- Indexed form of
-`circleIntriguingPair_iff_distSq2_le_or_radius_add_sq_le`. -/
-theorem circleIntriguing_iff_distSq2_le_or_radius_add_sq_le {V : Type*}
-    (center : V → R2) (radius : V → ℝ) (i j : V) :
-    circleIntriguing center radius i j ↔
-      distSq2 (center i) (center j) ≤ radius i ^ 2 + radius j ^ 2 ∨
-        (radius i + radius j) ^ 2 ≤ distSq2 (center i) (center j) := by
-  exact
-    circleIntriguingPair_iff_distSq2_le_or_radius_add_sq_le
-      (radius i) (radius j) (center i) (center j)
-
 /-- Paulsen's symmetric bilinear form on `R^4`, written as
 `(α, β, x₁, x₂)`. -/
 noncomputable def lorentzForm (x y : R4) : ℝ :=
@@ -1235,6 +1072,16 @@ theorem lorentzForm_circleVec_pair_gt_neg_one
     field_simp [ne_of_gt hden]
   linarith
 
+/-- Circles that meet have Gram entry at least `-1`. -/
+theorem lorentzForm_circleVec_pair_ge_neg_one
+    {r s : ℝ} (x y : R2) (hr : 0 < r) (hs : 0 < s)
+    (hdist : distSq2 x y ≤ (r + s) ^ 2) :
+    -1 ≤ lorentzForm (circleVec r x) (circleVec s y) := by
+  rw [lorentzForm_circleVec_pair x y (ne_of_gt hr) (ne_of_gt hs)]
+  have hden : 0 < 2 * r * s := by positivity
+  rw [le_div_iff₀ hden]
+  nlinarith
+
 theorem lorentzForm_symm (x y : R4) :
     lorentzForm x y = lorentzForm y x := by
   unfold lorentzForm
@@ -1256,10 +1103,6 @@ theorem lorentzForm_smul_left (a : ℝ) (x y : R4) :
   unfold lorentzForm
   simp [Pi.smul_apply]
   ring_nf
-
-theorem lorentzForm_smul_right (a : ℝ) (x y : R4) :
-    lorentzForm x (a • y) = a * lorentzForm x y := by
-  rw [lorentzForm_symm x (a • y), lorentzForm_smul_left, lorentzForm_symm y x]
 
 theorem lorentzForm_sum_left {ι : Type*}
     (s : Finset ι) (f : ι → R4) (w : R4) :
@@ -1290,20 +1133,6 @@ theorem lorentzForm_weighted_sum_left {ι : Type*}
   apply Finset.sum_congr rfl
   intro i _hi
   exact lorentzForm_smul_left (a i) (f i) w
-
-theorem lorentzForm_weighted_sum_right {ι : Type*}
-    (s : Finset ι) (a : ι → ℝ) (w : R4) (f : ι → R4) :
-    lorentzForm w (∑ i ∈ s, a i • f i) =
-      ∑ i ∈ s, a i * lorentzForm w (f i) := by
-  calc
-    lorentzForm w (∑ i ∈ s, a i • f i) =
-        lorentzForm (∑ i ∈ s, a i • f i) w := lorentzForm_symm w _
-    _ = ∑ i ∈ s, a i * lorentzForm (f i) w :=
-        lorentzForm_weighted_sum_left s a f w
-    _ = ∑ i ∈ s, a i * lorentzForm w (f i) := by
-      apply Finset.sum_congr rfl
-      intro i _hi
-      rw [lorentzForm_symm (f i) w]
 
 theorem lorentzForm_weighted_sum_sum {ι κ : Type*}
     (s : Finset ι) (t : Finset κ)
@@ -1347,7 +1176,7 @@ theorem splitRelation_contradiction
     (v : Fin 5 → R4)
     (hself : ∀ i : Fin 5, lorentzForm (v i) (v i) = 1)
     (hneg : ∀ i j : Fin 5, i ≠ j → lorentzForm (v i) (v j) < 0)
-    (hgt_neg_one : ∀ i j : Fin 5, i ≠ j → -1 < lorentzForm (v i) (v j))
+    (hge_neg_one : ∀ i j : Fin 5, i ≠ j → -1 ≤ lorentzForm (v i) (v j))
     (P N : Finset (Fin 5))
     (hPnonempty : P.Nonempty) (hNnonempty : N.Nonempty)
     (hdisj : Disjoint P N) (hPle : P.card ≤ 2)
@@ -1358,8 +1187,8 @@ theorem splitRelation_contradiction
     False := by
   classical
   let w : R4 := ∑ i ∈ P, v i
-  have hleft_pos :
-      0 < lorentzForm (∑ i ∈ P, a i • v i) w := by
+  have hleft_nonneg :
+      0 ≤ lorentzForm (∑ i ∈ P, a i • v i) w := by
     have hPcard_pos : 0 < P.card := Finset.card_pos.mpr hPnonempty
     have hPcard : P.card = 1 ∨ P.card = 2 := by omega
     rcases hPcard with hcard | hcard
@@ -1368,16 +1197,16 @@ theorem splitRelation_contradiction
       simp only [Finset.sum_singleton] at *
       have hw : w = v p := by simp [w]
       rw [hw, lorentzForm_smul_left, hself p]
-      simpa using ha p (by simp)
+      exact le_of_lt (by simpa using ha p (by simp))
     · obtain ⟨p, q, hpq, hP⟩ := Finset.card_eq_two.mp hcard
       subst P
       have hpq' : p ≠ q := hpq
       have hqp' : q ≠ p := Ne.symm hpq
       have hpair_symm : lorentzForm (v q) (v p) = lorentzForm (v p) (v q) :=
         lorentzForm_symm (v q) (v p)
-      have hfactor_pos :
-          0 < 1 + lorentzForm (v p) (v q) := by
-        linarith [hgt_neg_one p q hpq']
+      have hfactor_nonneg :
+          0 ≤ 1 + lorentzForm (v p) (v q) := by
+        linarith [hge_neg_one p q hpq']
       have hcoef_pos : 0 < a p + a q := by
         exact add_pos (ha p (by simp [hpq'])) (ha q (by simp [hqp']))
       have hleft_eq :
@@ -1390,7 +1219,7 @@ theorem splitRelation_contradiction
           lorentzForm_smul_left, hself p, hself q, hpair_symm]
         ring
       rw [hleft_eq]
-      exact mul_pos hcoef_pos hfactor_pos
+      exact mul_nonneg hcoef_pos.le hfactor_nonneg
   have hright_neg :
       lorentzForm (∑ j ∈ N, b j • v j) w < 0 := by
     unfold w
@@ -1514,7 +1343,7 @@ theorem no_paulsen_gram_five
     (hfirst : ∀ i : Fin 5, 0 < v i 0)
     (hself : ∀ i : Fin 5, lorentzForm (v i) (v i) = 1)
     (hneg : ∀ i j : Fin 5, i ≠ j → lorentzForm (v i) (v j) < 0)
-    (hgt_neg_one : ∀ i j : Fin 5, i ≠ j → -1 < lorentzForm (v i) (v j)) :
+    (hge_neg_one : ∀ i j : Fin 5, i ≠ j → -1 ≤ lorentzForm (v i) (v j)) :
     False := by
   classical
   obtain ⟨c, hrel, hnonzero⟩ :=
@@ -1554,13 +1383,13 @@ theorem no_paulsen_gram_five
     push Not at h
     omega
   rcases hsmall with hPle | hNle
-  · exact splitRelation_contradiction v hself hneg hgt_neg_one
+  · exact splitRelation_contradiction v hself hneg hge_neg_one
       P N hPnonempty hNnonempty hdisj hPle c (fun j => -c j)
       haP hbN hrel_split
   · have hrel_split_symm :
         (∑ j ∈ N, (-c j) • v j) = ∑ i ∈ P, c i • v i :=
       hrel_split.symm
-    exact splitRelation_contradiction v hself hneg hgt_neg_one
+    exact splitRelation_contradiction v hself hneg hge_neg_one
       N P hNnonempty hPnonempty hdisj.symm hNle
       (fun j => -c j) c hbN haP hrel_split_symm
 
@@ -1689,17 +1518,11 @@ theorem intriguing_pair_in_every_five_of_paulsen_data
       exact hij (D.enumerate.injective (Subtype.ext hval))
     exact hnot_intr (D.enumerate i) (D.enumerate i).property
       (D.enumerate j) (D.enumerate j).property hne_val
-  exact no_paulsen_gram_five D.vec D.first_pos D.self_gram hneg hgt
+  exact no_paulsen_gram_five D.vec D.first_pos D.self_gram hneg (fun i j h => (hgt i j h).le)
 
 end PaulsenLinearAlgebra
 end TheoremOneEndToEnd
 end Lollipop
-
-/-!
-Proof component 7: `ColoredTuran.GeometricPaulsenReduction`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 Geometric-input reduction with Paulsen's five-circle obstruction internalized.
@@ -2395,310 +2218,8 @@ noncomputable def toPairwiseGeometricLollipopUpper
 
 end PairwiseCanonicalExactCoordinateGeometricLollipopUpper
 
-/-- Upper certificates for every arrangement from geometric data where the
-five-intriguing-pair fact is certified by Paulsen vector witnesses. -/
-def PairwisePaulsenGeometricUpperCertificates
-    (P : TheoremOne.ProblemFamily.{u}) : Prop :=
-  ∀ n : Nat, ∀ A : P.Arrangement n,
-    ∃ L : PairwisePaulsenGeometricLollipopUpper,
-      L.nNat = n ∧ L.regions = P.region n A
-
-/-- Upper certificates for every arrangement from geometric data where
-Paulsen's five-intriguing-pair input is supplied by circle-coordinate
-distance-inequality witnesses. -/
-def PairwisePaulsenCircleGeometricUpperCertificates
-    (P : TheoremOne.ProblemFamily.{u}) : Prop :=
-  ∀ n : Nat, ∀ A : P.Arrangement n,
-    ∃ L : PairwisePaulsenCircleGeometricLollipopUpper,
-      L.nNat = n ∧ L.regions = P.region n A
-
-/-- Upper certificates for every arrangement from one global circle-coordinate
-model per arrangement. -/
-def PairwiseGlobalCircleGeometricUpperCertificates
-    (P : TheoremOne.ProblemFamily.{u}) : Prop :=
-  ∀ n : Nat, ∀ A : P.Arrangement n,
-    ∃ L : PairwiseGlobalCircleGeometricLollipopUpper,
-      L.nNat = n ∧ L.regions = P.region n A
-
-/-- Upper certificates for every arrangement from one global circle-coordinate
-model whose intriguing relation is the canonical Paulsen circle relation. -/
-def PairwiseCanonicalCircleGeometricUpperCertificates
-    (P : TheoremOne.ProblemFamily.{u}) : Prop :=
-  ∀ n : Nat, ∀ A : P.Arrangement n,
-    ∃ L : PairwiseCanonicalCircleGeometricLollipopUpper,
-      L.nNat = n ∧ L.regions = P.region n A
-
-/-- Upper certificates for every arrangement from canonical circle and
-canonical direction coordinate data. -/
-def PairwiseCanonicalGeometricUpperCertificates
-    (P : TheoremOne.ProblemFamily.{u}) : Prop :=
-  ∀ n : Nat, ∀ A : P.Arrangement n,
-    ∃ L : PairwiseCanonicalGeometricLollipopUpper,
-      L.nNat = n ∧ L.regions = P.region n A
-
-/-- Upper certificates for every arrangement from canonical circle/direction
-coordinate data plus one canonical four-case crossing-count table. -/
-def PairwiseCanonicalCaseBoundGeometricUpperCertificates
-    (P : TheoremOne.ProblemFamily.{u}) : Prop :=
-  ∀ n : Nat, ∀ A : P.Arrangement n,
-    ∃ L : PairwiseCanonicalCaseBoundGeometricLollipopUpper,
-      L.nNat = n ∧ L.regions = P.region n A
-
-/-- Upper certificates for every arrangement from global circle coordinates,
-global normalized directions, and one canonical crossing-count table. -/
-def PairwiseCanonicalCoordinateGeometricUpperCertificates
-    (P : TheoremOne.ProblemFamily.{u}) : Prop :=
-  ∀ n : Nat, ∀ A : P.Arrangement n,
-    ∃ L : PairwiseCanonicalCoordinateGeometricLollipopUpper,
-      L.nNat = n ∧ L.regions = P.region n A
-
-/-- Upper certificates for every arrangement from exact pairwise crossing
-counts, global circle coordinates, global normalized directions, and one
-canonical crossing-count table. -/
-def PairwiseCanonicalExactCoordinateGeometricUpperCertificates
-    (P : TheoremOne.ProblemFamily.{u}) : Prop :=
-  ∀ n : Nat, ∀ A : P.Arrangement n,
-    ∃ L : PairwiseCanonicalExactCoordinateGeometricLollipopUpper,
-      L.nNat = n ∧ L.regions = P.region n A
-
-/-- Convert Paulsen-geometric certificate families to the existing geometric
-certificate families. -/
-noncomputable def pairwise_paulsen_geometric_upper_certificates_to_geometric
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwisePaulsenGeometricUpperCertificates P) :
-    PairwiseGeometricUpperCertificates P := by
-  intro n A
-  rcases hupper n A with ⟨L, hLn, hLreg⟩
-  exact ⟨L.toPairwiseGeometricLollipopUpper, hLn, hLreg⟩
-
-/-- Convert circle-coordinate Paulsen-geometric certificate families to the
-vector-witness Paulsen-geometric certificate families. -/
-noncomputable def pairwise_paulsen_circle_geometric_upper_certificates_to_paulsen
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwisePaulsenCircleGeometricUpperCertificates P) :
-    PairwisePaulsenGeometricUpperCertificates P := by
-  intro n A
-  rcases hupper n A with ⟨L, hLn, hLreg⟩
-  exact ⟨L.toPairwisePaulsenGeometricLollipopUpper, hLn, hLreg⟩
-
-/-- Convert circle-coordinate Paulsen-geometric certificate families to the
-existing geometric certificate families. -/
-noncomputable def pairwise_paulsen_circle_geometric_upper_certificates_to_geometric
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwisePaulsenCircleGeometricUpperCertificates P) :
-    PairwiseGeometricUpperCertificates P :=
-  pairwise_paulsen_geometric_upper_certificates_to_geometric
-    (pairwise_paulsen_circle_geometric_upper_certificates_to_paulsen hupper)
-
-/-- Convert global circle-coordinate certificate families to the per-five-set
-Paulsen-circle certificate families. -/
-noncomputable def pairwise_global_circle_geometric_upper_certificates_to_paulsen_circle
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwiseGlobalCircleGeometricUpperCertificates P) :
-    PairwisePaulsenCircleGeometricUpperCertificates P := by
-  intro n A
-  rcases hupper n A with ⟨L, hLn, hLreg⟩
-  exact ⟨L.toPairwisePaulsenCircleGeometricLollipopUpper, hLn, hLreg⟩
-
-/-- Convert global circle-coordinate certificate families to the existing
-geometric certificate families. -/
-noncomputable def pairwise_global_circle_geometric_upper_certificates_to_geometric
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwiseGlobalCircleGeometricUpperCertificates P) :
-    PairwiseGeometricUpperCertificates P :=
-  pairwise_paulsen_circle_geometric_upper_certificates_to_geometric
-    (pairwise_global_circle_geometric_upper_certificates_to_paulsen_circle hupper)
-
-/-- Convert canonical circle-coordinate certificate families to global
-circle-coordinate certificate families. -/
-noncomputable def pairwise_canonical_circle_geometric_upper_certificates_to_global
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwiseCanonicalCircleGeometricUpperCertificates P) :
-    PairwiseGlobalCircleGeometricUpperCertificates P := by
-  intro n A
-  rcases hupper n A with ⟨L, hLn, hLreg⟩
-  exact ⟨L.toPairwiseGlobalCircleGeometricLollipopUpper, hLn, hLreg⟩
-
-/-- Convert canonical circle-coordinate certificate families to the existing
-geometric certificate families. -/
-noncomputable def pairwise_canonical_circle_geometric_upper_certificates_to_geometric
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwiseCanonicalCircleGeometricUpperCertificates P) :
-    PairwiseGeometricUpperCertificates P :=
-  pairwise_global_circle_geometric_upper_certificates_to_geometric
-    (pairwise_canonical_circle_geometric_upper_certificates_to_global hupper)
-
-/-- Convert canonical circle/direction certificate families to canonical
-circle certificate families. -/
-noncomputable def pairwise_canonical_geometric_upper_certificates_to_canonical_circle
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwiseCanonicalGeometricUpperCertificates P) :
-    PairwiseCanonicalCircleGeometricUpperCertificates P := by
-  intro n A
-  rcases hupper n A with ⟨L, hLn, hLreg⟩
-  exact ⟨L.toPairwiseCanonicalCircleGeometricLollipopUpper, hLn, hLreg⟩
-
-/-- Convert canonical circle/direction certificate families to the existing
-geometric certificate families. -/
-noncomputable def pairwise_canonical_geometric_upper_certificates_to_geometric
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwiseCanonicalGeometricUpperCertificates P) :
-    PairwiseGeometricUpperCertificates P :=
-  pairwise_canonical_circle_geometric_upper_certificates_to_geometric
-    (pairwise_canonical_geometric_upper_certificates_to_canonical_circle hupper)
-
-/-- Convert one-table canonical certificate families to canonical
-circle/direction certificate families. -/
-noncomputable def pairwise_canonical_case_bound_geometric_upper_certificates_to_canonical
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwiseCanonicalCaseBoundGeometricUpperCertificates P) :
-    PairwiseCanonicalGeometricUpperCertificates P := by
-  intro n A
-  rcases hupper n A with ⟨L, hLn, hLreg⟩
-  exact ⟨L.toPairwiseCanonicalGeometricLollipopUpper, hLn, hLreg⟩
-
-/-- Convert one-table canonical certificate families to the existing geometric
-certificate families. -/
-noncomputable def pairwise_canonical_case_bound_geometric_upper_certificates_to_geometric
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwiseCanonicalCaseBoundGeometricUpperCertificates P) :
-    PairwiseGeometricUpperCertificates P :=
-  pairwise_canonical_geometric_upper_certificates_to_geometric
-    (pairwise_canonical_case_bound_geometric_upper_certificates_to_canonical
-      hupper)
-
-/-- Convert coordinate certificate families to canonical-circle certificate
-families. -/
-noncomputable def pairwise_canonical_coordinate_geometric_upper_certificates_to_canonical_circle
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwiseCanonicalCoordinateGeometricUpperCertificates P) :
-    PairwiseCanonicalCircleGeometricUpperCertificates P := by
-  intro n A
-  rcases hupper n A with ⟨L, hLn, hLreg⟩
-  exact ⟨L.toPairwiseCanonicalCircleGeometricLollipopUpper, hLn, hLreg⟩
-
-/-- Convert coordinate certificate families to the existing geometric
-certificate families. -/
-noncomputable def pairwise_canonical_coordinate_geometric_upper_certificates_to_geometric
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwiseCanonicalCoordinateGeometricUpperCertificates P) :
-    PairwiseGeometricUpperCertificates P :=
-  pairwise_canonical_circle_geometric_upper_certificates_to_geometric
-    (pairwise_canonical_coordinate_geometric_upper_certificates_to_canonical_circle
-      hupper)
-
-/-- Convert exact pairwise-count coordinate certificate families to coordinate
-certificate families. -/
-noncomputable def pairwise_canonical_exact_coordinate_geometric_upper_certificates_to_coordinate
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwiseCanonicalExactCoordinateGeometricUpperCertificates P) :
-    PairwiseCanonicalCoordinateGeometricUpperCertificates P := by
-  intro n A
-  rcases hupper n A with ⟨L, hLn, hLreg⟩
-  exact ⟨L.toPairwiseCanonicalCoordinateGeometricLollipopUpper, hLn, hLreg⟩
-
-/-- Convert exact pairwise-count coordinate certificate families to the
-existing geometric certificate families. -/
-noncomputable def pairwise_canonical_exact_coordinate_geometric_upper_certificates_to_geometric
-    {P : TheoremOne.ProblemFamily.{u}}
-    (hupper : PairwiseCanonicalExactCoordinateGeometricUpperCertificates P) :
-    PairwiseGeometricUpperCertificates P :=
-  pairwise_canonical_coordinate_geometric_upper_certificates_to_geometric
-    (pairwise_canonical_exact_coordinate_geometric_upper_certificates_to_coordinate
-      hupper)
-
-/-- Upper-bound half of Theorem 1 from geometric data whose five-set
-intriguing-pair input is discharged by Paulsen's checked linear algebra. -/
-theorem upper_bound_of_pairwise_paulsen_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (hupper : PairwisePaulsenGeometricUpperCertificates P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact upper_bound_of_pairwise_geometric_certificates P
-    (pairwise_paulsen_geometric_upper_certificates_to_geometric hupper)
-
-/-- Upper-bound half of Theorem 1 from geometric data whose five-set
-intriguing-pair input is discharged from circle-coordinate Paulsen witnesses. -/
-theorem upper_bound_of_pairwise_paulsen_circle_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (hupper : PairwisePaulsenCircleGeometricUpperCertificates P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact upper_bound_of_pairwise_paulsen_geometric_certificates P
-    (pairwise_paulsen_circle_geometric_upper_certificates_to_paulsen hupper)
-
-/-- Upper-bound half of Theorem 1 from one global circle-coordinate model per
-arrangement. -/
-theorem upper_bound_of_pairwise_global_circle_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (hupper : PairwiseGlobalCircleGeometricUpperCertificates P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact upper_bound_of_pairwise_paulsen_circle_geometric_certificates P
-    (pairwise_global_circle_geometric_upper_certificates_to_paulsen_circle hupper)
-
-/-- Upper-bound half of Theorem 1 from one global circle-coordinate model per
-arrangement, with intriguing fixed to the canonical Paulsen circle relation. -/
-theorem upper_bound_of_pairwise_canonical_circle_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (hupper : PairwiseCanonicalCircleGeometricUpperCertificates P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact upper_bound_of_pairwise_global_circle_geometric_certificates P
-    (pairwise_canonical_circle_geometric_upper_certificates_to_global hupper)
-
-/-- Upper-bound half of Theorem 1 from canonical circle and direction
-coordinate data. -/
-theorem upper_bound_of_pairwise_canonical_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (hupper : PairwiseCanonicalGeometricUpperCertificates P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact upper_bound_of_pairwise_canonical_circle_geometric_certificates P
-    (pairwise_canonical_geometric_upper_certificates_to_canonical_circle hupper)
-
-/-- Upper-bound half of Theorem 1 from canonical circle/direction coordinate
-data and one canonical four-case crossing-count table. -/
-theorem upper_bound_of_pairwise_canonical_case_bound_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (hupper : PairwiseCanonicalCaseBoundGeometricUpperCertificates P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact upper_bound_of_pairwise_canonical_geometric_certificates P
-    (pairwise_canonical_case_bound_geometric_upper_certificates_to_canonical
-      hupper)
-
-/-- Upper-bound half of Theorem 1 from global circle coordinates, global
-normalized directions, and one canonical crossing-count table. -/
-theorem upper_bound_of_pairwise_canonical_coordinate_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (hupper : PairwiseCanonicalCoordinateGeometricUpperCertificates P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact upper_bound_of_pairwise_canonical_circle_geometric_certificates P
-    (pairwise_canonical_coordinate_geometric_upper_certificates_to_canonical_circle
-      hupper)
-
-/-- Upper-bound half of Theorem 1 from exact pairwise crossing counts, global
-circle coordinates, global normalized directions, and one canonical
-crossing-count table. -/
-theorem upper_bound_of_pairwise_canonical_exact_coordinate_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (hupper : PairwiseCanonicalExactCoordinateGeometricUpperCertificates P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact upper_bound_of_pairwise_canonical_coordinate_geometric_certificates P
-    (pairwise_canonical_exact_coordinate_geometric_upper_certificates_to_coordinate
-      hupper)
-
 end TheoremOneEndToEnd
 end Lollipop
-
-/-!
-Proof component 8: `Manuscript.RegionEquation`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 Incremental region-count algebra for the manuscript-facing Theorem 1 layer.
@@ -2715,85 +2236,6 @@ namespace TheoremOneManuscript
 
 open BigOperators
 
-/-- Telescoping algebra for an incremental region count.  If `partialRegions 0 = 1`
-and each step `k < n` adds `added k + 1`, then after `n` steps the count is
-the sum of all incremental additions plus `n + 1`. -/
-theorem region_eq_sum_added_of_increment
-    (partialRegions added : Nat → Rat) :
-    ∀ n : Nat,
-      partialRegions 0 = 1 →
-      (∀ k : Nat, k < n →
-        partialRegions (k + 1) = partialRegions k + added k + 1) →
-      partialRegions n = (∑ k ∈ Finset.range n, added k) + (n : Rat) + 1
-  | 0, hzero, _ => by
-      simp [hzero]
-  | Nat.succ n, hzero, hstep => by
-      have hprev :
-          ∀ k : Nat, k < n →
-            partialRegions (k + 1) = partialRegions k + added k + 1 := by
-        intro k hk
-        exact hstep k (Nat.lt_trans hk (Nat.lt_succ_self n))
-      have ih :=
-        region_eq_sum_added_of_increment partialRegions added n hzero hprev
-      have hlast :
-          partialRegions (n + 1) = partialRegions n + added n + 1 :=
-        hstep n (Nat.lt_succ_self n)
-      calc
-        partialRegions (Nat.succ n)
-            = partialRegions n + added n + 1 := by
-                simpa [Nat.succ_eq_add_one] using hlast
-        _ = ((∑ k ∈ Finset.range n, added k) + (n : Rat) + 1) +
-              added n + 1 := by
-                rw [ih]
-        _ = (∑ k ∈ Finset.range (Nat.succ n), added k) +
-              (Nat.succ n : Rat) + 1 := by
-                rw [Finset.sum_range_succ]
-                simp [Nat.cast_succ]
-                ring
-
-/-- Concrete incremental data for deriving a final region equation.  The
-`added_sum_eq_total` field can later be supplied either by a direct finite
-crossing-count calculation or by a more structured pair-indexing lemma. -/
-structure IncrementalRegionData
-    (n : Nat) (target totalCrossings : Rat) where
-  partialRegions : Nat → Rat
-  added : Nat → Rat
-  partialRegions_zero : partialRegions 0 = 1
-  partialRegions_step :
-    ∀ k : Nat, k < n →
-      partialRegions (k + 1) = partialRegions k + added k + 1
-  partialRegions_final : partialRegions n = target
-  added_sum_eq_total : (∑ k ∈ Finset.range n, added k) = totalCrossings
-
-namespace IncrementalRegionData
-
-/-- The incremental data imply the final `target = totalCrossings + n + 1`
-region equation. -/
-theorem target_eq_totalCrossings_add
-    {n : Nat} {target totalCrossings : Rat}
-    (D : IncrementalRegionData n target totalCrossings) :
-    target = totalCrossings + (n : Rat) + 1 := by
-  rw [← D.partialRegions_final]
-  rw [region_eq_sum_added_of_increment D.partialRegions D.added n
-    D.partialRegions_zero D.partialRegions_step]
-  rw [D.added_sum_eq_total]
-
-end IncrementalRegionData
-
-/-- Incremental data specialized to the pair-sum crossing total used in the
-upper-bound certificates. -/
-abbrev IncrementalPairRegionData
-    (n : Nat) (target : Rat) (cross : Fin n → Fin n → Rat) : Type :=
-  IncrementalRegionData n target (pairSum n cross)
-
-/-- The pair-sum-specialized incremental package gives exactly the region
-equation required by the final upper-certificate stack. -/
-theorem region_eq_pairSum_of_incremental_pair_region_data
-    {n : Nat} {target : Rat} {cross : Fin n → Fin n → Rat}
-    (D : IncrementalPairRegionData n target cross) :
-    target = pairSum n cross + (n : Rat) + 1 :=
-  D.target_eq_totalCrossings_add
-
 /-- The crossing contribution against all earlier indices for a fixed inserted
 index `j`. -/
 def previousPairSum
@@ -2805,32 +2247,6 @@ with value `0` outside `0, ..., n - 1`. -/
 def previousPairAdded
     {n : Nat} (cross : Fin n → Fin n → Rat) (k : Nat) : Rat :=
   if h : k < n then previousPairSum cross ⟨k, h⟩ else 0
-
-/-- Previous-pair sums respect pointwise equality of crossing tables. -/
-theorem previousPairSum_congr
-    {n : Nat} {cross cross' : Fin n → Fin n → Rat}
-    (hcross : ∀ i j : Fin n, cross i j = cross' i j)
-    (j : Fin n) :
-    previousPairSum cross j = previousPairSum cross' j := by
-  classical
-  unfold previousPairSum
-  apply Finset.sum_congr rfl
-  intro i _hi
-  by_cases hij : i < j
-  · simp [hij, hcross i j]
-  · simp [hij]
-
-/-- Natural-indexed previous-pair additions respect pointwise equality of
-crossing tables. -/
-theorem previousPairAdded_congr
-    {n : Nat} {cross cross' : Fin n → Fin n → Rat}
-    (hcross : ∀ i j : Fin n, cross i j = cross' i j)
-    (k : Nat) :
-    previousPairAdded cross k = previousPairAdded cross' k := by
-  unfold previousPairAdded
-  by_cases hk : k < n
-  · simp [hk, previousPairSum_congr hcross ⟨k, hk⟩]
-  · simp [hk]
 
 /-- Summing previous-pair contributions over insertion indices is the same as
 summing over unordered increasing pairs. -/
@@ -2880,50 +2296,6 @@ structure OrderedIncrementalPairRegionData
         partialRegions k + previousPairAdded cross k + 1
   partialRegions_final : partialRegions n = target
 
-namespace OrderedIncrementalPairRegionData
-
-/-- Ordered previous-pair increment data imply the general incremental
-pair-region package. -/
-def toIncrementalPairRegionData
-    {n : Nat} {target : Rat} {cross : Fin n → Fin n → Rat}
-    (D : OrderedIncrementalPairRegionData n target cross) :
-    IncrementalPairRegionData n target cross where
-  partialRegions := D.partialRegions
-  added := previousPairAdded cross
-  partialRegions_zero := D.partialRegions_zero
-  partialRegions_step := D.partialRegions_step
-  partialRegions_final := D.partialRegions_final
-  added_sum_eq_total := sum_range_previousPairAdded_eq_pairSum cross
-
-/-- Ordered previous-pair increment data prove the pair-sum region equation. -/
-theorem target_eq_pairSum_add
-    {n : Nat} {target : Rat} {cross : Fin n → Fin n → Rat}
-    (D : OrderedIncrementalPairRegionData n target cross) :
-    target = pairSum n cross + (n : Rat) + 1 :=
-  region_eq_pairSum_of_incremental_pair_region_data
-    D.toIncrementalPairRegionData
-
-/-- Ordered incremental region data can be transported across pointwise
-equality of crossing tables. -/
-def congr_cross
-    {n : Nat} {target : Rat} {cross cross' : Fin n → Fin n → Rat}
-    (D : OrderedIncrementalPairRegionData n target cross)
-    (hcross : ∀ i j : Fin n, cross i j = cross' i j) :
-    OrderedIncrementalPairRegionData n target cross' where
-  partialRegions := D.partialRegions
-  partialRegions_zero := D.partialRegions_zero
-  partialRegions_step := by
-    intro k hk
-    calc
-      D.partialRegions (k + 1) =
-          D.partialRegions k + previousPairAdded cross k + 1 :=
-        D.partialRegions_step k hk
-      _ = D.partialRegions k + previousPairAdded cross' k + 1 := by
-        rw [previousPairAdded_congr hcross k]
-  partialRegions_final := D.partialRegions_final
-
-end OrderedIncrementalPairRegionData
-
 /-- One local insertion step in the ordered previous-pair region recurrence.
 This is the per-step certificate that a first-principles construction can
 prove independently before Lean assembles the full recurrence. -/
@@ -2933,25 +2305,6 @@ structure OrderedIncrementStepData
   step_eq :
     partialRegions (k + 1) =
       partialRegions k + previousPairAdded cross k + 1
-
-namespace OrderedIncrementStepData
-
-/-- A local insertion-step certificate can be transported across pointwise
-equality of crossing tables. -/
-def congr_cross
-    {n : Nat} {partialRegions : Nat → Rat}
-    {cross cross' : Fin n → Fin n → Rat} {k : Nat} {hk : k < n}
-    (D : OrderedIncrementStepData n partialRegions cross k hk)
-    (hcross : ∀ i j : Fin n, cross i j = cross' i j) :
-    OrderedIncrementStepData n partialRegions cross' k hk where
-  step_eq := by
-    calc
-      partialRegions (k + 1) =
-          partialRegions k + previousPairAdded cross k + 1 := D.step_eq
-      _ = partialRegions k + previousPairAdded cross' k + 1 := by
-        rw [previousPairAdded_congr hcross k]
-
-end OrderedIncrementStepData
 
 /-- Ordered region-increment data supplied as one local certificate for each
 insertion step. -/
@@ -2964,2005 +2317,8 @@ structure StepwiseOrderedIncrementalPairRegionData
       OrderedIncrementStepData n partialRegions cross k hk
   partialRegions_final : partialRegions n = target
 
-namespace StepwiseOrderedIncrementalPairRegionData
-
-/-- Assemble local insertion-step certificates into the bundled ordered
-incremental region data used by the theorem stack. -/
-def toOrderedIncrementalPairRegionData
-    {n : Nat} {target : Rat} {cross : Fin n → Fin n → Rat}
-    (D : StepwiseOrderedIncrementalPairRegionData n target cross) :
-    OrderedIncrementalPairRegionData n target cross where
-  partialRegions := D.partialRegions
-  partialRegions_zero := D.partialRegions_zero
-  partialRegions_step := by
-    intro k hk
-    exact (D.step k hk).step_eq
-  partialRegions_final := D.partialRegions_final
-
-/-- Stepwise ordered region data prove the pair-sum region equation. -/
-theorem target_eq_pairSum_add
-    {n : Nat} {target : Rat} {cross : Fin n → Fin n → Rat}
-    (D : StepwiseOrderedIncrementalPairRegionData n target cross) :
-    target = pairSum n cross + (n : Rat) + 1 :=
-  D.toOrderedIncrementalPairRegionData.target_eq_pairSum_add
-
-/-- Stepwise ordered region data can be transported across pointwise equality
-of crossing tables. -/
-def congr_cross
-    {n : Nat} {target : Rat} {cross cross' : Fin n → Fin n → Rat}
-    (D : StepwiseOrderedIncrementalPairRegionData n target cross)
-    (hcross : ∀ i j : Fin n, cross i j = cross' i j) :
-    StepwiseOrderedIncrementalPairRegionData n target cross' where
-  partialRegions := D.partialRegions
-  partialRegions_zero := D.partialRegions_zero
-  step := by
-    intro k hk
-    exact (D.step k hk).congr_cross hcross
-  partialRegions_final := D.partialRegions_final
-
-end StepwiseOrderedIncrementalPairRegionData
-
 end TheoremOneManuscript
 end Lollipop
-
-/-!
-Proof component 9: `SectionFive.Proof`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
-Theorem 1 assembly with Section 5 discharged.
-
-This file is the manuscript-facing final dependency package.  Unlike
-`TheoremOneFormal.Proof`, it no longer asks for the matrix theorem, support
-descent, or star-forest minimum as inputs: those are proved in
-`TheoremOneComplete.SupportDescent` and imported here.  The remaining inputs
-are the problem-family upper certificates and lower realizations, which encode
-the external geometric/construction data for the chosen lollipop model.
--/
-
-namespace Lollipop
-namespace TheoremOneComplete
-
-universe u
-
-/-- The remaining non-Section-5 inputs needed for Theorem 1 over an abstract
-problem family.  Section 5's matrix theorem is now supplied by
-`matrix_theorem_proven`. -/
-structure TheoremOneInputs (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates : TheoremOneFormal.PairwiseNatMatrixUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- Convert the complete-input package to the older formal subtheorem package
-by filling the matrix field with the checked Section 5 theorem. -/
-def TheoremOneInputs.toFormalSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : TheoremOneInputs P) :
-    TheoremOneFormal.TheoremOneSubtheorems P where
-  matrix_theorem := matrix_theorem_proven
-  upper_certificates := h.upper_certificates
-  lower_realizations := h.lower_realizations
-
-/-- Theorem 1 in maximum form with the matrix theorem fully discharged. -/
-theorem theorem_one_maximum
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : TheoremOneInputs P) :
-    TheoremOne.MaximumStatement P := by
-  exact TheoremOneFormal.theorem_one_maximum_from_subtheorems P
-    h.toFormalSubtheorems
-
-/-- Complete inputs for a family with a named maximum-count function. -/
-def MaxTheoremOneInputs (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  TheoremOneInputs P.toProblemFamily
-
-/-- Theorem 1 in formula form with the matrix theorem fully discharged. -/
-theorem theorem_one_formula
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxTheoremOneInputs P) :
-    TheoremOne.FormulaStatement P := by
-  exact TheoremOne.formulaStatement_of_maximumStatement P
-    (theorem_one_maximum P.toProblemFamily h)
-
-/-- Single-size displayed formula for Theorem 1. -/
-theorem theorem_one_formula_at
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxTheoremOneInputs P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + concreteS n + (n : Rat) + 1 := by
-  exact theorem_one_formula P h n
-
-end TheoremOneComplete
-end Lollipop
-
-/-!
-Proof component 10: `ColoredTuran.Proof`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
-Theorem 1 as a final Lean statement from proved subtheorems.
-
-This is the most expanded theorem assembly in the repository.  The matrix
-theorem, all Section 5 compression cases, finite-sum crossing reduction,
-lower-construction algebra, and partition-intersection matrix algebra are
-proved in imported files.  The input package below contains only the
-certificate-producing statements for the actual lollipop model.
--/
-
-namespace Lollipop
-namespace TheoremOneEndToEnd
-
-universe u
-
-/-- The remaining model-specific inputs after the generic proof has been
-formalized.  These are certificate-production statements: for every lollipop
-arrangement, produce the pairwise/colored/weighted quotient certificate, and
-for every admissible four-cluster lower pattern, produce a realizing
-arrangement. -/
-structure TheoremOneSubtheorems (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates : PairwisePartitionMatrixUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- Convert the refined end-to-end package to the complete package where the
-matrix theorem has already been discharged. -/
-def TheoremOneSubtheorems.toCompleteInputs
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : TheoremOneSubtheorems P) :
-    TheoremOneComplete.TheoremOneInputs P where
-  upper_certificates :=
-    pairwise_partition_matrix_upper_certificates_to_nat_matrix h.upper_certificates
-  lower_realizations := h.lower_realizations
-
-/-- Theorem 1 in maximum form, with all generic algebraic and matrix
-subtheorems proved and only model-specific certificate production supplied. -/
-theorem theorem_one_maximum
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : TheoremOneSubtheorems P) :
-    TheoremOne.MaximumStatement P := by
-  exact TheoremOneComplete.theorem_one_maximum P h.toCompleteInputs
-
-/-- End-to-end inputs for a problem family with a named maximum-count
-function. -/
-def MaxTheoremOneSubtheorems (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  TheoremOneSubtheorems P.toProblemFamily
-
-/-- Theorem 1 in the manuscript formula form for a named maximum-count
-function. -/
-theorem theorem_one_formula
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxTheoremOneSubtheorems P) :
-    TheoremOne.FormulaStatement P := by
-  exact TheoremOne.formulaStatement_of_maximumStatement P
-    (theorem_one_maximum P.toProblemFamily h)
-
-/-- Single-size version of Theorem 1 in the displayed manuscript form. -/
-theorem theorem_one_formula_at
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxTheoremOneSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + concreteS n + (n : Rat) + 1 := by
-  exact theorem_one_formula P h n
-
-end TheoremOneEndToEnd
-end Lollipop
-
-/-!
-Proof component 11: `CertifiedEndpoint.Statement`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
-Final Theorem 1 endpoint.
-
-This folder is intentionally small and non-disruptive.  It packages the
-existing formalization in the mathlib style used for maximum theorems:
-`IsGreatest (Set.range ...) value`.  That statement simultaneously records
-attainment and the universal upper bound.
-
-The generic combinatorial and algebraic subtheorems imported here are proved
-in the `Lollipop` tree.  The only remaining inputs are the model-specific
-certificate producers for the concrete lollipop family: refined upper
-certificates for every arrangement and lower realizations.
--/
-
-namespace Lollipop
-namespace TheoremOneFinal
-
-universe u
-
-/-- Theorem 1 as a mathlib-style maximum statement for an abstract lollipop
-problem family. -/
-def TheoremOneStatement (P : TheoremOne.ProblemFamily.{u}) : Prop :=
-  TheoremOne.MaximumStatement P
-
-/-- Theorem 1 as the displayed formula for a family with a named maximum
-function. -/
-def TheoremOneFormulaStatement (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  TheoremOne.FormulaStatement P
-
-/-- The remaining model-specific subtheorems after the generic proof has been
-formalized.  These are certificate-production statements rather than algebraic
-or matrix inequalities: every arrangement supplies the refined pairwise upper
-certificate, and every size has a lower realization attaining the candidate
-value. -/
-structure ModelSubtheorems (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates : TheoremOneEndToEnd.PairwisePartitionMatrixUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- Stronger model-specific subtheorems after the weighted Turan theorem has
-been internalized.  Upper certificates now supply actual blocker graphs whose
-off-diagonal complements are clique-free; Lean generates the Turan partitions
-and then runs the partition-intersection/matrix pipeline. -/
-structure WeightedTuranModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates : TheoremOneEndToEnd.PairwiseWeightedTuranUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- Strongest currently internalized upper-certificate package.  Upper
-certificates supply no-zero colored quotient certificates.  Lean then derives
-the blocker complement clique-free hypotheses, chooses the weighted-Turan
-partitions, runs the partition-intersection/matrix pipeline, and applies the
-pairwise lollipop reduction. -/
-structure ColoredQuotientModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates :
-    TheoremOneEndToEnd.PairwiseColoredQuotientUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- Strongest internalized upper-certificate package.  Upper certificates
-provide only the original colored graph for the two-graph reduction, with the
-`D`/`E` forbidden-clique hypotheses and the geometric pairwise score bounds.
-Lean then performs colored Zykov, quotienting, weighted Turan,
-partition-intersection, Section 5, and pairwise summation internally. -/
-structure ColoredGraphModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates :
-    TheoremOneEndToEnd.PairwiseColoredGraphUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- Strongest upper-bound interface before choosing an explicit Euclidean
-coordinate model.  Upper certificates provide the manuscript's close and
-intriguing predicates, pairwise crossing table, geometric crossing cases, and
-the two finite forbidden-pair facts.  Lean constructs the colored graph and
-then performs colored Zykov, quotienting, weighted Turan,
-partition-intersection, Section 5, and pairwise summation internally. -/
-structure GeometricModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates :
-    TheoremOneEndToEnd.PairwiseGeometricUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- Geometric model package with Paulsen's five-circle linear algebra
-internalized.  The upper certificates still supply the pairwise crossing
-geometry and the close-pair-in-four fact, but the five-intriguing-pair fact is
-derived in Lean from Paulsen vector witnesses on every five-element subset. -/
-structure PaulsenGeometricModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates :
-    TheoremOneEndToEnd.PairwisePaulsenGeometricUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- Geometric model package with Paulsen's appendix reduced to circle
-coordinates and distance inequalities.  Lean constructs Paulsen vectors,
-proves their Gram inequalities, derives the five-intriguing-pair fact, and
-then runs the rest of the upper-bound stack internally. -/
-structure PaulsenCircleGeometricModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates :
-    TheoremOneEndToEnd.PairwisePaulsenCircleGeometricUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- Geometric model package with one global circle-coordinate model per
-arrangement.  Lean restricts the global centers/radii to every five-subset,
-builds the Paulsen circle data, derives the five-intriguing-pair fact, and
-then runs the rest of the upper-bound stack internally. -/
-structure GlobalCircleGeometricModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates :
-    TheoremOneEndToEnd.PairwiseGlobalCircleGeometricUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- Geometric model package with one global circle-coordinate model per
-arrangement and with `intriguing` fixed to the canonical Paulsen circle
-relation. -/
-structure CanonicalCircleGeometricModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates :
-    TheoremOneEndToEnd.PairwiseCanonicalCircleGeometricUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- Strongest current geometric upper model.  The close relation is fixed to
-the canonical cyclic direction relation and the intriguing relation is fixed to
-the canonical Paulsen circle relation; Lean derives both finite
-forbidden-pair facts. -/
-structure CanonicalGeometricModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates :
-    TheoremOneEndToEnd.PairwiseCanonicalGeometricUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- Strongest current concise geometric upper model.  The close and
-intriguing relations are canonical, and the pairwise crossing estimate is
-supplied as one four-case table; Lean expands that table and derives both
-finite forbidden-pair facts. -/
-structure CanonicalCaseBoundGeometricModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates :
-    TheoremOneEndToEnd.PairwiseCanonicalCaseBoundGeometricUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- Strongest current geometric upper model.  Upper certificates provide
-global circle coordinates, global normalized directions, and one canonical
-crossing table; Lean derives the unordered four-direction close-pair theorem
-by sorting each four-set. -/
-structure CanonicalCoordinateGeometricModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates :
-    TheoremOneEndToEnd.PairwiseCanonicalCoordinateGeometricUpperCertificates P
-  lower_realizations : TheoremOne.LowerRealizations P
-
-/-- Strongest current upper/lower model.  The upper side uses global circle
-coordinates, normalized directions, and one canonical crossing table.  The
-lower side supplies Karlsson blow-up crossing counts plus the generic
-`regions = crossings + n + 1` equation; Lean derives the older lower
-realization interface. -/
-structure CanonicalCoordinateGeometricCrossingModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates :
-    TheoremOneEndToEnd.PairwiseCanonicalCoordinateGeometricUpperCertificates P
-  lower_crossing_realizations :
-    ∃ lower_crossings : (n : Nat) → P.Arrangement n → Rat,
-      TheoremOne.LowerCrossingRealizations P lower_crossings
-
-/-- Strongest current exact-pairwise upper/lower model.  The upper side
-supplies exact pairwise crossing counts and the exact region equation in
-pair-sum form; Lean fills the older total-crossing fields.  The lower side
-uses Karlsson blow-up crossing-count realizations plus the generic region
-equation. -/
-structure CanonicalExactCoordinateGeometricCrossingModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates :
-    TheoremOneEndToEnd.PairwiseCanonicalExactCoordinateGeometricUpperCertificates P
-  lower_crossing_realizations :
-    ∃ lower_crossings : (n : Nat) → P.Arrangement n → Rat,
-      TheoremOne.LowerCrossingRealizations P lower_crossings
-
-/-- Convert the final model-specific package to the expanded end-to-end
-subtheorem package. -/
-def ModelSubtheorems.toEndToEndSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : ModelSubtheorems P) :
-    TheoremOneEndToEnd.TheoremOneSubtheorems P where
-  upper_certificates := h.upper_certificates
-  lower_realizations := h.lower_realizations
-
-/-- Convert the weighted-Turan model package to the previous final package by
-choosing the weighted Turan partitions internally. -/
-def WeightedTuranModelSubtheorems.toModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : WeightedTuranModelSubtheorems P) :
-    ModelSubtheorems P where
-  upper_certificates :=
-    TheoremOneEndToEnd.pairwise_weighted_turan_upper_certificates_to_partition_matrix
-      h.upper_certificates
-  lower_realizations := h.lower_realizations
-
-/-- Convert the colored-quotient model package to the weighted-Turan package by
-deriving blocker graphs and clique-free complement hypotheses internally. -/
-def ColoredQuotientModelSubtheorems.toWeightedTuranModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : ColoredQuotientModelSubtheorems P) :
-    WeightedTuranModelSubtheorems P where
-  upper_certificates :=
-    TheoremOneEndToEnd.pairwise_colored_quotient_upper_certificates_to_weighted_turan
-      h.upper_certificates
-  lower_realizations := h.lower_realizations
-
-/-- Convert the colored-quotient model package to the final model package. -/
-def ColoredQuotientModelSubtheorems.toModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : ColoredQuotientModelSubtheorems P) :
-    ModelSubtheorems P :=
-  h.toWeightedTuranModelSubtheorems.toModelSubtheorems
-
-/-- Convert the Paulsen-geometric package to the geometric package after Lean
-derives the five-intriguing-pair fact from Paulsen's checked linear algebra. -/
-noncomputable def PaulsenGeometricModelSubtheorems.toGeometricModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : PaulsenGeometricModelSubtheorems P) :
-    GeometricModelSubtheorems P where
-  upper_certificates :=
-    TheoremOneEndToEnd.pairwise_paulsen_geometric_upper_certificates_to_geometric
-      h.upper_certificates
-  lower_realizations := h.lower_realizations
-
-/-- Convert the Paulsen circle-coordinate package to the Paulsen vector package
-after Lean performs the circle-vector Gram calculation. -/
-noncomputable def PaulsenCircleGeometricModelSubtheorems.toPaulsenGeometricModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : PaulsenCircleGeometricModelSubtheorems P) :
-    PaulsenGeometricModelSubtheorems P where
-  upper_certificates :=
-    TheoremOneEndToEnd.pairwise_paulsen_circle_geometric_upper_certificates_to_paulsen
-      h.upper_certificates
-  lower_realizations := h.lower_realizations
-
-/-- Convert the Paulsen circle-coordinate package to the geometric package. -/
-noncomputable def PaulsenCircleGeometricModelSubtheorems.toGeometricModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : PaulsenCircleGeometricModelSubtheorems P) :
-    GeometricModelSubtheorems P :=
-  h.toPaulsenGeometricModelSubtheorems.toGeometricModelSubtheorems
-
-/-- Convert the global circle-coordinate package to the Paulsen circle package
-after Lean restricts the global data to every five-subset. -/
-noncomputable def GlobalCircleGeometricModelSubtheorems.toPaulsenCircleGeometricModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : GlobalCircleGeometricModelSubtheorems P) :
-    PaulsenCircleGeometricModelSubtheorems P where
-  upper_certificates :=
-    TheoremOneEndToEnd.pairwise_global_circle_geometric_upper_certificates_to_paulsen_circle
-      h.upper_certificates
-  lower_realizations := h.lower_realizations
-
-/-- Convert the global circle-coordinate package to the geometric package. -/
-noncomputable def GlobalCircleGeometricModelSubtheorems.toGeometricModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : GlobalCircleGeometricModelSubtheorems P) :
-    GeometricModelSubtheorems P :=
-  h.toPaulsenCircleGeometricModelSubtheorems.toGeometricModelSubtheorems
-
-/-- Convert the canonical circle-coordinate package to the global circle
-package after Lean unfolds the canonical intriguing relation into distance
-inequalities. -/
-noncomputable def CanonicalCircleGeometricModelSubtheorems.toGlobalCircleGeometricModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : CanonicalCircleGeometricModelSubtheorems P) :
-    GlobalCircleGeometricModelSubtheorems P where
-  upper_certificates :=
-    TheoremOneEndToEnd.pairwise_canonical_circle_geometric_upper_certificates_to_global
-      h.upper_certificates
-  lower_realizations := h.lower_realizations
-
-/-- Convert the canonical circle-coordinate package to the geometric package. -/
-noncomputable def CanonicalCircleGeometricModelSubtheorems.toGeometricModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : CanonicalCircleGeometricModelSubtheorems P) :
-    GeometricModelSubtheorems P :=
-  h.toGlobalCircleGeometricModelSubtheorems.toGeometricModelSubtheorems
-
-/-- Convert the canonical geometric package to the canonical circle package
-after Lean derives close-pair-in-four from the cyclic direction theorem. -/
-noncomputable def CanonicalGeometricModelSubtheorems.toCanonicalCircleGeometricModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : CanonicalGeometricModelSubtheorems P) :
-    CanonicalCircleGeometricModelSubtheorems P where
-  upper_certificates :=
-    TheoremOneEndToEnd.pairwise_canonical_geometric_upper_certificates_to_canonical_circle
-      h.upper_certificates
-  lower_realizations := h.lower_realizations
-
-/-- Convert the canonical geometric package to the geometric package. -/
-noncomputable def CanonicalGeometricModelSubtheorems.toGeometricModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : CanonicalGeometricModelSubtheorems P) :
-    GeometricModelSubtheorems P :=
-  h.toCanonicalCircleGeometricModelSubtheorems.toGeometricModelSubtheorems
-
-/-- Convert the one-table canonical geometric package to the expanded
-canonical geometric package by deriving the four pointwise crossing
-inequality fields from the single case table. -/
-noncomputable def CanonicalCaseBoundGeometricModelSubtheorems.toCanonicalGeometricModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : CanonicalCaseBoundGeometricModelSubtheorems P) :
-    CanonicalGeometricModelSubtheorems P where
-  upper_certificates :=
-    TheoremOneEndToEnd.pairwise_canonical_case_bound_geometric_upper_certificates_to_canonical
-      h.upper_certificates
-  lower_realizations := h.lower_realizations
-
-/-- Convert the one-table canonical geometric package to the geometric
-package. -/
-noncomputable def CanonicalCaseBoundGeometricModelSubtheorems.toGeometricModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : CanonicalCaseBoundGeometricModelSubtheorems P) :
-    GeometricModelSubtheorems P :=
-  h.toCanonicalGeometricModelSubtheorems.toGeometricModelSubtheorems
-
-/-- Convert the coordinate package to the canonical-circle package by deriving
-the close-pair-in-four theorem from unordered normalized directions and
-expanding the crossing case table. -/
-noncomputable def CanonicalCoordinateGeometricModelSubtheorems.toCanonicalCircleGeometricModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : CanonicalCoordinateGeometricModelSubtheorems P) :
-    CanonicalCircleGeometricModelSubtheorems P where
-  upper_certificates :=
-    TheoremOneEndToEnd.pairwise_canonical_coordinate_geometric_upper_certificates_to_canonical_circle
-      h.upper_certificates
-  lower_realizations := h.lower_realizations
-
-/-- Convert the coordinate package to the geometric package. -/
-noncomputable def CanonicalCoordinateGeometricModelSubtheorems.toGeometricModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : CanonicalCoordinateGeometricModelSubtheorems P) :
-    GeometricModelSubtheorems P :=
-  h.toCanonicalCircleGeometricModelSubtheorems.toGeometricModelSubtheorems
-
-/-- Convert the crossing-count lower package to the previous coordinate
-package after deriving lower realizations from crossing counts and the generic
-region equation. -/
-noncomputable def CanonicalCoordinateGeometricCrossingModelSubtheorems.toCanonicalCoordinateGeometricModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : CanonicalCoordinateGeometricCrossingModelSubtheorems P) :
-    CanonicalCoordinateGeometricModelSubtheorems P where
-  upper_certificates := h.upper_certificates
-  lower_realizations :=
-    by
-      rcases h.lower_crossing_realizations with ⟨lower_crossings, hlower⟩
-      exact TheoremOne.lowerRealizations_of_lowerCrossingRealizations P
-        (crossings := lower_crossings) hlower
-
-/-- Convert exact-pairwise upper/lower data to the previous coordinate
-crossing package by deriving the older coordinate upper certificates. -/
-noncomputable def CanonicalExactCoordinateGeometricCrossingModelSubtheorems.toCanonicalCoordinateGeometricCrossingModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : CanonicalExactCoordinateGeometricCrossingModelSubtheorems P) :
-    CanonicalCoordinateGeometricCrossingModelSubtheorems P where
-  upper_certificates :=
-    TheoremOneEndToEnd.pairwise_canonical_exact_coordinate_geometric_upper_certificates_to_coordinate
-      h.upper_certificates
-  lower_crossing_realizations := h.lower_crossing_realizations
-
-/-- Convert exact-pairwise upper/lower data to the previous coordinate package. -/
-noncomputable def CanonicalExactCoordinateGeometricCrossingModelSubtheorems.toCanonicalCoordinateGeometricModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : CanonicalExactCoordinateGeometricCrossingModelSubtheorems P) :
-    CanonicalCoordinateGeometricModelSubtheorems P :=
-  h.toCanonicalCoordinateGeometricCrossingModelSubtheorems
-    |>.toCanonicalCoordinateGeometricModelSubtheorems
-
-/-- Section 5's `3 x 4` matrix theorem is proved internally. -/
-theorem section_five_matrix_theorem_proven : MatrixTheoremStatement :=
-  matrix_theorem_proven
-
-/-- The upper-bound half of Theorem 1 from the refined upper certificates.
-All blocker, quotient, partition-intersection, pair-summation, and matrix
-steps used here are proved in imported files. -/
-theorem upper_bound_proven
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : ModelSubtheorems P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact TheoremOneEndToEnd.upper_bound_of_pairwise_partition_matrix_certificates
-    P h.upper_certificates
-
-/-- Upper-bound half of Theorem 1 from actual blocker graphs plus the proved
-weighted Turan theorem. -/
-theorem upper_bound_proven_from_weighted_turan
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : WeightedTuranModelSubtheorems P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact TheoremOneEndToEnd.upper_bound_of_pairwise_weighted_turan_certificates
-    P h.upper_certificates
-
-/-- Upper-bound half of Theorem 1 from no-zero colored quotient certificates.
-All colored quotient, blocker, weighted Turan, partition-intersection,
-pair-summation, and matrix steps used here are proved in imported files. -/
-theorem upper_bound_proven_from_colored_quotients
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : ColoredQuotientModelSubtheorems P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact TheoremOneEndToEnd.upper_bound_of_pairwise_colored_quotient_certificates
-    P h.upper_certificates
-
-/-- Upper-bound half of Theorem 1 from original colored graph certificates.
-This is the current strongest internalized upper path: colored Zykov and the
-quotient construction are proved in Lean. -/
-theorem upper_bound_proven_from_colored_graphs
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : ColoredGraphModelSubtheorems P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact TheoremOneEndToEnd.upper_bound_of_pairwise_colored_graph_certificates
-    P h.upper_certificates
-
-/-- Upper-bound half of Theorem 1 from the manuscript's close/intriguing
-geometric upper data. -/
-theorem upper_bound_proven_from_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : GeometricModelSubtheorems P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact TheoremOneEndToEnd.upper_bound_of_pairwise_geometric_certificates
-    P h.upper_certificates
-
-/-- Upper-bound half of Theorem 1 from geometric upper data where Paulsen
-vector witnesses discharge the five-intriguing-pair input. -/
-theorem upper_bound_proven_from_paulsen_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : PaulsenGeometricModelSubtheorems P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact TheoremOneEndToEnd.upper_bound_of_pairwise_paulsen_geometric_certificates
-    P h.upper_certificates
-
-/-- Upper-bound half of Theorem 1 from geometric upper data where Paulsen
-circle-coordinate witnesses discharge the five-intriguing-pair input. -/
-theorem upper_bound_proven_from_paulsen_circle_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : PaulsenCircleGeometricModelSubtheorems P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact TheoremOneEndToEnd.upper_bound_of_pairwise_paulsen_circle_geometric_certificates
-    P h.upper_certificates
-
-/-- Upper-bound half of Theorem 1 from one global circle-coordinate model per
-arrangement. -/
-theorem upper_bound_proven_from_global_circle_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : GlobalCircleGeometricModelSubtheorems P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact TheoremOneEndToEnd.upper_bound_of_pairwise_global_circle_geometric_certificates
-    P h.upper_certificates
-
-/-- Upper-bound half of Theorem 1 from one global circle-coordinate model per
-arrangement, with `intriguing` fixed to the canonical Paulsen circle relation. -/
-theorem upper_bound_proven_from_canonical_circle_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalCircleGeometricModelSubtheorems P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact TheoremOneEndToEnd.upper_bound_of_pairwise_canonical_circle_geometric_certificates
-    P h.upper_certificates
-
-/-- Upper-bound half of Theorem 1 from canonical circle and direction
-coordinate data. -/
-theorem upper_bound_proven_from_canonical_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalGeometricModelSubtheorems P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact TheoremOneEndToEnd.upper_bound_of_pairwise_canonical_geometric_certificates
-    P h.upper_certificates
-
-/-- Upper-bound half of Theorem 1 from canonical circle/direction coordinate
-data and one canonical four-case crossing-count table. -/
-theorem upper_bound_proven_from_canonical_case_bound_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalCaseBoundGeometricModelSubtheorems P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact TheoremOneEndToEnd.upper_bound_of_pairwise_canonical_case_bound_geometric_certificates
-    P h.upper_certificates
-
-/-- Upper-bound half of Theorem 1 from global circle coordinates, global
-normalized directions, and one canonical crossing table. -/
-theorem upper_bound_proven_from_canonical_coordinate_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalCoordinateGeometricModelSubtheorems P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact TheoremOneEndToEnd.upper_bound_of_pairwise_canonical_coordinate_geometric_certificates
-    P h.upper_certificates
-
-/-- Upper-bound half of Theorem 1 from the strongest current upper/lower
-package.  The lower crossing data is unused for the upper half. -/
-theorem upper_bound_proven_from_canonical_coordinate_geometric_crossing_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalCoordinateGeometricCrossingModelSubtheorems P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact TheoremOneEndToEnd.upper_bound_of_pairwise_canonical_coordinate_geometric_certificates
-    P h.upper_certificates
-
-/-- Upper-bound half of Theorem 1 from exact pairwise crossing counts, global
-circle coordinates, global normalized directions, and one canonical crossing
-table.  The lower crossing data is unused for the upper half. -/
-theorem upper_bound_proven_from_canonical_exact_coordinate_geometric_crossing_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalExactCoordinateGeometricCrossingModelSubtheorems P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact TheoremOneEndToEnd.upper_bound_of_pairwise_canonical_exact_coordinate_geometric_certificates
-    P h.upper_certificates
-
-/-- The lower-attainment half of Theorem 1 from the lower-realization
-certificates and the checked lower-construction algebra. -/
-theorem lower_attainment_proven
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : ModelSubtheorems P) :
-    ∀ n : Nat, ∃ A : P.Arrangement n,
-      P.region n A = candidateRegionsChoose n := by
-  exact TheoremOneFormal.lower_attainment_of_realizations_choose
-    P h.lower_realizations
-
-/-- Theorem 1 in maximum form: the candidate value is attained and is an
-upper bound for every arrangement. -/
-theorem theorem_one_statement_proven
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : ModelSubtheorems P) :
-    TheoremOneStatement P := by
-  exact TheoremOneEndToEnd.theorem_one_maximum
-    P h.toEndToEndSubtheorems
-
-/-- Theorem 1 in maximum form from the stronger weighted-Turan certificate
-package. -/
-theorem theorem_one_statement_proven_from_weighted_turan
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : WeightedTuranModelSubtheorems P) :
-    TheoremOneStatement P := by
-  exact theorem_one_statement_proven P h.toModelSubtheorems
-
-/-- Theorem 1 in maximum form from no-zero colored quotient upper certificates
-and lower-realization certificates. -/
-theorem theorem_one_statement_proven_from_colored_quotients
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : ColoredQuotientModelSubtheorems P) :
-    TheoremOneStatement P := by
-  exact theorem_one_statement_proven P h.toModelSubtheorems
-
-/-- Theorem 1 in maximum form from original colored graph upper certificates
-and lower-realization certificates. -/
-theorem theorem_one_statement_proven_from_colored_graphs
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : ColoredGraphModelSubtheorems P) :
-    TheoremOneStatement P := by
-  exact TheoremOneFormal.maximumStatement_of_choose_upper_bound_and_lower_attainment
-    P
-    (upper_bound_proven_from_colored_graphs P h)
-    (TheoremOneFormal.lower_attainment_of_realizations_choose
-      P h.lower_realizations)
-
-/-- Theorem 1 in maximum form from the manuscript's close/intriguing geometric
-upper data and lower-realization certificates. -/
-theorem theorem_one_statement_proven_from_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : GeometricModelSubtheorems P) :
-    TheoremOneStatement P := by
-  exact TheoremOneFormal.maximumStatement_of_choose_upper_bound_and_lower_attainment
-    P
-    (upper_bound_proven_from_geometric_certificates P h)
-    (TheoremOneFormal.lower_attainment_of_realizations_choose
-      P h.lower_realizations)
-
-/-- Theorem 1 in maximum form from Paulsen-geometric upper data and
-lower-realization certificates. -/
-theorem theorem_one_statement_proven_from_paulsen_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : PaulsenGeometricModelSubtheorems P) :
-    TheoremOneStatement P := by
-  exact TheoremOneFormal.maximumStatement_of_choose_upper_bound_and_lower_attainment
-    P
-    (upper_bound_proven_from_paulsen_geometric_certificates P h)
-    (TheoremOneFormal.lower_attainment_of_realizations_choose
-      P h.lower_realizations)
-
-/-- Theorem 1 in maximum form from Paulsen circle-coordinate geometric upper
-data and lower-realization certificates. -/
-theorem theorem_one_statement_proven_from_paulsen_circle_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : PaulsenCircleGeometricModelSubtheorems P) :
-    TheoremOneStatement P := by
-  exact TheoremOneFormal.maximumStatement_of_choose_upper_bound_and_lower_attainment
-    P
-    (upper_bound_proven_from_paulsen_circle_geometric_certificates P h)
-    (TheoremOneFormal.lower_attainment_of_realizations_choose
-      P h.lower_realizations)
-
-/-- Theorem 1 in maximum form from one global circle-coordinate upper model per
-arrangement and lower-realization certificates. -/
-theorem theorem_one_statement_proven_from_global_circle_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : GlobalCircleGeometricModelSubtheorems P) :
-    TheoremOneStatement P := by
-  exact TheoremOneFormal.maximumStatement_of_choose_upper_bound_and_lower_attainment
-    P
-    (upper_bound_proven_from_global_circle_geometric_certificates P h)
-    (TheoremOneFormal.lower_attainment_of_realizations_choose
-      P h.lower_realizations)
-
-/-- Theorem 1 in maximum form from canonical circle-coordinate upper data and
-lower-realization certificates. -/
-theorem theorem_one_statement_proven_from_canonical_circle_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalCircleGeometricModelSubtheorems P) :
-    TheoremOneStatement P := by
-  exact TheoremOneFormal.maximumStatement_of_choose_upper_bound_and_lower_attainment
-    P
-    (upper_bound_proven_from_canonical_circle_geometric_certificates P h)
-    (TheoremOneFormal.lower_attainment_of_realizations_choose
-      P h.lower_realizations)
-
-/-- Theorem 1 in maximum form from canonical circle and direction upper data
-and lower-realization certificates. -/
-theorem theorem_one_statement_proven_from_canonical_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalGeometricModelSubtheorems P) :
-    TheoremOneStatement P := by
-  exact TheoremOneFormal.maximumStatement_of_choose_upper_bound_and_lower_attainment
-    P
-    (upper_bound_proven_from_canonical_geometric_certificates P h)
-    (TheoremOneFormal.lower_attainment_of_realizations_choose
-      P h.lower_realizations)
-
-/-- Theorem 1 in maximum form from canonical circle/direction data, one
-four-case crossing-count table, and lower-realization certificates. -/
-theorem theorem_one_statement_proven_from_canonical_case_bound_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalCaseBoundGeometricModelSubtheorems P) :
-    TheoremOneStatement P := by
-  exact TheoremOneFormal.maximumStatement_of_choose_upper_bound_and_lower_attainment
-    P
-    (upper_bound_proven_from_canonical_case_bound_geometric_certificates P h)
-    (TheoremOneFormal.lower_attainment_of_realizations_choose
-      P h.lower_realizations)
-
-/-- Theorem 1 in maximum form from global circle coordinates, global
-normalized directions, one canonical crossing table, and lower-realization
-certificates. -/
-theorem theorem_one_statement_proven_from_canonical_coordinate_geometric_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalCoordinateGeometricModelSubtheorems P) :
-    TheoremOneStatement P := by
-  exact TheoremOneFormal.maximumStatement_of_choose_upper_bound_and_lower_attainment
-    P
-    (upper_bound_proven_from_canonical_coordinate_geometric_certificates P h)
-    (TheoremOneFormal.lower_attainment_of_realizations_choose
-      P h.lower_realizations)
-
-/-- Theorem 1 in maximum form from global circle coordinates, global
-normalized directions, one canonical crossing table, lower Karlsson
-crossing-count realizations, and the generic region equation. -/
-theorem theorem_one_statement_proven_from_canonical_coordinate_geometric_crossing_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalCoordinateGeometricCrossingModelSubtheorems P) :
-    TheoremOneStatement P := by
-  exact theorem_one_statement_proven_from_canonical_coordinate_geometric_certificates
-    P h.toCanonicalCoordinateGeometricModelSubtheorems
-
-/-- Theorem 1 in maximum form from exact pairwise upper data, global circle
-coordinates, global normalized directions, one canonical crossing table,
-lower Karlsson crossing-count realizations, and the generic region equation. -/
-theorem theorem_one_statement_proven_from_canonical_exact_coordinate_geometric_crossing_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalExactCoordinateGeometricCrossingModelSubtheorems P) :
-    TheoremOneStatement P := by
-  exact theorem_one_statement_proven_from_canonical_coordinate_geometric_crossing_certificates
-    P h.toCanonicalCoordinateGeometricCrossingModelSubtheorems
-
-/-- Final inputs for a family with a named maximum-count function. -/
-def MaxModelSubtheorems (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  ModelSubtheorems P.toProblemFamily
-
-/-- Final weighted-Turan inputs for a family with a named maximum-count
-function. -/
-def MaxWeightedTuranModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  WeightedTuranModelSubtheorems P.toProblemFamily
-
-/-- Final colored-quotient inputs for a family with a named maximum-count
-function. -/
-def MaxColoredQuotientModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  ColoredQuotientModelSubtheorems P.toProblemFamily
-
-/-- Final colored-graph inputs for a family with a named maximum-count
-function. -/
-def MaxColoredGraphModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  ColoredGraphModelSubtheorems P.toProblemFamily
-
-/-- Final geometric inputs for a family with a named maximum-count function. -/
-def MaxGeometricModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  GeometricModelSubtheorems P.toProblemFamily
-
-/-- Final Paulsen-geometric inputs for a family with a named maximum-count
-function. -/
-def MaxPaulsenGeometricModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  PaulsenGeometricModelSubtheorems P.toProblemFamily
-
-/-- Final Paulsen circle-coordinate geometric inputs for a family with a named
-maximum-count function. -/
-def MaxPaulsenCircleGeometricModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  PaulsenCircleGeometricModelSubtheorems P.toProblemFamily
-
-/-- Final global circle-coordinate geometric inputs for a family with a named
-maximum-count function. -/
-def MaxGlobalCircleGeometricModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  GlobalCircleGeometricModelSubtheorems P.toProblemFamily
-
-/-- Final canonical circle-coordinate geometric inputs for a family with a
-named maximum-count function. -/
-def MaxCanonicalCircleGeometricModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  CanonicalCircleGeometricModelSubtheorems P.toProblemFamily
-
-/-- Final canonical circle and direction geometric inputs for a family with a
-named maximum-count function. -/
-def MaxCanonicalGeometricModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  CanonicalGeometricModelSubtheorems P.toProblemFamily
-
-/-- Final one-table canonical geometric inputs for a family with a named
-maximum-count function. -/
-def MaxCanonicalCaseBoundGeometricModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  CanonicalCaseBoundGeometricModelSubtheorems P.toProblemFamily
-
-/-- Final coordinate geometric inputs for a family with a named maximum-count
-function. -/
-def MaxCanonicalCoordinateGeometricModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  CanonicalCoordinateGeometricModelSubtheorems P.toProblemFamily
-
-/-- Final coordinate upper and lower-crossing inputs for a family with a named
-maximum-count function. -/
-def MaxCanonicalCoordinateGeometricCrossingModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  CanonicalCoordinateGeometricCrossingModelSubtheorems P.toProblemFamily
-
-/-- Final exact-pairwise coordinate upper and lower-crossing inputs for a
-family with a named maximum-count function. -/
-def MaxCanonicalExactCoordinateGeometricCrossingModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  CanonicalExactCoordinateGeometricCrossingModelSubtheorems P.toProblemFamily
-
-/-- Theorem 1 in formula form for a named maximum-count function. -/
-theorem theorem_one_formula_statement_proven
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact TheoremOneEndToEnd.theorem_one_formula P
-    h.toEndToEndSubtheorems
-
-/-- Theorem 1 in formula form from the stronger weighted-Turan certificate
-package. -/
-theorem theorem_one_formula_statement_proven_from_weighted_turan
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxWeightedTuranModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact theorem_one_formula_statement_proven P h.toModelSubtheorems
-
-/-- Theorem 1 in formula form from no-zero colored quotient upper certificates
-and lower-realization certificates. -/
-theorem theorem_one_formula_statement_proven_from_colored_quotients
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxColoredQuotientModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact theorem_one_formula_statement_proven P h.toModelSubtheorems
-
-/-- Theorem 1 in formula form from original colored graph upper certificates
-and lower-realization certificates. -/
-theorem theorem_one_formula_statement_proven_from_colored_graphs
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxColoredGraphModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact TheoremOne.formulaStatement_of_maximumStatement P
-    (theorem_one_statement_proven_from_colored_graphs P.toProblemFamily h)
-
-/-- Theorem 1 in formula form from the manuscript's close/intriguing geometric
-upper data and lower-realization certificates. -/
-theorem theorem_one_formula_statement_proven_from_geometric_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxGeometricModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact TheoremOne.formulaStatement_of_maximumStatement P
-    (theorem_one_statement_proven_from_geometric_certificates
-      P.toProblemFamily h)
-
-/-- Theorem 1 in formula form from Paulsen-geometric upper data and
-lower-realization certificates. -/
-theorem theorem_one_formula_statement_proven_from_paulsen_geometric_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxPaulsenGeometricModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact TheoremOne.formulaStatement_of_maximumStatement P
-    (theorem_one_statement_proven_from_paulsen_geometric_certificates
-      P.toProblemFamily h)
-
-/-- Theorem 1 in formula form from Paulsen circle-coordinate geometric upper
-data and lower-realization certificates. -/
-theorem theorem_one_formula_statement_proven_from_paulsen_circle_geometric_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxPaulsenCircleGeometricModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact TheoremOne.formulaStatement_of_maximumStatement P
-    (theorem_one_statement_proven_from_paulsen_circle_geometric_certificates
-      P.toProblemFamily h)
-
-/-- Theorem 1 in formula form from one global circle-coordinate upper model
-per arrangement and lower-realization certificates. -/
-theorem theorem_one_formula_statement_proven_from_global_circle_geometric_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxGlobalCircleGeometricModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact TheoremOne.formulaStatement_of_maximumStatement P
-    (theorem_one_statement_proven_from_global_circle_geometric_certificates
-      P.toProblemFamily h)
-
-/-- Theorem 1 in formula form from canonical circle-coordinate upper data and
-lower-realization certificates. -/
-theorem theorem_one_formula_statement_proven_from_canonical_circle_geometric_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxCanonicalCircleGeometricModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact TheoremOne.formulaStatement_of_maximumStatement P
-    (theorem_one_statement_proven_from_canonical_circle_geometric_certificates
-      P.toProblemFamily h)
-
-/-- Theorem 1 in formula form from canonical circle and direction upper data
-and lower-realization certificates. -/
-theorem theorem_one_formula_statement_proven_from_canonical_geometric_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxCanonicalGeometricModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact TheoremOne.formulaStatement_of_maximumStatement P
-    (theorem_one_statement_proven_from_canonical_geometric_certificates
-      P.toProblemFamily h)
-
-/-- Theorem 1 in formula form from canonical circle/direction data, one
-four-case crossing-count table, and lower-realization certificates. -/
-theorem theorem_one_formula_statement_proven_from_canonical_case_bound_geometric_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxCanonicalCaseBoundGeometricModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact TheoremOne.formulaStatement_of_maximumStatement P
-    (theorem_one_statement_proven_from_canonical_case_bound_geometric_certificates
-      P.toProblemFamily h)
-
-/-- Theorem 1 in formula form from global circle coordinates, global
-normalized directions, one canonical crossing table, and lower-realization
-certificates. -/
-theorem theorem_one_formula_statement_proven_from_canonical_coordinate_geometric_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxCanonicalCoordinateGeometricModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact TheoremOne.formulaStatement_of_maximumStatement P
-    (theorem_one_statement_proven_from_canonical_coordinate_geometric_certificates
-      P.toProblemFamily h)
-
-/-- Theorem 1 in formula form from the strongest current upper/lower package,
-using lower crossing counts plus `regions = crossings + n + 1`. -/
-theorem theorem_one_formula_statement_proven_from_canonical_coordinate_geometric_crossing_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxCanonicalCoordinateGeometricCrossingModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact TheoremOne.formulaStatement_of_maximumStatement P
-    (theorem_one_statement_proven_from_canonical_coordinate_geometric_crossing_certificates
-      P.toProblemFamily h)
-
-/-- Theorem 1 in formula form from the strongest exact-pairwise upper/lower
-package. -/
-theorem theorem_one_formula_statement_proven_from_canonical_exact_coordinate_geometric_crossing_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxCanonicalExactCoordinateGeometricCrossingModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact TheoremOne.formulaStatement_of_maximumStatement P
-    (theorem_one_statement_proven_from_canonical_exact_coordinate_geometric_crossing_certificates
-      P.toProblemFamily h)
-
-/-- Single-size displayed formula. -/
-theorem theorem_one_formula_at_proven
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + concreteS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven P h n
-
-/-- Single-size displayed formula from the stronger weighted-Turan certificate
-package. -/
-theorem theorem_one_formula_at_proven_from_weighted_turan
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxWeightedTuranModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + concreteS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven_from_weighted_turan P h n
-
-/-- Single-size displayed formula from no-zero colored quotient upper
-certificates and lower-realization certificates. -/
-theorem theorem_one_formula_at_proven_from_colored_quotients
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxColoredQuotientModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + concreteS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven_from_colored_quotients P h n
-
-/-- Single-size displayed formula from original colored graph upper
-certificates and lower-realization certificates. -/
-theorem theorem_one_formula_at_proven_from_colored_graphs
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxColoredGraphModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + concreteS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven_from_colored_graphs P h n
-
-/-- Single-size displayed formula from the manuscript's close/intriguing
-geometric upper data and lower-realization certificates. -/
-theorem theorem_one_formula_at_proven_from_geometric_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxGeometricModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + concreteS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven_from_geometric_certificates P h n
-
-/-- Single-size displayed formula from Paulsen-geometric upper data and
-lower-realization certificates. -/
-theorem theorem_one_formula_at_proven_from_paulsen_geometric_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxPaulsenGeometricModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + concreteS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven_from_paulsen_geometric_certificates P h n
-
-/-- Single-size displayed formula from Paulsen circle-coordinate geometric
-upper data and lower-realization certificates. -/
-theorem theorem_one_formula_at_proven_from_paulsen_circle_geometric_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxPaulsenCircleGeometricModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + concreteS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven_from_paulsen_circle_geometric_certificates P h n
-
-/-- Single-size displayed formula from one global circle-coordinate upper model
-per arrangement and lower-realization certificates. -/
-theorem theorem_one_formula_at_proven_from_global_circle_geometric_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxGlobalCircleGeometricModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + concreteS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven_from_global_circle_geometric_certificates P h n
-
-/-- Single-size displayed formula from canonical circle-coordinate upper data
-and lower-realization certificates. -/
-theorem theorem_one_formula_at_proven_from_canonical_circle_geometric_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxCanonicalCircleGeometricModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + concreteS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven_from_canonical_circle_geometric_certificates P h n
-
-/-- Single-size displayed formula from canonical circle and direction upper
-data and lower-realization certificates. -/
-theorem theorem_one_formula_at_proven_from_canonical_geometric_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxCanonicalGeometricModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + concreteS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven_from_canonical_geometric_certificates P h n
-
-/-- Single-size displayed formula from canonical circle/direction data, one
-four-case crossing-count table, and lower-realization certificates. -/
-theorem theorem_one_formula_at_proven_from_canonical_case_bound_geometric_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxCanonicalCaseBoundGeometricModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + concreteS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven_from_canonical_case_bound_geometric_certificates P h n
-
-/-- Single-size displayed formula from global circle coordinates, global
-normalized directions, one canonical crossing table, and lower-realization
-certificates. -/
-theorem theorem_one_formula_at_proven_from_canonical_coordinate_geometric_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxCanonicalCoordinateGeometricModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + concreteS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven_from_canonical_coordinate_geometric_certificates P h n
-
-/-- Single-size displayed formula from the strongest current upper/lower
-package, using lower crossing counts plus `regions = crossings + n + 1`. -/
-theorem theorem_one_formula_at_proven_from_canonical_coordinate_geometric_crossing_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxCanonicalCoordinateGeometricCrossingModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + concreteS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven_from_canonical_coordinate_geometric_crossing_certificates P h n
-
-/-- Single-size displayed formula from the strongest exact-pairwise upper/lower
-package. -/
-theorem theorem_one_formula_at_proven_from_canonical_exact_coordinate_geometric_crossing_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxCanonicalExactCoordinateGeometricCrossingModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + concreteS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven_from_canonical_exact_coordinate_geometric_crossing_certificates P h n
-
-end TheoremOneFinal
-end Lollipop
-
-/-!
-Proof component 12: `Manuscript.Statement`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
-Manuscript-facing statement of Theorem 1.
-
-The final proof stack in `TheoremOneFinal` uses the internal labeled extremum
-`concreteS`.  `FormulaBridge` proves that this is the same as the manuscript's
-sorted extremum `manuscriptS`, so this file exposes the displayed formula in
-the paper's notation.
--/
-
-namespace Lollipop
-namespace TheoremOneManuscript
-
-universe u
-
-/-- Theorem 1 in the manuscript's displayed formula form, using the sorted
-definition of `S(n)`. -/
-def TheoremOneFormulaStatement (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  ∀ n : Nat,
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + manuscriptS n + (n : Rat) + 1
-
-/-- Lower crossing-count realizations for the manuscript's sorted quadruples.
-This is weaker than the older all-labeled-quadruple lower interface and
-matches the displayed sorted maximum in the paper. -/
-def SortedLowerCrossingRealization
-    (Arrangement : Type*) (region crossings : Arrangement → Rat) (n : Nat) : Prop :=
-  ∀ q : QuadVec n, q ∈ sortedQuadVecs n →
-    ∃ A : Arrangement,
-      crossings A = lowerCrossingsOfQuad q ∧
-      region A = crossings A + (n : Rat) + 1
-
-/-- Sorted lower crossing-count realizations for every size in a problem
-family. -/
-def SortedLowerCrossingRealizations
-    (P : TheoremOne.ProblemFamily.{u})
-    (crossings : (n : Nat) → P.Arrangement n → Rat) : Prop :=
-  ∀ n : Nat,
-    SortedLowerCrossingRealization (P.Arrangement n) (P.region n)
-      (crossings n) n
-
-/-- Sorted lower crossing-count realizations where the lower region equation
-is supplied by incremental insertion data. -/
-def SortedLowerIncrementalCrossingRealization
-    (Arrangement : Type*) (region crossings : Arrangement → Rat) (n : Nat) : Prop :=
-  ∀ q : QuadVec n, q ∈ sortedQuadVecs n →
-    ∃ A : Arrangement,
-      ∃ _ : IncrementalRegionData n (region A) (crossings A),
-        crossings A = lowerCrossingsOfQuad q
-
-/-- Incremental sorted lower crossing-count realizations for every size in a
-problem family. -/
-def SortedLowerIncrementalCrossingRealizations
-    (P : TheoremOne.ProblemFamily.{u})
-    (crossings : (n : Nat) → P.Arrangement n → Rat) : Prop :=
-  ∀ n : Nat,
-    SortedLowerIncrementalCrossingRealization (P.Arrangement n) (P.region n)
-      (crossings n) n
-
-/-- Monotone sorted lower crossing-count realizations.  For lower bounds the
-construction does not need to prove the pair-sum is exactly Karlsson's table;
-it is enough to produce at least that many crossings and satisfy the region
-equation.  This interface is useful for concrete geometric blow-up proofs,
-where proving lower witnesses can be easier than classifying every possible
-carrier intersection. -/
-def SortedLowerCrossingBoundRealization
-    (Arrangement : Type*) (region crossings : Arrangement → Rat) (n : Nat) : Prop :=
-  ∀ q : QuadVec n, q ∈ sortedQuadVecs n →
-    ∃ A : Arrangement,
-      lowerCrossingsOfQuad q ≤ crossings A ∧
-      region A = crossings A + (n : Rat) + 1
-
-/-- Monotone sorted lower crossing-count realizations for every size in a
-problem family. -/
-def SortedLowerCrossingBoundRealizations
-    (P : TheoremOne.ProblemFamily.{u})
-    (crossings : (n : Nat) → P.Arrangement n → Rat) : Prop :=
-  ∀ n : Nat,
-    SortedLowerCrossingBoundRealization (P.Arrangement n) (P.region n)
-      (crossings n) n
-
-/-- Incremental version of the monotone sorted lower interface. -/
-def SortedLowerIncrementalCrossingBoundRealization
-    (Arrangement : Type*) (region crossings : Arrangement → Rat) (n : Nat) : Prop :=
-  ∀ q : QuadVec n, q ∈ sortedQuadVecs n →
-    ∃ A : Arrangement,
-      ∃ _ : IncrementalRegionData n (region A) (crossings A),
-        lowerCrossingsOfQuad q ≤ crossings A
-
-/-- Incremental monotone sorted lower realizations for every size in a problem
-family. -/
-def SortedLowerIncrementalCrossingBoundRealizations
-    (P : TheoremOne.ProblemFamily.{u})
-    (crossings : (n : Nat) → P.Arrangement n → Rat) : Prop :=
-  ∀ n : Nat,
-    SortedLowerIncrementalCrossingBoundRealization
-      (P.Arrangement n) (P.region n) (crossings n) n
-
-/-- Exact sorted lower realizations are a special case of the monotone lower
-interface. -/
-theorem sortedLowerCrossingBoundRealization_of_exact
-    {Arrangement : Type*} {region crossings : Arrangement → Rat} {n : Nat}
-    (hreal :
-      SortedLowerCrossingRealization Arrangement region crossings n) :
-    SortedLowerCrossingBoundRealization Arrangement region crossings n := by
-  intro q hq
-  rcases hreal q hq with ⟨A, hcross, hregion⟩
-  exact ⟨A, by rw [hcross], hregion⟩
-
-/-- Incremental monotone lower data imply the direct monotone lower
-interface. -/
-theorem sortedLowerCrossingBoundRealization_of_incremental_bound
-    {Arrangement : Type*} {region crossings : Arrangement → Rat} {n : Nat}
-    (hreal :
-      SortedLowerIncrementalCrossingBoundRealization
-        Arrangement region crossings n) :
-    SortedLowerCrossingBoundRealization Arrangement region crossings n := by
-  intro q hq
-  rcases hreal q hq with ⟨A, D, hcross⟩
-  exact ⟨A, hcross, D.target_eq_totalCrossings_add⟩
-
-/-- Incremental monotone lower realizations for every size imply direct
-monotone lower realizations for every size. -/
-theorem sortedLowerCrossingBoundRealizations_of_incremental_bound
-    (P : TheoremOne.ProblemFamily.{u})
-    {crossings : (n : Nat) → P.Arrangement n → Rat}
-    (hreal : SortedLowerIncrementalCrossingBoundRealizations P crossings) :
-    SortedLowerCrossingBoundRealizations P crossings := by
-  intro n
-  exact sortedLowerCrossingBoundRealization_of_incremental_bound (hreal n)
-
-/-- Incremental lower region data imply the ordinary sorted lower
-crossing-count realization interface. -/
-theorem sortedLowerCrossingRealization_of_incremental
-    {Arrangement : Type*} {region crossings : Arrangement → Rat} {n : Nat}
-    (hreal :
-      SortedLowerIncrementalCrossingRealization Arrangement region crossings n) :
-    SortedLowerCrossingRealization Arrangement region crossings n := by
-  intro q hq
-  rcases hreal q hq with ⟨A, hregion, hcross⟩
-  exact ⟨A, hcross, hregion.target_eq_totalCrossings_add⟩
-
-/-- Incremental lower realizations for every size imply the ordinary sorted
-lower interface. -/
-theorem sortedLowerCrossingRealizations_of_incremental
-    (P : TheoremOne.ProblemFamily.{u})
-    {crossings : (n : Nat) → P.Arrangement n → Rat}
-    (hreal : SortedLowerIncrementalCrossingRealizations P crossings) :
-    SortedLowerCrossingRealizations P crossings := by
-  intro n
-  exact sortedLowerCrossingRealization_of_incremental (hreal n)
-
-/-- The manuscript's sorted finite maximum is attained. -/
-theorem exists_quadVecExcess_eq_manuscriptS (n : Nat) :
-    ∃ q : QuadVec n, q ∈ sortedQuadVecs n ∧ quadVecExcess q = manuscriptS n := by
-  unfold manuscriptS
-  rcases Finset.exists_mem_eq_sup' (sortedQuadVecs_nonempty n) quadVecExcess with
-    ⟨q, hq, hqmax⟩
-  exact ⟨q, hq, hqmax.symm⟩
-
-/-- A sorted quadruple attaining the manuscript extremum gives the candidate
-lower region count. -/
-theorem lowerRegionsOfQuad_eq_candidate_of_manuscript_excess
-    {n : Nat} {q : QuadVec n}
-    (hq : q ∈ sortedQuadVecs n)
-    (hmax : quadVecExcess q = manuscriptS n) :
-    lowerRegionsOfQuad q = candidateRegions n := by
-  have hquad : q ∈ quadVecs n := by
-    rw [sortedQuadVecs, Finset.mem_filter] at hq
-    exact hq.1
-  apply lowerRegionsOfQuad_eq_candidate_of_excess hquad
-  rwa [manuscriptS_eq_concreteS] at hmax
-
-/-- Sorted lower crossing-count realizations are enough to attain the
-candidate region count. -/
-theorem exists_region_eq_candidate_of_sortedLowerCrossingRealization
-    {Arrangement : Type*} {region crossings : Arrangement → Rat} {n : Nat}
-    (hreal : SortedLowerCrossingRealization Arrangement region crossings n) :
-    ∃ A : Arrangement, region A = candidateRegions n := by
-  rcases exists_quadVecExcess_eq_manuscriptS n with ⟨q, hq, hmax⟩
-  rcases hreal q hq with ⟨A, hcross, hregion⟩
-  refine ⟨A, ?_⟩
-  have hregionLower : region A = lowerRegionsOfQuad q := by
-    rw [hregion, hcross]
-    rfl
-  rw [hregionLower, lowerRegionsOfQuad_eq_candidate_of_manuscript_excess hq hmax]
-
-/-- Monotone sorted lower realizations produce an arrangement whose region
-count is at least the candidate.  Combined with the already-proved upper
-bound, this is enough for exactness, and it avoids requiring the lower
-construction to classify all extra intersections away. -/
-theorem exists_candidate_le_region_of_sortedLowerCrossingBoundRealization
-    {Arrangement : Type*} {region crossings : Arrangement → Rat} {n : Nat}
-    (hreal :
-      SortedLowerCrossingBoundRealization Arrangement region crossings n) :
-    ∃ A : Arrangement, candidateRegions n ≤ region A := by
-  rcases exists_quadVecExcess_eq_manuscriptS n with ⟨q, hq, hmax⟩
-  rcases hreal q hq with ⟨A, hcross, hregion⟩
-  refine ⟨A, ?_⟩
-  have hcandidate :
-      candidateRegions n = lowerRegionsOfQuad q :=
-    (lowerRegionsOfQuad_eq_candidate_of_manuscript_excess hq hmax).symm
-  rw [hcandidate, lowerRegionsOfQuad, hregion]
-  linarith
-
-/-- Sorted lower crossing-count realizations give lower attainment in the
-`Nat.choose` candidate form. -/
-theorem lower_attainment_of_sortedLowerCrossingRealizations_choose
-    (P : TheoremOne.ProblemFamily.{u})
-    {crossings : (n : Nat) → P.Arrangement n → Rat}
-    (hlower : SortedLowerCrossingRealizations P crossings) :
-    ∀ n : Nat, ∃ A : P.Arrangement n,
-      P.region n A = candidateRegionsChoose n := by
-  intro n
-  rcases exists_region_eq_candidate_of_sortedLowerCrossingRealization
-      (hlower n) with ⟨A, hA⟩
-  exact ⟨A, by simpa [candidateRegionsChoose_eq_candidateRegions] using hA⟩
-
-/-- Monotone sorted lower crossing-count realizations give lower attainment as
-an inequality in the `Nat.choose` candidate form. -/
-theorem lower_bound_attainment_of_sortedLowerCrossingBoundRealizations_choose
-    (P : TheoremOne.ProblemFamily.{u})
-    {crossings : (n : Nat) → P.Arrangement n → Rat}
-    (hlower : SortedLowerCrossingBoundRealizations P crossings) :
-    ∀ n : Nat, ∃ A : P.Arrangement n,
-      candidateRegionsChoose n ≤ P.region n A := by
-  intro n
-  rcases exists_candidate_le_region_of_sortedLowerCrossingBoundRealization
-      (hlower n) with ⟨A, hA⟩
-  exact ⟨A, by simpa [candidateRegionsChoose_eq_candidateRegions] using hA⟩
-
-/-- Incremental sorted lower realizations give lower attainment in the
-`Nat.choose` candidate form. -/
-theorem lower_attainment_of_sortedLowerIncrementalCrossingRealizations_choose
-    (P : TheoremOne.ProblemFamily.{u})
-    {crossings : (n : Nat) → P.Arrangement n → Rat}
-    (hlower : SortedLowerIncrementalCrossingRealizations P crossings) :
-    ∀ n : Nat, ∃ A : P.Arrangement n,
-      P.region n A = candidateRegionsChoose n := by
-  exact
-    lower_attainment_of_sortedLowerCrossingRealizations_choose
-      P (sortedLowerCrossingRealizations_of_incremental P hlower)
-
-/-- Incremental monotone sorted lower realizations give lower attainment as an
-inequality in the `Nat.choose` candidate form. -/
-theorem lower_bound_attainment_of_sortedLowerIncrementalCrossingBoundRealizations_choose
-    (P : TheoremOne.ProblemFamily.{u})
-    {crossings : (n : Nat) → P.Arrangement n → Rat}
-    (hlower : SortedLowerIncrementalCrossingBoundRealizations P crossings) :
-    ∀ n : Nat, ∃ A : P.Arrangement n,
-      candidateRegionsChoose n ≤ P.region n A := by
-  exact
-    lower_bound_attainment_of_sortedLowerCrossingBoundRealizations_choose
-      P (sortedLowerCrossingBoundRealizations_of_incremental_bound P hlower)
-
-/-- Upper bound plus monotone lower attainment imply the maximum statement.
-The lower construction need only reach at least the candidate value; the upper
-bound then forces equality for the chosen arrangement. -/
-theorem maximumStatement_of_choose_upper_bound_and_lower_bound_attainment
-    (P : TheoremOne.ProblemFamily.{u})
-    (hupper :
-      ∀ n : Nat, ∀ A : P.Arrangement n,
-        P.region n A ≤ candidateRegionsChoose n)
-    (hlower :
-      ∀ n : Nat, ∃ A : P.Arrangement n,
-        candidateRegionsChoose n ≤ P.region n A) :
-    TheoremOne.MaximumStatement P := by
-  intro n
-  constructor
-  · rcases hlower n with ⟨A, hA_lower⟩
-    exact ⟨A, le_antisymm (hupper n A) hA_lower⟩
-  · intro y hy
-    rcases hy with ⟨A, rfl⟩
-    exact hupper n A
-
-/-- Strongest current manuscript-facing upper/lower package.  Compared with
-`TheoremOneFinal.CanonicalExactCoordinateGeometricCrossingModelSubtheorems`,
-the lower side only asks for sorted Karlsson crossing-count realizations. -/
-structure CanonicalExactCoordinateGeometricCrossingModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates :
-    TheoremOneEndToEnd.PairwiseCanonicalExactCoordinateGeometricUpperCertificates P
-  lower_sorted_crossing_realizations :
-    ∃ lower_crossings : (n : Nat) → P.Arrangement n → Rat,
-      SortedLowerCrossingRealizations P lower_crossings
-
-/-- The corresponding package for a family with a named maximum-count
-function. -/
-def MaxCanonicalExactCoordinateGeometricCrossingModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  CanonicalExactCoordinateGeometricCrossingModelSubtheorems P.toProblemFamily
-
-/-- Monotone manuscript-facing upper/lower package.  The upper side is the
-same exact-coordinate certificate package; the lower side only has to realize
-arrangements whose crossing count is at least the sorted Karlsson value. -/
-structure CanonicalExactCoordinateGeometricCrossingModelBoundSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) : Prop where
-  upper_certificates :
-    TheoremOneEndToEnd.PairwiseCanonicalExactCoordinateGeometricUpperCertificates P
-  lower_sorted_crossing_bound_realizations :
-    ∃ lower_crossings : (n : Nat) → P.Arrangement n → Rat,
-      SortedLowerCrossingBoundRealizations P lower_crossings
-
-/-- Monotone package for a family with a named maximum-count function. -/
-def MaxCanonicalExactCoordinateGeometricCrossingModelBoundSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Prop :=
-  CanonicalExactCoordinateGeometricCrossingModelBoundSubtheorems
-    P.toProblemFamily
-
-/-- Upper bound from the manuscript-facing exact coordinate package. -/
-theorem upper_bound_proven_from_canonical_exact_coordinate_geometric_crossing_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalExactCoordinateGeometricCrossingModelSubtheorems P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact
-    TheoremOneEndToEnd.upper_bound_of_pairwise_canonical_exact_coordinate_geometric_certificates
-      P h.upper_certificates
-
-/-- Upper bound from the monotone manuscript-facing package. -/
-theorem upper_bound_proven_from_canonical_exact_coordinate_geometric_crossing_bound_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalExactCoordinateGeometricCrossingModelBoundSubtheorems P) :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A ≤ candidateRegionsChoose n := by
-  exact
-    TheoremOneEndToEnd.upper_bound_of_pairwise_canonical_exact_coordinate_geometric_certificates
-      P h.upper_certificates
-
-/-- Maximum-form Theorem 1 from exact upper data and sorted-only lower
-crossing-count realizations. -/
-theorem theorem_one_statement_proven_from_canonical_exact_coordinate_geometric_crossing_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalExactCoordinateGeometricCrossingModelSubtheorems P) :
-    TheoremOneFinal.TheoremOneStatement P := by
-  rcases h.lower_sorted_crossing_realizations with ⟨lower_crossings, hlower⟩
-  exact
-    TheoremOneFormal.maximumStatement_of_choose_upper_bound_and_lower_attainment
-      P
-      (upper_bound_proven_from_canonical_exact_coordinate_geometric_crossing_certificates
-        P h)
-      (lower_attainment_of_sortedLowerCrossingRealizations_choose
-        P (crossings := lower_crossings) hlower)
-
-/-- Maximum-form Theorem 1 from exact upper data and monotone sorted lower
-crossing-count realizations. -/
-theorem theorem_one_statement_proven_from_canonical_exact_coordinate_geometric_crossing_bound_certificates
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : CanonicalExactCoordinateGeometricCrossingModelBoundSubtheorems P) :
-    TheoremOneFinal.TheoremOneStatement P := by
-  rcases h.lower_sorted_crossing_bound_realizations with
-    ⟨lower_crossings, hlower⟩
-  exact
-    maximumStatement_of_choose_upper_bound_and_lower_bound_attainment
-      P
-      (upper_bound_proven_from_canonical_exact_coordinate_geometric_crossing_bound_certificates
-        P h)
-      (lower_bound_attainment_of_sortedLowerCrossingBoundRealizations_choose
-        P (crossings := lower_crossings) hlower)
-
-/-- Formula-form Theorem 1 with the manuscript's sorted `S(n)`, from exact
-upper data and sorted-only lower crossing-count realizations. -/
-theorem theorem_one_formula_statement_proven_from_manuscript_canonical_exact_coordinate_geometric_crossing_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxCanonicalExactCoordinateGeometricCrossingModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  intro n
-  have hmax :
-      TheoremOne.MaximumStatement P.toProblemFamily :=
-    theorem_one_statement_proven_from_canonical_exact_coordinate_geometric_crossing_certificates
-      P.toProblemFamily h
-  have hformula := TheoremOne.formulaStatement_of_maximumStatement P hmax n
-  rw [hformula]
-  unfold candidateRegionsChoose
-  rw [← manuscriptS_eq_concreteS n]
-
-/-- Formula-form Theorem 1 with the manuscript's sorted `S(n)`, from exact
-upper data and monotone sorted lower crossing-count realizations. -/
-theorem theorem_one_formula_statement_proven_from_manuscript_canonical_exact_coordinate_geometric_crossing_bound_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxCanonicalExactCoordinateGeometricCrossingModelBoundSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  intro n
-  have hmax :
-      TheoremOne.MaximumStatement P.toProblemFamily :=
-    theorem_one_statement_proven_from_canonical_exact_coordinate_geometric_crossing_bound_certificates
-      P.toProblemFamily h
-  have hformula := TheoremOne.formulaStatement_of_maximumStatement P hmax n
-  rw [hformula]
-  unfold candidateRegionsChoose
-  rw [← manuscriptS_eq_concreteS n]
-
-/-- The final theorem using the manuscript's sorted `S(n)`, proved from the
-ordinary final theorem plus the sorted/labeled extremum bridge. -/
-theorem theorem_one_formula_statement_proven_from_canonical_exact_coordinate_geometric_crossing_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : TheoremOneFinal.MaxCanonicalExactCoordinateGeometricCrossingModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  intro n
-  have hfinal :=
-    TheoremOneFinal.theorem_one_formula_at_proven_from_canonical_exact_coordinate_geometric_crossing_certificates
-      P h n
-  rw [hfinal, manuscriptS_eq_concreteS]
-
-/-- Single-size version of the manuscript-facing displayed formula. -/
-theorem theorem_one_formula_at_proven_from_canonical_exact_coordinate_geometric_crossing_certificates
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : TheoremOneFinal.MaxCanonicalExactCoordinateGeometricCrossingModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + manuscriptS n + (n : Rat) + 1 := by
-  exact
-    theorem_one_formula_statement_proven_from_canonical_exact_coordinate_geometric_crossing_certificates
-      P h n
-
-end TheoremOneManuscript
-end Lollipop
-
-/-!
-Proof component 13: `Manuscript.ConcreteModel`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
-Concrete manuscript-facing model interface.
-
-This module is intentionally a packaging layer.  It spells out the remaining
-Euclidean/model data in the terms used by the manuscript: for every
-arrangement, global circle centers/radii, normalized stem directions, exact
-pairwise crossing counts satisfying the canonical four-case crossing table,
-and either the generic region equation in pair-sum form or a step-by-step
-incremental region recurrence that implies it.  On the lower side it asks only
-for sorted Karlsson blow-up crossing-count realizations.
-
-All combinatorial, algebraic, Turan, matrix, and finite-extremum consequences
-are then supplied by imported proved theorems.
--/
-
-namespace Lollipop
-namespace TheoremOneManuscript
-
-universe u
-
-/-- Upper Euclidean/model data for every arrangement in a problem family,
-written as global extractor functions rather than existential certificates. -/
-structure CanonicalExactUpperGeometryData
-    (P : TheoremOne.ProblemFamily.{u}) where
-  center :
-    ∀ n : Nat, P.Arrangement n →
-      Fin n → TheoremOneEndToEnd.PaulsenLinearAlgebra.R2
-  radius :
-    ∀ n : Nat, P.Arrangement n → Fin n → ℝ
-  radius_pos :
-    ∀ n : Nat, ∀ A : P.Arrangement n, ∀ i : Fin n,
-      0 < radius n A i
-  direction :
-    ∀ n : Nat, P.Arrangement n → Fin n → ℝ
-  direction_nonneg :
-    ∀ n : Nat, ∀ A : P.Arrangement n, ∀ i : Fin n,
-      0 ≤ direction n A i
-  direction_lt_one :
-    ∀ n : Nat, ∀ A : P.Arrangement n, ∀ i : Fin n,
-      direction n A i < 1
-  cross :
-    ∀ n : Nat, P.Arrangement n → Fin n → Fin n → Rat
-  cross_le_case :
-    ∀ n : Nat, ∀ A : P.Arrangement n, ∀ i j : Fin n, i < j →
-      cross n A i j ≤
-        TheoremOneEndToEnd.canonicalCrossingCaseBound
-          (direction n A) (center n A) (radius n A) i j
-  regions_eq_pairSum :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      P.region n A = pairSum n (cross n A) + (n : Rat) + 1
-
-namespace CanonicalExactUpperGeometryData
-
-/-- Turn global upper geometry extractors into the strongest exact-coordinate
-upper certificates used by the proved theorem stack. -/
-noncomputable def toUpperCertificates
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : CanonicalExactUpperGeometryData P) :
-    TheoremOneEndToEnd.PairwiseCanonicalExactCoordinateGeometricUpperCertificates P := by
-  intro n A
-  exact
-    ⟨{ nNat := n
-       regions := P.region n A
-       center := h.center n A
-       radius := h.radius n A
-       radius_pos := h.radius_pos n A
-       direction := h.direction n A
-       direction_nonneg := h.direction_nonneg n A
-       direction_lt_one := h.direction_lt_one n A
-       cross := h.cross n A
-       cross_le_case := h.cross_le_case n A
-       regions_eq_pairSum := h.regions_eq_pairSum n A },
-      rfl, rfl⟩
-
-end CanonicalExactUpperGeometryData
-
-/-- Upper Euclidean/model data where the region equation is derived from the
-canonical previous-pair insertion recurrence rather than assumed directly. -/
-structure CanonicalExactUpperGeometryIncrementalData
-    (P : TheoremOne.ProblemFamily.{u}) where
-  center :
-    ∀ n : Nat, P.Arrangement n →
-      Fin n → TheoremOneEndToEnd.PaulsenLinearAlgebra.R2
-  radius :
-    ∀ n : Nat, P.Arrangement n → Fin n → ℝ
-  radius_pos :
-    ∀ n : Nat, ∀ A : P.Arrangement n, ∀ i : Fin n,
-      0 < radius n A i
-  direction :
-    ∀ n : Nat, P.Arrangement n → Fin n → ℝ
-  direction_nonneg :
-    ∀ n : Nat, ∀ A : P.Arrangement n, ∀ i : Fin n,
-      0 ≤ direction n A i
-  direction_lt_one :
-    ∀ n : Nat, ∀ A : P.Arrangement n, ∀ i : Fin n,
-      direction n A i < 1
-  cross :
-    ∀ n : Nat, P.Arrangement n → Fin n → Fin n → Rat
-  cross_le_case :
-    ∀ n : Nat, ∀ A : P.Arrangement n, ∀ i j : Fin n, i < j →
-      cross n A i j ≤
-        TheoremOneEndToEnd.canonicalCrossingCaseBound
-          (direction n A) (center n A) (radius n A) i j
-  region_increment :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      OrderedIncrementalPairRegionData n (P.region n A) (cross n A)
-
-namespace CanonicalExactUpperGeometryIncrementalData
-
-/-- The incremental upper geometry data imply the direct pair-sum region
-equation expected by the existing upper-certificate stack. -/
-def toCanonicalExactUpperGeometryData
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : CanonicalExactUpperGeometryIncrementalData P) :
-    CanonicalExactUpperGeometryData P where
-  center := h.center
-  radius := h.radius
-  radius_pos := h.radius_pos
-  direction := h.direction
-  direction_nonneg := h.direction_nonneg
-  direction_lt_one := h.direction_lt_one
-  cross := h.cross
-  cross_le_case := h.cross_le_case
-  regions_eq_pairSum := by
-    intro n A
-    exact OrderedIncrementalPairRegionData.target_eq_pairSum_add
-      (h.region_increment n A)
-
-/-- Turn incremental upper geometry data into the exact-coordinate upper
-certificates used by the theorem stack. -/
-noncomputable def toUpperCertificates
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : CanonicalExactUpperGeometryIncrementalData P) :
-    TheoremOneEndToEnd.PairwiseCanonicalExactCoordinateGeometricUpperCertificates P :=
-  h.toCanonicalExactUpperGeometryData.toUpperCertificates
-
-end CanonicalExactUpperGeometryIncrementalData
-
-/-- Sorted Karlsson lower data for a problem family. -/
-structure SortedKarlssonLowerData
-    (P : TheoremOne.ProblemFamily.{u}) where
-  crossings : (n : Nat) → P.Arrangement n → Rat
-  realizations : SortedLowerCrossingRealizations P crossings
-
-/-- Sorted Karlsson lower data where the lower region equation is also
-supplied by incremental insertion data. -/
-structure SortedKarlssonIncrementalLowerData
-    (P : TheoremOne.ProblemFamily.{u}) where
-  crossings : (n : Nat) → P.Arrangement n → Rat
-  realizations : SortedLowerIncrementalCrossingRealizations P crossings
-
-namespace SortedKarlssonIncrementalLowerData
-
-/-- Forget the incremental lower proof details after deriving
-`regions = crossings + n + 1`. -/
-def toSortedKarlssonLowerData
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : SortedKarlssonIncrementalLowerData P) :
-    SortedKarlssonLowerData P where
-  crossings := h.crossings
-  realizations :=
-    sortedLowerCrossingRealizations_of_incremental
-      P (crossings := h.crossings) h.realizations
-
-end SortedKarlssonIncrementalLowerData
-
-/-- The remaining manuscript-model obligations after all internal proof
-layers have been discharged. -/
-structure ConcreteModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) where
-  upper_geometry : CanonicalExactUpperGeometryData P
-  lower_karlsson : SortedKarlssonLowerData P
-
-namespace ConcreteModelSubtheorems
-
-/-- Convert the explicit manuscript-model obligations into the concise
-subtheorem package used by the manuscript-facing final theorem. -/
-noncomputable def toCanonicalExactCoordinateGeometricCrossingModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : ConcreteModelSubtheorems P) :
-    CanonicalExactCoordinateGeometricCrossingModelSubtheorems P where
-  upper_certificates := h.upper_geometry.toUpperCertificates
-  lower_sorted_crossing_realizations :=
-    ⟨h.lower_karlsson.crossings, h.lower_karlsson.realizations⟩
-
-end ConcreteModelSubtheorems
-
-/-- Concrete manuscript-model obligations with the upper region equation
-proved from canonical previous-pair insertion data. -/
-structure ConcreteIncrementalModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) where
-  upper_geometry : CanonicalExactUpperGeometryIncrementalData P
-  lower_karlsson : SortedKarlssonLowerData P
-
-/-- Concrete manuscript-model obligations where both upper and lower region
-equations are supplied by incremental insertion data. -/
-structure ConcreteFullyIncrementalModelSubtheorems
-    (P : TheoremOne.ProblemFamily.{u}) where
-  upper_geometry : CanonicalExactUpperGeometryIncrementalData P
-  lower_karlsson : SortedKarlssonIncrementalLowerData P
-
-namespace ConcreteIncrementalModelSubtheorems
-
-/-- Forget the incremental proof details after deriving the pair-sum region
-equation. -/
-def toConcreteModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : ConcreteIncrementalModelSubtheorems P) :
-    ConcreteModelSubtheorems P where
-  upper_geometry := h.upper_geometry.toCanonicalExactUpperGeometryData
-  lower_karlsson := h.lower_karlsson
-
-end ConcreteIncrementalModelSubtheorems
-
-namespace ConcreteFullyIncrementalModelSubtheorems
-
-/-- Forget lower incremental proof details after deriving the ordinary sorted
-Karlsson lower interface. -/
-def toConcreteIncrementalModelSubtheorems
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : ConcreteFullyIncrementalModelSubtheorems P) :
-    ConcreteIncrementalModelSubtheorems P where
-  upper_geometry := h.upper_geometry
-  lower_karlsson := h.lower_karlsson.toSortedKarlssonLowerData
-
-end ConcreteFullyIncrementalModelSubtheorems
-
-/-- Maximum-form Theorem 1 from the explicit concrete manuscript model
-obligations. -/
-theorem theorem_one_statement_proven_from_concrete_model
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : ConcreteModelSubtheorems P) :
-    TheoremOneFinal.TheoremOneStatement P := by
-  exact
-    theorem_one_statement_proven_from_canonical_exact_coordinate_geometric_crossing_certificates
-      P h.toCanonicalExactCoordinateGeometricCrossingModelSubtheorems
-
-/-- Maximum-form Theorem 1 from concrete manuscript obligations whose region
-equation is supplied by incremental insertion data. -/
-theorem theorem_one_statement_proven_from_incremental_concrete_model
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : ConcreteIncrementalModelSubtheorems P) :
-    TheoremOneFinal.TheoremOneStatement P := by
-  exact theorem_one_statement_proven_from_concrete_model
-    P h.toConcreteModelSubtheorems
-
-/-- Maximum-form Theorem 1 from fully incremental concrete manuscript
-obligations. -/
-theorem theorem_one_statement_proven_from_fully_incremental_concrete_model
-    (P : TheoremOne.ProblemFamily.{u})
-    (h : ConcreteFullyIncrementalModelSubtheorems P) :
-    TheoremOneFinal.TheoremOneStatement P := by
-  exact theorem_one_statement_proven_from_incremental_concrete_model
-    P h.toConcreteIncrementalModelSubtheorems
-
-/-- Concrete manuscript-model obligations for a family with a named maximum
-count function. -/
-def MaxConcreteModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Type u :=
-  ConcreteModelSubtheorems P.toProblemFamily
-
-/-- Incremental concrete manuscript-model obligations for a family with a
-named maximum count function. -/
-def MaxConcreteIncrementalModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Type u :=
-  ConcreteIncrementalModelSubtheorems P.toProblemFamily
-
-/-- Fully incremental concrete manuscript-model obligations for a family with
-a named maximum count function. -/
-def MaxConcreteFullyIncrementalModelSubtheorems
-    (P : TheoremOne.MaxProblemFamily.{u}) : Type u :=
-  ConcreteFullyIncrementalModelSubtheorems P.toProblemFamily
-
-/-- Formula-form Theorem 1 from the explicit concrete manuscript model
-obligations. -/
-theorem theorem_one_formula_statement_proven_from_concrete_model
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxConcreteModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact
-    theorem_one_formula_statement_proven_from_manuscript_canonical_exact_coordinate_geometric_crossing_certificates
-      P h.toCanonicalExactCoordinateGeometricCrossingModelSubtheorems
-
-/-- Formula-form Theorem 1 from incremental concrete manuscript obligations. -/
-theorem theorem_one_formula_statement_proven_from_incremental_concrete_model
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxConcreteIncrementalModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact theorem_one_formula_statement_proven_from_concrete_model
-    P h.toConcreteModelSubtheorems
-
-/-- Formula-form Theorem 1 from fully incremental concrete manuscript
-obligations. -/
-theorem theorem_one_formula_statement_proven_from_fully_incremental_concrete_model
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxConcreteFullyIncrementalModelSubtheorems P) :
-    TheoremOneFormulaStatement P := by
-  exact theorem_one_formula_statement_proven_from_incremental_concrete_model
-    P h.toConcreteIncrementalModelSubtheorems
-
-/-- Single-size displayed formula from the explicit concrete manuscript model
-obligations. -/
-theorem theorem_one_formula_at_proven_from_concrete_model
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxConcreteModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + manuscriptS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven_from_concrete_model P h n
-
-/-- Single-size displayed formula from incremental concrete manuscript
-obligations. -/
-theorem theorem_one_formula_at_proven_from_incremental_concrete_model
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxConcreteIncrementalModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + manuscriptS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven_from_incremental_concrete_model P h n
-
-/-- Single-size displayed formula from fully incremental concrete manuscript
-obligations. -/
-theorem theorem_one_formula_at_proven_from_fully_incremental_concrete_model
-    (P : TheoremOne.MaxProblemFamily.{u})
-    (h : MaxConcreteFullyIncrementalModelSubtheorems P)
-    (n : Nat) :
-    P.aLop n =
-      4 * ((n.choose 2 : Nat) : Rat) + manuscriptS n + (n : Rat) + 1 := by
-  exact theorem_one_formula_statement_proven_from_fully_incremental_concrete_model P h n
-
-end TheoremOneManuscript
-end Lollipop
-
-/-!
-Proof component 14: `Manuscript.PrimitiveGeometry.Basic`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 Primitive coordinate records for lollipop geometry.
@@ -4994,12 +2350,6 @@ def circleSet (center : R2) (radius : ℝ) : Set R2 :=
 def raySet (anchor direction : R2) : Set R2 :=
   {p | ∃ t : ℝ, 0 ≤ t ∧ p = anchor + t • direction}
 
-/-- The base point of a ray lies on that ray. -/
-theorem anchor_mem_raySet (anchor direction : R2) :
-    anchor ∈ raySet anchor direction := by
-  refine ⟨0, by norm_num, ?_⟩
-  simp
-
 /-- A coordinate lollipop: a circle together with a ray attached at an anchor
 point on the circle, plus the normalized stem direction used by the close-pair
 theorem.  The separate predicate `EuclideanLollipop.IsRadialOutward` records
@@ -5018,12 +2368,6 @@ structure EuclideanLollipop where
 
 namespace EuclideanLollipop
 
-/-- The manuscript's radial-outward stem condition: the vector from the center
-to the anchor is a positive multiple of the ray direction.  The ray direction
-itself may be rescaled without changing the half-line. -/
-def IsRadialOutward (L : EuclideanLollipop) : Prop :=
-  ∃ scale : ℝ, 0 < scale ∧ L.anchor - L.center = scale • L.rayDirection
-
 /-- The point set of a coordinate lollipop. -/
 def carrier (L : EuclideanLollipop) : Set R2 :=
   circleSet L.center L.radius ∪ raySet L.anchor L.rayDirection
@@ -5034,106 +2378,11 @@ theorem circle_subset_carrier (L : EuclideanLollipop) :
   intro p hp
   exact Or.inl hp
 
-/-- The ray part is contained in the lollipop carrier. -/
-theorem ray_subset_carrier (L : EuclideanLollipop) :
-    raySet L.anchor L.rayDirection ⊆ L.carrier := by
-  intro p hp
-  exact Or.inr hp
-
-/-- The anchor lies on the ray part of the lollipop. -/
-theorem anchor_mem_ray (L : EuclideanLollipop) :
-    L.anchor ∈ raySet L.anchor L.rayDirection :=
-  anchor_mem_raySet L.anchor L.rayDirection
-
-/-- The anchor lies in the lollipop carrier. -/
-theorem anchor_mem_carrier (L : EuclideanLollipop) :
-    L.anchor ∈ L.carrier := by
-  exact Or.inl L.anchor_on_circle
-
 end EuclideanLollipop
 
 /-- The set of intersection points between two coordinate lollipop carriers. -/
 def pairIntersectionSet (L M : EuclideanLollipop) : Set R2 :=
   L.carrier ∩ M.carrier
-
-/-- Membership in a primitive carrier intersection is exactly one of the four
-circle/ray component membership patterns. -/
-theorem mem_pairIntersectionSet_iff
-    {L M : EuclideanLollipop} {p : R2} :
-    p ∈ pairIntersectionSet L M ↔
-      (p ∈ circleSet L.center L.radius ∧
-        p ∈ circleSet M.center M.radius) ∨
-      (p ∈ circleSet L.center L.radius ∧
-        p ∈ raySet M.anchor M.rayDirection) ∨
-      (p ∈ raySet L.anchor L.rayDirection ∧
-        p ∈ circleSet M.center M.radius) ∨
-      (p ∈ raySet L.anchor L.rayDirection ∧
-        p ∈ raySet M.anchor M.rayDirection) := by
-  unfold pairIntersectionSet EuclideanLollipop.carrier
-  constructor
-  · intro hp
-    rcases hp with ⟨hL, hM⟩
-    rcases hL with hLcircle | hLray
-    · rcases hM with hMcircle | hMray
-      · exact Or.inl ⟨hLcircle, hMcircle⟩
-      · exact Or.inr (Or.inl ⟨hLcircle, hMray⟩)
-    · rcases hM with hMcircle | hMray
-      · exact Or.inr (Or.inr (Or.inl ⟨hLray, hMcircle⟩))
-      · exact Or.inr (Or.inr (Or.inr ⟨hLray, hMray⟩))
-  · intro hp
-    rcases hp with hcc | hcr | hrc | hrr
-    · exact ⟨Or.inl hcc.1, Or.inl hcc.2⟩
-    · exact ⟨Or.inl hcr.1, Or.inr hcr.2⟩
-    · exact ⟨Or.inr hrc.1, Or.inl hrc.2⟩
-    · exact ⟨Or.inr hrr.1, Or.inr hrr.2⟩
-
-/-- Two primitive circle memberships give a point of the primitive pair
-carrier intersection. -/
-theorem mem_pairIntersectionSet_of_mem_circleSets
-    {L M : EuclideanLollipop} {p : R2}
-    (hL : p ∈ circleSet L.center L.radius)
-    (hM : p ∈ circleSet M.center M.radius) :
-    p ∈ pairIntersectionSet L M :=
-  mem_pairIntersectionSet_iff.2 (Or.inl ⟨hL, hM⟩)
-
-/-- A primitive left-circle/right-ray membership pair gives a point of the
-primitive pair carrier intersection. -/
-theorem mem_pairIntersectionSet_of_mem_circleSet_of_mem_raySet
-    {L M : EuclideanLollipop} {p : R2}
-    (hL : p ∈ circleSet L.center L.radius)
-    (hM : p ∈ raySet M.anchor M.rayDirection) :
-    p ∈ pairIntersectionSet L M :=
-  mem_pairIntersectionSet_iff.2 (Or.inr (Or.inl ⟨hL, hM⟩))
-
-/-- A primitive left-ray/right-circle membership pair gives a point of the
-primitive pair carrier intersection. -/
-theorem mem_pairIntersectionSet_of_mem_raySet_of_mem_circleSet
-    {L M : EuclideanLollipop} {p : R2}
-    (hL : p ∈ raySet L.anchor L.rayDirection)
-    (hM : p ∈ circleSet M.center M.radius) :
-    p ∈ pairIntersectionSet L M :=
-  mem_pairIntersectionSet_iff.2
-    (Or.inr (Or.inr (Or.inl ⟨hL, hM⟩)))
-
-/-- Two primitive ray memberships give a point of the primitive pair carrier
-intersection. -/
-theorem mem_pairIntersectionSet_of_mem_raySets
-    {L M : EuclideanLollipop} {p : R2}
-    (hL : p ∈ raySet L.anchor L.rayDirection)
-    (hM : p ∈ raySet M.anchor M.rayDirection) :
-    p ∈ pairIntersectionSet L M :=
-  mem_pairIntersectionSet_iff.2
-    (Or.inr (Or.inr (Or.inr ⟨hL, hM⟩)))
-
-/-- Pairwise carrier intersection is symmetric. -/
-theorem pairIntersectionSet_symm (L M : EuclideanLollipop) :
-    pairIntersectionSet L M = pairIntersectionSet M L := by
-  ext p
-  constructor
-  · intro hp
-    exact ⟨hp.2, hp.1⟩
-  · intro hp
-    exact ⟨hp.2, hp.1⟩
 
 /-- A finite coordinate lollipop arrangement. -/
 structure EuclideanLollipopArrangement (n : Nat) where
@@ -5150,27 +2399,6 @@ def carrier {n : Nat} (A : EuclideanLollipopArrangement n) (i : Fin n) :
 def pairIntersectionSet {n : Nat}
     (A : EuclideanLollipopArrangement n) (i j : Fin n) : Set R2 :=
   PrimitiveGeometry.pairIntersectionSet (A.lollipop i) (A.lollipop j)
-
-/-- Arrangement-indexed carrier-intersection membership is exactly one of
-the four primitive component membership patterns. -/
-theorem mem_pairIntersectionSet_iff {n : Nat}
-    (A : EuclideanLollipopArrangement n) {i j : Fin n} {p : R2} :
-    p ∈ A.pairIntersectionSet i j ↔
-      (p ∈ circleSet (A.lollipop i).center (A.lollipop i).radius ∧
-        p ∈ circleSet (A.lollipop j).center (A.lollipop j).radius) ∨
-      (p ∈ circleSet (A.lollipop i).center (A.lollipop i).radius ∧
-        p ∈ raySet (A.lollipop j).anchor (A.lollipop j).rayDirection) ∨
-      (p ∈ raySet (A.lollipop i).anchor (A.lollipop i).rayDirection ∧
-        p ∈ circleSet (A.lollipop j).center (A.lollipop j).radius) ∨
-      (p ∈ raySet (A.lollipop i).anchor (A.lollipop i).rayDirection ∧
-        p ∈ raySet (A.lollipop j).anchor (A.lollipop j).rayDirection) :=
-  PrimitiveGeometry.mem_pairIntersectionSet_iff
-
-/-- Pairwise carrier intersection in an arrangement is symmetric. -/
-theorem pairIntersectionSet_symm {n : Nat}
-    (A : EuclideanLollipopArrangement n) (i j : Fin n) :
-    A.pairIntersectionSet i j = A.pairIntersectionSet j i :=
-  PrimitiveGeometry.pairIntersectionSet_symm (A.lollipop i) (A.lollipop j)
 
 /-- Extract circle centers from a coordinate lollipop arrangement. -/
 def center {n : Nat} (A : EuclideanLollipopArrangement n) (i : Fin n) : R2 :=
@@ -5202,158 +2430,9 @@ theorem normalizedDirection_lt_one {n : Nat}
 
 end EuclideanLollipopArrangement
 
-/-- A local carrier-intersection certificate for one ordered pair `i < j` in a
-primitive coordinate lollipop arrangement.  This is the one-pair version of
-`PairwiseCarrierCrossingData`, intended for first-principles Euclidean
-calculations that identify one finite crossing set at a time. -/
-structure LocalPairCarrierCrossingData
-    {n : Nat} (A : EuclideanLollipopArrangement n)
-    (cross : Fin n → Fin n → Rat) (i j : Fin n) (hij : i < j) where
-  crossingPoints : Finset R2
-  crossingPoints_spec :
-    (crossingPoints : Set R2) = A.pairIntersectionSet i j
-  cross_eq_card :
-    cross i j = (crossingPoints.card : Rat)
-
-/-- A finite carrier-intersection certificate for the pairwise crossing table
-of one primitive coordinate lollipop arrangement.  In a fully first-principles
-Euclidean proof, `crossingPoints_spec` is where the circle/ray intersection
-calculation would identify the actual finite set of crossings. -/
-structure PairwiseCarrierCrossingData
-    {n : Nat} (A : EuclideanLollipopArrangement n)
-    (cross : Fin n → Fin n → Rat) where
-  crossingPoints : ∀ i j : Fin n, i < j → Finset R2
-  crossingPoints_spec :
-    ∀ i j : Fin n, ∀ hij : i < j,
-      (crossingPoints i j hij : Set R2) = A.pairIntersectionSet i j
-  cross_eq_card :
-    ∀ i j : Fin n, ∀ hij : i < j,
-      cross i j = ((crossingPoints i j hij).card : Rat)
-
-namespace PairwiseCarrierCrossingData
-
-/-- Assemble local one-pair carrier-intersection certificates into the global
-pairwise crossing-data structure expected by the theorem stack. -/
-noncomputable def ofLocal
-    {n : Nat} {A : EuclideanLollipopArrangement n}
-    {cross : Fin n → Fin n → Rat}
-    (loc :
-      ∀ i j : Fin n, ∀ hij : i < j,
-        LocalPairCarrierCrossingData A cross i j hij) :
-    PairwiseCarrierCrossingData A cross where
-  crossingPoints := fun i j hij => (loc i j hij).crossingPoints
-  crossingPoints_spec := by
-    intro i j hij
-    exact (loc i j hij).crossingPoints_spec
-  cross_eq_card := by
-    intro i j hij
-    exact (loc i j hij).cross_eq_card
-
-end PairwiseCarrierCrossingData
-
-/-- Primitive upper geometric data for a problem family.  Compared with
-`CanonicalExactUpperGeometryIncrementalData`, this names the actual coordinate
-lollipops whose centers, radii, and stem directions feed the canonical
-case-bound table.  The difficult remaining Euclidean certificate is exactly
-the pairwise crossing-count table `cross_le_case`, together with the
-incremental region data for those crossings. -/
-structure PrimitiveExactUpperGeometryData
-    (P : TheoremOne.ProblemFamily.{u}) where
-  arrangement :
-    ∀ n : Nat, P.Arrangement n → EuclideanLollipopArrangement n
-  cross :
-    ∀ n : Nat, P.Arrangement n → Fin n → Fin n → Rat
-  cross_le_case :
-    ∀ n : Nat, ∀ A : P.Arrangement n, ∀ i j : Fin n, i < j →
-      cross n A i j ≤
-        TheoremOneEndToEnd.canonicalCrossingCaseBound
-          (fun k => (arrangement n A).normalizedDirection k)
-          (fun k => (arrangement n A).center k)
-          (fun k => (arrangement n A).radius k) i j
-  region_increment :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      OrderedIncrementalPairRegionData n (P.region n A) (cross n A)
-
-namespace PrimitiveExactUpperGeometryData
-
-/-- Primitive coordinate lollipop data imply the canonical exact upper
-geometry interface used by the manuscript theorem stack. -/
-def toCanonicalExactUpperGeometryIncrementalData
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : PrimitiveExactUpperGeometryData P) :
-    CanonicalExactUpperGeometryIncrementalData P where
-  center := fun n A i => (h.arrangement n A).center i
-  radius := fun n A i => (h.arrangement n A).radius i
-  radius_pos := by
-    intro n A i
-    exact (h.arrangement n A).radius_pos i
-  direction := fun n A i => (h.arrangement n A).normalizedDirection i
-  direction_nonneg := by
-    intro n A i
-    exact (h.arrangement n A).normalizedDirection_nonneg i
-  direction_lt_one := by
-    intro n A i
-    exact (h.arrangement n A).normalizedDirection_lt_one i
-  cross := h.cross
-  cross_le_case := h.cross_le_case
-  region_increment := h.region_increment
-
-end PrimitiveExactUpperGeometryData
-
-/-- Stronger primitive upper data where the pairwise crossing table is also
-certified by finite intersection sets of the lollipop carriers. -/
-structure PrimitiveCarrierCertifiedExactUpperGeometryData
-    (P : TheoremOne.ProblemFamily.{u}) where
-  arrangement :
-    ∀ n : Nat, P.Arrangement n → EuclideanLollipopArrangement n
-  cross :
-    ∀ n : Nat, P.Arrangement n → Fin n → Fin n → Rat
-  pairwise_crossings :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      PairwiseCarrierCrossingData (arrangement n A) (cross n A)
-  cross_le_case :
-    ∀ n : Nat, ∀ A : P.Arrangement n, ∀ i j : Fin n, i < j →
-      cross n A i j ≤
-        TheoremOneEndToEnd.canonicalCrossingCaseBound
-          (fun k => (arrangement n A).normalizedDirection k)
-          (fun k => (arrangement n A).center k)
-          (fun k => (arrangement n A).radius k) i j
-  region_increment :
-    ∀ n : Nat, ∀ A : P.Arrangement n,
-      OrderedIncrementalPairRegionData n (P.region n A) (cross n A)
-
-namespace PrimitiveCarrierCertifiedExactUpperGeometryData
-
-/-- Forget the explicit finite carrier-intersection witnesses after retaining
-the exact pairwise crossing table they certify. -/
-def toPrimitiveExactUpperGeometryData
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : PrimitiveCarrierCertifiedExactUpperGeometryData P) :
-    PrimitiveExactUpperGeometryData P where
-  arrangement := h.arrangement
-  cross := h.cross
-  cross_le_case := h.cross_le_case
-  region_increment := h.region_increment
-
-/-- Carrier-certified primitive data imply the canonical exact upper geometry
-interface used by the theorem stack. -/
-def toCanonicalExactUpperGeometryIncrementalData
-    {P : TheoremOne.ProblemFamily.{u}}
-    (h : PrimitiveCarrierCertifiedExactUpperGeometryData P) :
-    CanonicalExactUpperGeometryIncrementalData P :=
-  h.toPrimitiveExactUpperGeometryData.toCanonicalExactUpperGeometryIncrementalData
-
-end PrimitiveCarrierCertifiedExactUpperGeometryData
-
 end PrimitiveGeometry
 end TheoremOneManuscript
 end Lollipop
-
-/-!
-Proof component 15: `Manuscript.PrimitiveGeometry.Qoppa`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 Coordinate constructors for lollipops/qoppas.
@@ -5447,19 +2526,6 @@ noncomputable def fromCenter
   normalizedDirection_nonneg := hdir_nonneg
   normalizedDirection_lt_one := hdir_lt_one
 
-/-- The `fromCenter` constructor satisfies the manuscript's radial-outward
-stem condition. -/
-theorem fromCenter_isRadialOutward
-    (center : R2) (radius theta normalizedDirection : ℝ)
-    (hradius : 0 < radius)
-    (hdir_nonneg : 0 ≤ normalizedDirection)
-    (hdir_lt_one : normalizedDirection < 1) :
-    (fromCenter center radius theta normalizedDirection
-      hradius hdir_nonneg hdir_lt_one).IsRadialOutward := by
-  refine ⟨radius, hradius, ?_⟩
-  ext i
-  simp [fromCenter, Pi.add_apply, Pi.sub_apply, Pi.smul_apply]
-
 /-- Constructor matching `Qoppa.from_anchor(anchor, radius, theta)`: the
 center is `anchor - radius * (cos theta, sin theta)`, and the ray points in
 that bearing direction. -/
@@ -5481,30 +2547,11 @@ noncomputable def fromAnchor
   normalizedDirection_nonneg := hdir_nonneg
   normalizedDirection_lt_one := hdir_lt_one
 
-/-- The `fromAnchor` constructor satisfies the manuscript's radial-outward
-stem condition. -/
-theorem fromAnchor_isRadialOutward
-    (anchor : R2) (radius theta normalizedDirection : ℝ)
-    (hradius : 0 < radius)
-    (hdir_nonneg : 0 ≤ normalizedDirection)
-    (hdir_lt_one : normalizedDirection < 1) :
-    (fromAnchor anchor radius theta normalizedDirection
-      hradius hdir_nonneg hdir_lt_one).IsRadialOutward := by
-  refine ⟨radius, hradius, ?_⟩
-  ext i
-  simp [fromAnchor, Pi.sub_apply, Pi.smul_apply]
-
 end EuclideanLollipop
 
 end PrimitiveGeometry
 end TheoremOneManuscript
 end Lollipop
-
-/-!
-Proof component 16: `Manuscript.PrimitiveGeometry.DirectionBridge`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 Direction-to-dot-product bridge.
@@ -5528,13 +2575,6 @@ theorem dot2_angleDirection_angleDirection (a b : ℝ) :
     dot2 (angleDirection a) (angleDirection b) = Real.cos (a - b) := by
   unfold dot2 angleDirection point2
   rw [Real.cos_sub]
-
-/-- A trigonometric nonnegativity hypothesis transfers directly to the dot
-product of the corresponding bearing vectors. -/
-theorem dot2_angleDirection_nonneg_of_cos_sub_nonneg
-    {a b : ℝ} (h : 0 ≤ Real.cos (a - b)) :
-    0 ≤ dot2 (angleDirection a) (angleDirection b) := by
-  simpa [dot2_angleDirection_angleDirection] using h
 
 /-- Specialization of the dot-product formula to normalized directions, where
 `a` and `b` represent turns on `R/Z`. -/
@@ -5606,26 +2646,9 @@ theorem dot2_angleDirection_two_pi_nonneg_of_cyclicClosePair
   exact cos_two_pi_mul_sub_nonneg_of_cyclicClosePair
     ha0 ha1 hb0 hb1 hclose
 
-/-- Same statement using the arrangement-level close relation. -/
-theorem dot2_angleDirection_two_pi_nonneg_of_cyclicClose
-    {V : Type*} (theta : V → ℝ) {i j : V}
-    (hi0 : 0 ≤ theta i) (hi1 : theta i < 1)
-    (hj0 : 0 ≤ theta j) (hj1 : theta j < 1)
-    (hclose : CloseDirection.cyclicClose theta i j) :
-    0 ≤ dot2 (angleDirection (2 * Real.pi * theta i))
-      (angleDirection (2 * Real.pi * theta j)) := by
-  exact dot2_angleDirection_two_pi_nonneg_of_cyclicClosePair
-    hi0 hi1 hj0 hj1 hclose
-
 end PrimitiveGeometry
 end TheoremOneManuscript
 end Lollipop
-
-/-!
-Proof component 17: `Manuscript.PrimitiveGeometry.NormalizedBearing`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 Compatibility between stored ray directions and normalized directions.
@@ -5651,90 +2674,6 @@ def EuclideanLollipop.HasNormalizedBearing
 
 namespace EuclideanLollipop
 
-/-- Bearing vectors are unchanged after adding one full turn. -/
-theorem angleDirection_add_two_pi (theta : ℝ) :
-    angleDirection (theta + 2 * Real.pi) = angleDirection theta := by
-  ext i; fin_cases i <;> simp [angleDirection, point2,
-    Real.cos_add_two_pi, Real.sin_add_two_pi]
-
-/-- Bearing vectors are unchanged after subtracting one full turn. -/
-theorem angleDirection_sub_two_pi (theta : ℝ) :
-    angleDirection (theta - 2 * Real.pi) = angleDirection theta := by
-  ext i; fin_cases i <;> simp [angleDirection, point2,
-    Real.cos_sub_two_pi, Real.sin_sub_two_pi]
-
-/-- The `fromCenter` constructor has normalized-bearing compatibility when
-its angle is exactly the normalized angle in radians. -/
-theorem fromCenter_hasNormalizedBearing
-    {center : R2} {radius theta normalizedDirection : ℝ}
-    {hradius : 0 < radius}
-    {hdir_nonneg : 0 ≤ normalizedDirection}
-    {hdir_lt_one : normalizedDirection < 1}
-    (htheta : theta = 2 * Real.pi * normalizedDirection) :
-    (fromCenter center radius theta normalizedDirection
-      hradius hdir_nonneg hdir_lt_one).HasNormalizedBearing := by
-  simp [HasNormalizedBearing, fromCenter, htheta]
-
-/-- The `fromCenter` constructor has normalized-bearing compatibility when
-its angle differs from the normalized angle by one negative full turn. -/
-theorem fromCenter_hasNormalizedBearing_of_eq_sub_two_pi
-    {center : R2} {radius theta normalizedDirection : ℝ}
-    {hradius : 0 < radius}
-    {hdir_nonneg : 0 ≤ normalizedDirection}
-    {hdir_lt_one : normalizedDirection < 1}
-    (htheta : theta = 2 * Real.pi * normalizedDirection - 2 * Real.pi) :
-    (fromCenter center radius theta normalizedDirection
-      hradius hdir_nonneg hdir_lt_one).HasNormalizedBearing := by
-  simp [HasNormalizedBearing, fromCenter, htheta, angleDirection_sub_two_pi]
-
-/-- The `fromCenter` constructor has normalized-bearing compatibility when
-its angle differs from the normalized angle by one positive full turn. -/
-theorem fromCenter_hasNormalizedBearing_of_eq_add_two_pi
-    {center : R2} {radius theta normalizedDirection : ℝ}
-    {hradius : 0 < radius}
-    {hdir_nonneg : 0 ≤ normalizedDirection}
-    {hdir_lt_one : normalizedDirection < 1}
-    (htheta : theta = 2 * Real.pi * normalizedDirection + 2 * Real.pi) :
-    (fromCenter center radius theta normalizedDirection
-      hradius hdir_nonneg hdir_lt_one).HasNormalizedBearing := by
-  simp [HasNormalizedBearing, fromCenter, htheta, angleDirection_add_two_pi]
-
-/-- The `fromAnchor` constructor has normalized-bearing compatibility when
-its angle is exactly the normalized angle in radians. -/
-theorem fromAnchor_hasNormalizedBearing
-    {anchor : R2} {radius theta normalizedDirection : ℝ}
-    {hradius : 0 < radius}
-    {hdir_nonneg : 0 ≤ normalizedDirection}
-    {hdir_lt_one : normalizedDirection < 1}
-    (htheta : theta = 2 * Real.pi * normalizedDirection) :
-    (fromAnchor anchor radius theta normalizedDirection
-      hradius hdir_nonneg hdir_lt_one).HasNormalizedBearing := by
-  simp [HasNormalizedBearing, fromAnchor, htheta]
-
-/-- The `fromAnchor` constructor has normalized-bearing compatibility when
-its angle differs from the normalized angle by one negative full turn. -/
-theorem fromAnchor_hasNormalizedBearing_of_eq_sub_two_pi
-    {anchor : R2} {radius theta normalizedDirection : ℝ}
-    {hradius : 0 < radius}
-    {hdir_nonneg : 0 ≤ normalizedDirection}
-    {hdir_lt_one : normalizedDirection < 1}
-    (htheta : theta = 2 * Real.pi * normalizedDirection - 2 * Real.pi) :
-    (fromAnchor anchor radius theta normalizedDirection
-      hradius hdir_nonneg hdir_lt_one).HasNormalizedBearing := by
-  simp [HasNormalizedBearing, fromAnchor, htheta, angleDirection_sub_two_pi]
-
-/-- The `fromAnchor` constructor has normalized-bearing compatibility when
-its angle differs from the normalized angle by one positive full turn. -/
-theorem fromAnchor_hasNormalizedBearing_of_eq_add_two_pi
-    {anchor : R2} {radius theta normalizedDirection : ℝ}
-    {hradius : 0 < radius}
-    {hdir_nonneg : 0 ≤ normalizedDirection}
-    {hdir_lt_one : normalizedDirection < 1}
-    (htheta : theta = 2 * Real.pi * normalizedDirection + 2 * Real.pi) :
-    (fromAnchor anchor radius theta normalizedDirection
-      hradius hdir_nonneg hdir_lt_one).HasNormalizedBearing := by
-  simp [HasNormalizedBearing, fromAnchor, htheta, angleDirection_add_two_pi]
-
 /-- Under normalized-bearing compatibility, a cyclic-close pair has
 nonnegative dot product between the actual stored ray directions. -/
 theorem dot2_rayDirection_nonneg_of_cyclicClosePair
@@ -5752,39 +2691,9 @@ theorem dot2_rayDirection_nonneg_of_cyclicClosePair
 
 end EuclideanLollipop
 
-namespace EuclideanLollipopArrangement
-
-/-- Every lollipop in the arrangement has normalized-bearing compatibility. -/
-def HasNormalizedBearings
-    {n : Nat} (A : EuclideanLollipopArrangement n) : Prop :=
-  ∀ i : Fin n, (A.lollipop i).HasNormalizedBearing
-
-/-- Arrangement-level form of the close-direction-to-ray-dot bridge. -/
-theorem dot2_rayDirection_nonneg_of_cyclicClose
-    {n : Nat} {A : EuclideanLollipopArrangement n} {i j : Fin n}
-    (hA : A.HasNormalizedBearings)
-    (hclose :
-      CloseDirection.cyclicClose
-        (fun k => A.normalizedDirection k) i j) :
-    0 ≤ dot2 (A.lollipop i).rayDirection (A.lollipop j).rayDirection := by
-  exact
-    EuclideanLollipop.dot2_rayDirection_nonneg_of_cyclicClosePair
-      (hA i) (hA j)
-      (by
-        simpa [CloseDirection.cyclicClose,
-          EuclideanLollipopArrangement.normalizedDirection] using hclose)
-
-end EuclideanLollipopArrangement
-
 end PrimitiveGeometry
 end TheoremOneManuscript
 end Lollipop
-
-/-!
-Proof component 18: `Manuscript.PrimitiveGeometry.SphereBridge`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 Bridge from primitive coordinate circles to mathlib Euclidean spheres.
@@ -5855,117 +2764,12 @@ theorem distSq2_eq_euclidean_dist_sq (x y : R2) :
     _ = dist (toEuclideanR2 x) (toEuclideanR2 y) ^ 2 := by
           exact (EuclideanSpace.dist_sq_eq (toEuclideanR2 x) (toEuclideanR2 y)).symm
 
-/-- The oriented two-dimensional determinant in the primitive coordinate
-model. -/
-def det2 (x y : R2) : ℝ :=
-  x 0 * y 1 - x 1 * y 0
-
-/-- The two-dimensional Lagrange identity:
-`|x|^2 |y|^2 = <x,y>^2 + det(x,y)^2`. -/
-theorem normSq2_mul_normSq2_eq_dot2_sq_add_det2_sq
-    (x y : R2) :
-    normSq2 x * normSq2 y = dot2 x y ^ 2 + det2 x y ^ 2 := by
-  unfold normSq2 dot2 det2
-  ring
-
-/-- The squared determinant is bounded by the product of squared norms. -/
-theorem det2_sq_le_normSq2_mul_normSq2 (x y : R2) :
-    det2 x y ^ 2 ≤ normSq2 x * normSq2 y := by
-  have h := normSq2_mul_normSq2_eq_dot2_sq_add_det2_sq x y
-  nlinarith [sq_nonneg (dot2 x y)]
-
-/-- Moving along a line in direction `v` does not change the determinant
-against `v`. -/
-theorem det2_line_vadd_sub_right
-    (anchor center direction : R2) (t : ℝ) :
-    det2 ((anchor + t • direction) - center) direction =
-      det2 (anchor - center) direction := by
-  unfold det2
-  simp [Pi.add_apply, Pi.sub_apply, Pi.smul_apply]
-  ring
-
-/-- Squared distance from a center after moving by `t` along a primitive
-direction. -/
-theorem distSq2_vadd_smul_sub
-    (anchor center direction : R2) (t : ℝ) :
-    distSq2 (anchor + t • direction) center =
-      distSq2 anchor center +
-        2 * t * dot2 (anchor - center) direction +
-        t ^ 2 * normSq2 direction := by
-  unfold distSq2 normSq2 dot2
-  simp [Pi.add_apply, Pi.sub_apply, Pi.smul_apply]
-  ring
-
-/-- In the primitive coordinate plane, zero determinant with a nonzero first
-vector means the second vector is a scalar multiple of the first. -/
-theorem exists_smul_eq_of_det2_eq_zero_of_ne_zero
-    {v w : R2} (hv : v ≠ 0) (hdet : det2 v w = 0) :
-    ∃ c : ℝ, w = c • v := by
-  by_cases hv0 : v 0 = 0
-  · have hv1 : v 1 ≠ 0 := by
-      intro hv1
-      apply hv
-      ext i
-      fin_cases i <;> simp [hv0, hv1]
-    have hw0 : w 0 = 0 := by
-      have hmul : v 1 * w 0 = 0 := by
-        have hneg : -(v 1 * w 0) = 0 := by
-          simpa [det2, hv0] using hdet
-        exact neg_eq_zero.mp hneg
-      exact (mul_eq_zero.mp hmul).resolve_left hv1
-    refine ⟨w 1 / v 1, ?_⟩
-    ext i
-    fin_cases i
-    · simp [hw0, hv0]
-    · simp [Pi.smul_apply]
-      field_simp [hv1]
-  · have hcoord : v 0 * w 1 = v 1 * w 0 := by
-      unfold det2 at hdet
-      nlinarith
-    refine ⟨w 0 / v 0, ?_⟩
-    ext i
-    fin_cases i
-    · simp [Pi.smul_apply]
-      field_simp [hv0]
-    · simp [Pi.smul_apply]
-      field_simp [hv0]
-      nlinarith
-
 /-- The mathlib Euclidean sphere corresponding to a primitive coordinate
 circle. -/
 def euclideanSphere (center : R2) (radius : ℝ) :
     EuclideanGeometry.Sphere EuclideanR2 where
   center := toEuclideanR2 center
   radius := radius
-
-/-- Two lifted primitive coordinate spheres are different exactly when their
-primitive centers or radii are different. -/
-theorem euclideanSphere_ne_iff
-    {center₁ center₂ : R2} {radius₁ radius₂ : ℝ} :
-    euclideanSphere center₁ radius₁ ≠ euclideanSphere center₂ radius₂ ↔
-      center₁ ≠ center₂ ∨ radius₁ ≠ radius₂ := by
-  rw [EuclideanGeometry.Sphere.ne_iff]
-  constructor
-  · rintro (hcenter | hradius)
-    · exact Or.inl fun h => hcenter (by simp [euclideanSphere, h])
-    · exact Or.inr hradius
-  · rintro (hcenter | hradius)
-    · exact Or.inl fun h => hcenter (toEuclideanR2_injective h)
-    · exact Or.inr hradius
-
-/-- Unequal primitive centers give unequal lifted spheres. -/
-theorem euclideanSphere_ne_of_center_ne
-    {center₁ center₂ : R2} {radius₁ radius₂ : ℝ}
-    (hcenter : center₁ ≠ center₂) :
-    euclideanSphere center₁ radius₁ ≠ euclideanSphere center₂ radius₂ :=
-  euclideanSphere_ne_iff.2 (Or.inl hcenter)
-
-/-- Unequal radii give unequal lifted spheres. -/
-theorem euclideanSphere_ne_of_radius_ne
-    {center₁ center₂ : R2} {radius₁ radius₂ : ℝ}
-    (hradius : radius₁ ≠ radius₂) :
-    euclideanSphere center₁ radius₁ ≠ euclideanSphere center₂ radius₂ :=
-  euclideanSphere_ne_iff.2 (Or.inr hradius)
 
 /-- Membership in the primitive squared-coordinate circle is exactly
 membership in the corresponding mathlib Euclidean sphere, for nonnegative
@@ -5989,14 +2793,6 @@ theorem mem_circleSet_iff_mem_euclideanSphere
     show distSq2 p center = radius ^ 2
     rw [distSq2_eq_euclidean_dist_sq, hp']
 
-/-- Set-level version of `mem_circleSet_iff_mem_euclideanSphere`. -/
-theorem circleSet_eq_preimage_euclideanSphere
-    (center : R2) {radius : ℝ} (hradius : 0 ≤ radius) :
-    circleSet center radius =
-      {p : R2 | toEuclideanR2 p ∈ euclideanSphere center radius} := by
-  ext p
-  exact mem_circleSet_iff_mem_euclideanSphere (p := p) hradius
-
 /-- The primitive ray, lifted to mathlib's Euclidean plane. -/
 def euclideanRaySet (anchor direction : R2) : Set EuclideanR2 :=
   {p | ∃ t : ℝ, 0 ≤ t ∧ p = toEuclideanR2 anchor + t • toEuclideanR2 direction}
@@ -6015,13 +2811,6 @@ theorem mem_raySet_iff_mem_euclideanRaySet {p anchor direction : R2} :
     apply WithLp.toLp_injective 2
     simpa [toEuclideanR2] using hp
 
-/-- Set-level version of `mem_raySet_iff_mem_euclideanRaySet`. -/
-theorem raySet_eq_preimage_euclideanRaySet (anchor direction : R2) :
-    raySet anchor direction =
-      {p : R2 | toEuclideanR2 p ∈ euclideanRaySet anchor direction} := by
-  ext p
-  exact mem_raySet_iff_mem_euclideanRaySet
-
 /-- The supporting affine line of a lifted lollipop ray. -/
 noncomputable def euclideanRayLine (L : EuclideanLollipop) :
     AffineSubspace ℝ EuclideanR2 :=
@@ -6033,14 +2822,6 @@ theorem anchor_mem_euclideanRayLine (L : EuclideanLollipop) :
     toEuclideanR2 L.anchor ∈ euclideanRayLine L := by
   unfold euclideanRayLine
   exact left_mem_affineSpan_pair ℝ _ _
-
-/-- The endpoint obtained by adding one direction vector lies on the ray's
-supporting affine line. -/
-theorem direction_vadd_anchor_mem_euclideanRayLine (L : EuclideanLollipop) :
-    toEuclideanR2 L.rayDirection +ᵥ toEuclideanR2 L.anchor ∈
-      euclideanRayLine L := by
-  unfold euclideanRayLine
-  exact right_mem_affineSpan_pair ℝ _ _
 
 /-- The direction of the supporting affine line of a lifted ray. -/
 theorem euclideanRayLine_direction (L : EuclideanLollipop) :
@@ -6063,47 +2844,6 @@ theorem euclideanRayLine_eq_mk' (L : EuclideanLollipop) :
     AffineSubspace.mk'_eq (anchor_mem_euclideanRayLine L)
   rw [← hmk, euclideanRayLine_direction]
 
-/-- If one ray anchor does not lie on another ray's supporting line, the two
-supporting lines are different. -/
-theorem euclideanRayLine_ne_of_anchor_notMem
-    {L M : EuclideanLollipop}
-    (hanchor : toEuclideanR2 L.anchor ∉ euclideanRayLine M) :
-    euclideanRayLine L ≠ euclideanRayLine M := by
-  intro hline
-  exact hanchor (by simpa [hline] using anchor_mem_euclideanRayLine L)
-
-/-- Nonparallel primitive ray directions give distinct lifted supporting
-lines.  This is a convenient coordinate route for discharging the generic
-ray-line noncoincidence field in carrier-counting certificates. -/
-theorem euclideanRayLine_ne_of_det2_rayDirection_ne_zero
-    {L M : EuclideanLollipop}
-    (hdet : det2 L.rayDirection M.rayDirection ≠ 0) :
-    euclideanRayLine L ≠ euclideanRayLine M := by
-  intro hline
-  have hdir :
-      ℝ ∙ toEuclideanR2 L.rayDirection =
-        ℝ ∙ toEuclideanR2 M.rayDirection := by
-    have hcongr := congrArg AffineSubspace.direction hline
-    simpa [euclideanRayLine_direction] using hcongr
-  have hmem :
-      toEuclideanR2 M.rayDirection ∈
-        ℝ ∙ toEuclideanR2 L.rayDirection := by
-    rw [hdir]
-    exact Submodule.mem_span_singleton_self (toEuclideanR2 M.rayDirection)
-  rcases Submodule.mem_span_singleton.mp hmem with ⟨c, hc⟩
-  have hMdir : M.rayDirection = c • L.rayDirection := by
-    apply toEuclideanR2_injective
-    calc
-      toEuclideanR2 M.rayDirection = c • toEuclideanR2 L.rayDirection :=
-        hc.symm
-      _ = toEuclideanR2 (c • L.rayDirection) := by simp
-  have hzero : det2 L.rayDirection M.rayDirection = 0 := by
-    rw [hMdir]
-    unfold det2
-    simp [Pi.smul_apply]
-    ring
-  exact hdet hzero
-
 /-- The lifted carrier of a primitive lollipop. -/
 def euclideanCarrier (L : EuclideanLollipop) : Set EuclideanR2 :=
   (euclideanSphere L.center L.radius : Set EuclideanR2) ∪
@@ -6112,16 +2852,6 @@ def euclideanCarrier (L : EuclideanLollipop) : Set EuclideanR2 :=
 /-- Lifted intersection set of two primitive lollipop carriers. -/
 def euclideanPairIntersectionSet (L M : EuclideanLollipop) : Set EuclideanR2 :=
   euclideanCarrier L ∩ euclideanCarrier M
-
-/-- Lifted pairwise carrier intersection is symmetric. -/
-theorem euclideanPairIntersectionSet_symm (L M : EuclideanLollipop) :
-    euclideanPairIntersectionSet L M = euclideanPairIntersectionSet M L := by
-  ext p
-  constructor
-  · intro hp
-    exact ⟨hp.2, hp.1⟩
-  · intro hp
-    exact ⟨hp.2, hp.1⟩
 
 /-- Lifted circle-circle component of a carrier intersection. -/
 def euclideanCircleCircleSet (L M : EuclideanLollipop) : Set EuclideanR2 :=
@@ -6142,61 +2872,6 @@ def euclideanRayCircleSet (L M : EuclideanLollipop) : Set EuclideanR2 :=
 def euclideanRayRaySet (L M : EuclideanLollipop) : Set EuclideanR2 :=
   euclideanRaySet L.anchor L.rayDirection ∩
     euclideanRaySet M.anchor M.rayDirection
-
-/-- Primitive circle memberships lift to the Euclidean circle-circle
-component. -/
-theorem mem_euclideanCircleCircleSet_of_mem_circleSets
-    {L M : EuclideanLollipop} {p : R2}
-    (hL : p ∈ circleSet L.center L.radius)
-    (hM : p ∈ circleSet M.center M.radius) :
-    toEuclideanR2 p ∈ euclideanCircleCircleSet L M := by
-  constructor
-  · exact (mem_circleSet_iff_mem_euclideanSphere
-      (p := p) (center := L.center) (radius := L.radius)
-      L.radius_pos.le).1 hL
-  · exact (mem_circleSet_iff_mem_euclideanSphere
-      (p := p) (center := M.center) (radius := M.radius)
-      M.radius_pos.le).1 hM
-
-/-- Primitive circle/ray memberships lift to the Euclidean circle-ray
-component. -/
-theorem mem_euclideanCircleRaySet_of_mem_circleSet_of_mem_raySet
-    {L M : EuclideanLollipop} {p : R2}
-    (hL : p ∈ circleSet L.center L.radius)
-    (hM : p ∈ raySet M.anchor M.rayDirection) :
-    toEuclideanR2 p ∈ euclideanCircleRaySet L M := by
-  constructor
-  · exact (mem_circleSet_iff_mem_euclideanSphere
-      (p := p) (center := L.center) (radius := L.radius)
-      L.radius_pos.le).1 hL
-  · exact (mem_raySet_iff_mem_euclideanRaySet
-      (p := p) (anchor := M.anchor) (direction := M.rayDirection)).1 hM
-
-/-- Primitive ray/circle memberships lift to the Euclidean ray-circle
-component. -/
-theorem mem_euclideanRayCircleSet_of_mem_raySet_of_mem_circleSet
-    {L M : EuclideanLollipop} {p : R2}
-    (hL : p ∈ raySet L.anchor L.rayDirection)
-    (hM : p ∈ circleSet M.center M.radius) :
-    toEuclideanR2 p ∈ euclideanRayCircleSet L M := by
-  constructor
-  · exact (mem_raySet_iff_mem_euclideanRaySet
-      (p := p) (anchor := L.anchor) (direction := L.rayDirection)).1 hL
-  · exact (mem_circleSet_iff_mem_euclideanSphere
-      (p := p) (center := M.center) (radius := M.radius)
-      M.radius_pos.le).1 hM
-
-/-- Primitive ray memberships lift to the Euclidean ray-ray component. -/
-theorem mem_euclideanRayRaySet_of_mem_raySets
-    {L M : EuclideanLollipop} {p : R2}
-    (hL : p ∈ raySet L.anchor L.rayDirection)
-    (hM : p ∈ raySet M.anchor M.rayDirection) :
-    toEuclideanR2 p ∈ euclideanRayRaySet L M := by
-  constructor
-  · exact (mem_raySet_iff_mem_euclideanRaySet
-      (p := p) (anchor := L.anchor) (direction := L.rayDirection)).1 hL
-  · exact (mem_raySet_iff_mem_euclideanRaySet
-      (p := p) (anchor := M.anchor) (direction := M.rayDirection)).1 hM
 
 /-- If the distance between two circle centers is greater than the sum of the
 radii, their lifted circle-circle component is empty. -/
@@ -6463,17 +3138,6 @@ theorem circleIntriguingPair
 
 end CircleCircleNoMeetData
 
-/-- Arrangement-indexed form: a no-meet certificate for the two primitive
-circles is one formal way to prove the pair is circle-intriguing. -/
-theorem circleIntriguing_of_circleCircleNoMeetData
-    {n : Nat} {A : EuclideanLollipopArrangement n} {i j : Fin n}
-    (D : CircleCircleNoMeetData (A.lollipop i) (A.lollipop j)) :
-    TheoremOneEndToEnd.PaulsenLinearAlgebra.circleIntriguing
-      (fun k : Fin n => A.center k) (fun k : Fin n => A.radius k) i j := by
-  simpa [TheoremOneEndToEnd.PaulsenLinearAlgebra.circleIntriguing,
-    EuclideanLollipopArrangement.center, EuclideanLollipopArrangement.radius]
-    using D.circleIntriguingPair
-
 /-- The primitive carrier is exactly the preimage of the lifted Euclidean
 carrier. -/
 theorem carrier_eq_preimage_euclideanCarrier (L : EuclideanLollipop) :
@@ -6556,47 +3220,6 @@ theorem eq_or_eq_of_mem_euclideanCircleCircleSet_of_two_witnesses
       (s₂ := euclideanSphere M.center M.radius)
       hd hLM hp₁₂ hp₁.1 hp₂.1 hp.1 hp₁.2 hp₂.2 hp.2
 
-/-- Unlifted primitive-circle version of the two-circle bound. -/
-theorem eq_or_eq_of_mem_circleSet_inter_of_two_witnesses
-    {L M : EuclideanLollipop}
-    (hLM :
-      euclideanSphere L.center L.radius ≠ euclideanSphere M.center M.radius)
-    {p₁ p₂ p : R2}
-    (hp₁₂ : p₁ ≠ p₂)
-    (hp₁ : p₁ ∈ circleSet L.center L.radius ∧
-      p₁ ∈ circleSet M.center M.radius)
-    (hp₂ : p₂ ∈ circleSet L.center L.radius ∧
-      p₂ ∈ circleSet M.center M.radius)
-    (hp : p ∈ circleSet L.center L.radius ∧
-      p ∈ circleSet M.center M.radius) :
-    p = p₁ ∨ p = p₂ := by
-  have hp₁_lift : toEuclideanR2 p₁ ∈ euclideanCircleCircleSet L M := by
-    exact ⟨
-      (mem_circleSet_iff_mem_euclideanSphere L.radius_pos.le).1 hp₁.1,
-      (mem_circleSet_iff_mem_euclideanSphere M.radius_pos.le).1 hp₁.2⟩
-  have hp₂_lift : toEuclideanR2 p₂ ∈ euclideanCircleCircleSet L M := by
-    exact ⟨
-      (mem_circleSet_iff_mem_euclideanSphere L.radius_pos.le).1 hp₂.1,
-      (mem_circleSet_iff_mem_euclideanSphere M.radius_pos.le).1 hp₂.2⟩
-  have hp_lift : toEuclideanR2 p ∈ euclideanCircleCircleSet L M := by
-    exact ⟨
-      (mem_circleSet_iff_mem_euclideanSphere L.radius_pos.le).1 hp.1,
-      (mem_circleSet_iff_mem_euclideanSphere M.radius_pos.le).1 hp.2⟩
-  have hp₁₂_lift : toEuclideanR2 p₁ ≠ toEuclideanR2 p₂ := by
-    intro h
-    apply hp₁₂
-    exact WithLp.toLp_injective 2 h
-  rcases eq_or_eq_of_mem_euclideanCircleCircleSet_of_two_witnesses
-      hLM hp₁₂_lift hp₁_lift hp₂_lift hp_lift with h | h
-  · exact Or.inl (WithLp.toLp_injective 2 h)
-  · exact Or.inr (WithLp.toLp_injective 2 h)
-
-/-- The lifted anchor lies on the lifted mathlib sphere. -/
-theorem anchor_mem_euclideanSphere (L : EuclideanLollipop) :
-    toEuclideanR2 L.anchor ∈ euclideanSphere L.center L.radius := by
-  exact (mem_circleSet_iff_mem_euclideanSphere L.radius_pos.le).1
-    L.anchor_on_circle
-
 /-- A lifted ray point lies on the affine line through the anchor in the ray
 direction. -/
 theorem mem_anchor_line_of_mem_euclideanRaySet
@@ -6618,22 +3241,6 @@ theorem mem_euclideanRayLine_of_mem_euclideanRaySet
   rw [euclideanRayLine_eq_mk']
   exact mem_anchor_line_of_mem_euclideanRaySet L hp
 
-/-- A point in a ray-circle component lies on the affine line of the ray. -/
-theorem mem_anchor_line_of_mem_euclideanRayCircleSet
-    {L M : EuclideanLollipop} {p : EuclideanR2}
-    (hp : p ∈ euclideanRayCircleSet L M) :
-    p ∈ AffineSubspace.mk' (toEuclideanR2 L.anchor)
-      (ℝ ∙ toEuclideanR2 L.rayDirection) :=
-  mem_anchor_line_of_mem_euclideanRaySet L hp.1
-
-/-- A point in a circle-ray component lies on the affine line of the ray. -/
-theorem mem_anchor_line_of_mem_euclideanCircleRaySet
-    {L M : EuclideanLollipop} {p : EuclideanR2}
-    (hp : p ∈ euclideanCircleRaySet L M) :
-    p ∈ AffineSubspace.mk' (toEuclideanR2 M.anchor)
-      (ℝ ∙ toEuclideanR2 M.rayDirection) :=
-  mem_anchor_line_of_mem_euclideanRaySet M hp.2
-
 /-- A point in a ray-circle component lies on the named supporting line of
 the ray. -/
 theorem mem_euclideanRayLine_of_mem_euclideanRayCircleSet
@@ -6649,26 +3256,6 @@ theorem mem_euclideanRayLine_of_mem_euclideanCircleRaySet
     (hp : p ∈ euclideanCircleRaySet L M) :
     p ∈ euclideanRayLine M :=
   mem_euclideanRayLine_of_mem_euclideanRaySet M hp.2
-
-/-- Orthogonal projection of a point to a lollipop ray's supporting line.  The
-supporting line is nonempty because it contains the ray anchor. -/
-noncomputable def euclideanRayLineProjection
-    (L : EuclideanLollipop) (p : EuclideanR2) : EuclideanR2 :=
-  letI : Nonempty (euclideanRayLine L) :=
-    ⟨⟨toEuclideanR2 L.anchor, anchor_mem_euclideanRayLine L⟩⟩
-  EuclideanGeometry.orthogonalProjection (euclideanRayLine L) p
-
-/-- The projection helper realizes the metric distance to the supporting line
-as `Metric.infDist`. -/
-theorem dist_euclideanRayLineProjection_eq_infDist
-    (L : EuclideanLollipop) (p : EuclideanR2) :
-    dist p (euclideanRayLineProjection L p) =
-      Metric.infDist p (euclideanRayLine L : Set EuclideanR2) := by
-  unfold euclideanRayLineProjection
-  letI : Nonempty (euclideanRayLine L) :=
-    ⟨⟨toEuclideanR2 L.anchor, anchor_mem_euclideanRayLine L⟩⟩
-  exact EuclideanGeometry.dist_orthogonalProjection_eq_infDist
-    (euclideanRayLine L) p
 
 /-- If the center of a circle is farther from a ray's supporting line than the
 circle radius, then the circle-ray component is empty.  This is a convenient
@@ -6717,226 +3304,6 @@ theorem euclideanRayCircleSet_empty_of_radius_lt_infDist_rayLine
   rw [dist_comm (toEuclideanR2 M.center) p, hp_sphere] at hle
   linarith
 
-/-- Coordinate determinant criterion for an empty circle-ray component.  If
-the squared perpendicular determinant from the circle center to the ray's
-supporting line is larger than `radius^2 * |direction|^2`, then the line, and
-hence the ray, misses the circle. -/
-theorem euclideanCircleRaySet_empty_of_radius_sq_mul_normSq2_lt_det2_sq
-    {L M : EuclideanLollipop}
-    (hsep :
-      L.radius ^ 2 * normSq2 M.rayDirection <
-        det2 (M.anchor - L.center) M.rayDirection ^ 2) :
-    ∀ p : EuclideanR2, p ∉ euclideanCircleRaySet L M := by
-  intro p hp
-  rcases hp.2 with ⟨t, _ht, hp_eq⟩
-  let x : R2 := M.anchor + t • M.rayDirection
-  have hx_det :
-      det2 (x - L.center) M.rayDirection =
-        det2 (M.anchor - L.center) M.rayDirection := by
-    simpa [x] using
-      det2_line_vadd_sub_right M.anchor L.center M.rayDirection t
-  have hx_dist :
-      distSq2 x L.center = L.radius ^ 2 := by
-    have hp_sphere :
-        dist p (toEuclideanR2 L.center) = L.radius :=
-      EuclideanGeometry.mem_sphere.1 hp.1
-    have hsq :
-        dist p (toEuclideanR2 L.center) ^ 2 = L.radius ^ 2 := by
-      rw [hp_sphere]
-    have hp_to : p = toEuclideanR2 x := by
-      simpa [x] using hp_eq
-    have hsq' :
-        dist (toEuclideanR2 x) (toEuclideanR2 L.center) ^ 2 =
-          L.radius ^ 2 := by
-      simpa [hp_to] using hsq
-    simpa [distSq2_eq_euclidean_dist_sq] using hsq'.symm.symm
-  have hdet_le :
-      det2 (x - L.center) M.rayDirection ^ 2 ≤
-        normSq2 (x - L.center) * normSq2 M.rayDirection :=
-    det2_sq_le_normSq2_mul_normSq2 (x - L.center) M.rayDirection
-  have hnorm :
-      normSq2 (x - L.center) = L.radius ^ 2 := by
-    simpa [distSq2] using hx_dist
-  rw [hx_det, hnorm] at hdet_le
-  exact (not_lt_of_ge hdet_le) hsep
-
-/-- If a ray starts outside a circle and initially points weakly away from the
-circle center, then the half-line ray misses the circle.  Unlike the
-supporting-line separation certificate, this can apply when the full line
-meets the circle behind the ray anchor. -/
-theorem euclideanCircleRaySet_empty_of_radius_sq_lt_anchor_distSq2_of_dot_nonneg
-    {L M : EuclideanLollipop}
-    (hanchor : L.radius ^ 2 < distSq2 M.anchor L.center)
-    (hdot : 0 ≤ dot2 (M.anchor - L.center) M.rayDirection) :
-    ∀ p : EuclideanR2, p ∉ euclideanCircleRaySet L M := by
-  intro p hp
-  rcases hp.2 with ⟨t, ht, hp_eq⟩
-  let x : R2 := M.anchor + t • M.rayDirection
-  have hx_dist :
-      distSq2 x L.center = L.radius ^ 2 := by
-    have hp_sphere :
-        dist p (toEuclideanR2 L.center) = L.radius :=
-      EuclideanGeometry.mem_sphere.1 hp.1
-    have hsq :
-        dist p (toEuclideanR2 L.center) ^ 2 = L.radius ^ 2 := by
-      rw [hp_sphere]
-    have hp_to : p = toEuclideanR2 x := by
-      simpa [x] using hp_eq
-    have hsq' :
-        dist (toEuclideanR2 x) (toEuclideanR2 L.center) ^ 2 =
-          L.radius ^ 2 := by
-      simpa [hp_to] using hsq
-    simpa [distSq2_eq_euclidean_dist_sq] using hsq'.symm.symm
-  have hnorm_nonneg : 0 ≤ normSq2 M.rayDirection := by
-    unfold normSq2 dot2
-    nlinarith [sq_nonneg (M.rayDirection 0),
-      sq_nonneg (M.rayDirection 1)]
-  have hmove_nonneg :
-      0 ≤
-        2 * t * dot2 (M.anchor - L.center) M.rayDirection +
-          t ^ 2 * normSq2 M.rayDirection := by
-    have hfirst :
-        0 ≤ 2 * t * dot2 (M.anchor - L.center) M.rayDirection := by
-      nlinarith
-    have hsecond : 0 ≤ t ^ 2 * normSq2 M.rayDirection := by
-      nlinarith [sq_nonneg t, hnorm_nonneg]
-    nlinarith
-  have hx_expand :=
-    distSq2_vadd_smul_sub M.anchor L.center M.rayDirection t
-  have hx_gt : L.radius ^ 2 < distSq2 x L.center := by
-    rw [show x = M.anchor + t • M.rayDirection by rfl]
-    rw [hx_expand]
-    nlinarith
-  rw [hx_dist] at hx_gt
-  exact (lt_irrefl (L.radius ^ 2)) hx_gt
-
-/-- Symmetric coordinate determinant criterion for an empty ray-circle
-component. -/
-theorem euclideanRayCircleSet_empty_of_radius_sq_mul_normSq2_lt_det2_sq
-    {L M : EuclideanLollipop}
-    (hsep :
-      M.radius ^ 2 * normSq2 L.rayDirection <
-        det2 (L.anchor - M.center) L.rayDirection ^ 2) :
-    ∀ p : EuclideanR2, p ∉ euclideanRayCircleSet L M := by
-  intro p hp
-  rcases hp.1 with ⟨t, _ht, hp_eq⟩
-  let x : R2 := L.anchor + t • L.rayDirection
-  have hx_det :
-      det2 (x - M.center) L.rayDirection =
-        det2 (L.anchor - M.center) L.rayDirection := by
-    simpa [x] using
-      det2_line_vadd_sub_right L.anchor M.center L.rayDirection t
-  have hx_dist :
-      distSq2 x M.center = M.radius ^ 2 := by
-    have hp_sphere :
-        dist p (toEuclideanR2 M.center) = M.radius :=
-      EuclideanGeometry.mem_sphere.1 hp.2
-    have hsq :
-        dist p (toEuclideanR2 M.center) ^ 2 = M.radius ^ 2 := by
-      rw [hp_sphere]
-    have hp_to : p = toEuclideanR2 x := by
-      simpa [x] using hp_eq
-    have hsq' :
-        dist (toEuclideanR2 x) (toEuclideanR2 M.center) ^ 2 =
-          M.radius ^ 2 := by
-      simpa [hp_to] using hsq
-    simpa [distSq2_eq_euclidean_dist_sq] using hsq'.symm.symm
-  have hdet_le :
-      det2 (x - M.center) L.rayDirection ^ 2 ≤
-        normSq2 (x - M.center) * normSq2 L.rayDirection :=
-    det2_sq_le_normSq2_mul_normSq2 (x - M.center) L.rayDirection
-  have hnorm :
-      normSq2 (x - M.center) = M.radius ^ 2 := by
-    simpa [distSq2] using hx_dist
-  rw [hx_det, hnorm] at hdet_le
-  exact (not_lt_of_ge hdet_le) hsep
-
-/-- Symmetric half-line criterion for an empty ray-circle component. -/
-theorem euclideanRayCircleSet_empty_of_radius_sq_lt_anchor_distSq2_of_dot_nonneg
-    {L M : EuclideanLollipop}
-    (hanchor : M.radius ^ 2 < distSq2 L.anchor M.center)
-    (hdot : 0 ≤ dot2 (L.anchor - M.center) L.rayDirection) :
-    ∀ p : EuclideanR2, p ∉ euclideanRayCircleSet L M := by
-  intro p hp
-  rcases hp.1 with ⟨t, ht, hp_eq⟩
-  let x : R2 := L.anchor + t • L.rayDirection
-  have hx_dist :
-      distSq2 x M.center = M.radius ^ 2 := by
-    have hp_sphere :
-        dist p (toEuclideanR2 M.center) = M.radius :=
-      EuclideanGeometry.mem_sphere.1 hp.2
-    have hsq :
-        dist p (toEuclideanR2 M.center) ^ 2 = M.radius ^ 2 := by
-      rw [hp_sphere]
-    have hp_to : p = toEuclideanR2 x := by
-      simpa [x] using hp_eq
-    have hsq' :
-        dist (toEuclideanR2 x) (toEuclideanR2 M.center) ^ 2 =
-          M.radius ^ 2 := by
-      simpa [hp_to] using hsq
-    simpa [distSq2_eq_euclidean_dist_sq] using hsq'.symm.symm
-  have hnorm_nonneg : 0 ≤ normSq2 L.rayDirection := by
-    unfold normSq2 dot2
-    nlinarith [sq_nonneg (L.rayDirection 0),
-      sq_nonneg (L.rayDirection 1)]
-  have hmove_nonneg :
-      0 ≤
-        2 * t * dot2 (L.anchor - M.center) L.rayDirection +
-          t ^ 2 * normSq2 L.rayDirection := by
-    have hfirst :
-        0 ≤ 2 * t * dot2 (L.anchor - M.center) L.rayDirection := by
-      nlinarith
-    have hsecond : 0 ≤ t ^ 2 * normSq2 L.rayDirection := by
-      nlinarith [sq_nonneg t, hnorm_nonneg]
-    nlinarith
-  have hx_expand :=
-    distSq2_vadd_smul_sub L.anchor M.center L.rayDirection t
-  have hx_gt : M.radius ^ 2 < distSq2 x M.center := by
-    rw [show x = L.anchor + t • L.rayDirection by rfl]
-    rw [hx_expand]
-    nlinarith
-  rw [hx_dist] at hx_gt
-  exact (lt_irrefl (M.radius ^ 2)) hx_gt
-
-/-- Coordinate criterion for an empty ray-ray component.  Parallel ray
-directions whose supporting lines have nonzero offset determinant cannot
-share a point. -/
-theorem euclideanRayRaySet_empty_of_det2_directions_eq_zero_of_det2_anchor_sub_ne_zero
-    {L M : EuclideanLollipop}
-    (hparallel : det2 L.rayDirection M.rayDirection = 0)
-    (hoffset : det2 (M.anchor - L.anchor) L.rayDirection ≠ 0) :
-    ∀ p : EuclideanR2, p ∉ euclideanRayRaySet L M := by
-  intro p hp
-  rcases hp.1 with ⟨s, _hs, hpL⟩
-  rcases hp.2 with ⟨t, _ht, hpM⟩
-  rcases exists_smul_eq_of_det2_eq_zero_of_ne_zero
-      L.rayDirection_ne_zero hparallel with ⟨c, hMdir⟩
-  have hpoints :
-      L.anchor + s • L.rayDirection =
-        M.anchor + t • M.rayDirection := by
-    apply toEuclideanR2_injective
-    calc
-      toEuclideanR2 (L.anchor + s • L.rayDirection)
-          = toEuclideanR2 L.anchor + s • toEuclideanR2 L.rayDirection := by
-            simp
-      _ = p := hpL.symm
-      _ = toEuclideanR2 M.anchor + t • toEuclideanR2 M.rayDirection := hpM
-      _ = toEuclideanR2 (M.anchor + t • M.rayDirection) := by
-            simp
-  have hoffset_eq :
-      M.anchor - L.anchor = (s - t * c) • L.rayDirection := by
-    ext i
-    have hi := congr_fun hpoints i
-    simp [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, hMdir] at hi ⊢
-    linarith
-  have hdet_zero :
-      det2 (M.anchor - L.anchor) L.rayDirection = 0 := by
-    rw [hoffset_eq]
-    unfold det2
-    simp [Pi.smul_apply]
-    ring
-  exact hoffset hdet_zero
-
 /-- A concrete certificate that the circle of `L` does not meet the ray of
 `M`, witnessed by separation from the ray's supporting line. -/
 structure CircleRayNoMeetData (L M : EuclideanLollipop) : Type where
@@ -6946,26 +3313,6 @@ structure CircleRayNoMeetData (L M : EuclideanLollipop) : Type where
         (euclideanRayLine M : Set EuclideanR2)
 
 namespace CircleRayNoMeetData
-
-/-- Projection-distance constructor for `CircleRayNoMeetData`, using
-mathlib's theorem that the distance to the orthogonal projection is the
-`Metric.infDist` to the affine subspace. -/
-noncomputable def of_rayLineProjection
-    {L M : EuclideanLollipop}
-    (hsep :
-      L.radius <
-        dist (toEuclideanR2 L.center)
-          (euclideanRayLineProjection M (toEuclideanR2 L.center))) :
-    CircleRayNoMeetData L M where
-  radius_lt_infDist_rayLine := by
-    have hdist :
-        dist (toEuclideanR2 L.center)
-            (euclideanRayLineProjection M (toEuclideanR2 L.center)) =
-          Metric.infDist (toEuclideanR2 L.center)
-            (euclideanRayLine M : Set EuclideanR2) :=
-      dist_euclideanRayLineProjection_eq_infDist M
-        (toEuclideanR2 L.center)
-    simpa [hdist] using hsep
 
 /-- A circle-ray no-meet certificate proves that the lifted circle-ray
 component is empty. -/
@@ -6987,26 +3334,6 @@ structure RayCircleNoMeetData (L M : EuclideanLollipop) : Type where
 
 namespace RayCircleNoMeetData
 
-/-- Projection-distance constructor for `RayCircleNoMeetData`, using
-mathlib's theorem that the distance to the orthogonal projection is the
-`Metric.infDist` to the affine subspace. -/
-noncomputable def of_rayLineProjection
-    {L M : EuclideanLollipop}
-    (hsep :
-      M.radius <
-        dist (toEuclideanR2 M.center)
-          (euclideanRayLineProjection L (toEuclideanR2 M.center))) :
-    RayCircleNoMeetData L M where
-  radius_lt_infDist_rayLine := by
-    have hdist :
-        dist (toEuclideanR2 M.center)
-            (euclideanRayLineProjection L (toEuclideanR2 M.center)) =
-          Metric.infDist (toEuclideanR2 M.center)
-            (euclideanRayLine L : Set EuclideanR2) :=
-      dist_euclideanRayLineProjection_eq_infDist L
-        (toEuclideanR2 M.center)
-    simpa [hdist] using hsep
-
 /-- A ray-circle no-meet certificate proves that the lifted ray-circle
 component is empty. -/
 theorem empty {L M : EuclideanLollipop}
@@ -7016,22 +3343,6 @@ theorem empty {L M : EuclideanLollipop}
     D.radius_lt_infDist_rayLine
 
 end RayCircleNoMeetData
-
-/-- A point in a ray-ray component lies on the affine line of the first ray. -/
-theorem mem_left_anchor_line_of_mem_euclideanRayRaySet
-    {L M : EuclideanLollipop} {p : EuclideanR2}
-    (hp : p ∈ euclideanRayRaySet L M) :
-    p ∈ AffineSubspace.mk' (toEuclideanR2 L.anchor)
-      (ℝ ∙ toEuclideanR2 L.rayDirection) :=
-  mem_anchor_line_of_mem_euclideanRaySet L hp.1
-
-/-- A point in a ray-ray component lies on the affine line of the second ray. -/
-theorem mem_right_anchor_line_of_mem_euclideanRayRaySet
-    {L M : EuclideanLollipop} {p : EuclideanR2}
-    (hp : p ∈ euclideanRayRaySet L M) :
-    p ∈ AffineSubspace.mk' (toEuclideanR2 M.anchor)
-      (ℝ ∙ toEuclideanR2 M.rayDirection) :=
-  mem_anchor_line_of_mem_euclideanRaySet M hp.2
 
 /-- A point in a ray-ray component lies on the named supporting line of the
 first ray. -/
@@ -7125,15 +3436,6 @@ theorem eq_of_mem_euclideanRayRaySet_of_rayLine_ne
   exact hline
     (euclideanRayLine_eq_of_two_mem_euclideanRayRaySet hp₁₂ hp₁ hp₂)
 
-/-- Set-level version: noncoincident ray supporting lines have a subsingleton
-ray-ray component. -/
-theorem euclideanRayRaySet_subsingleton_of_rayLine_ne
-    {L M : EuclideanLollipop}
-    (hline : euclideanRayLine L ≠ euclideanRayLine M) :
-    (euclideanRayRaySet L M).Subsingleton := by
-  intro p₁ hp₁ p₂ hp₂
-  exact eq_of_mem_euclideanRayRaySet_of_rayLine_ne hline hp₁ hp₂
-
 /-- A ray supporting line and a Euclidean sphere have at most two common
 points once two distinct common points have been named. -/
 theorem eq_or_eq_of_mem_euclideanSphere_of_mem_euclideanRayLine_of_two_witnesses
@@ -7203,45 +3505,9 @@ theorem eq_or_eq_of_mem_euclideanRayCircleSet_of_two_witnesses
     (mem_euclideanRayLine_of_mem_euclideanRayCircleSet hp₂)
     (mem_euclideanRayLine_of_mem_euclideanRayCircleSet hp)
 
-/-- A point on a line through the lifted anchor lies on the lifted circle
-exactly when it is the anchor or mathlib's second line/sphere intersection.
-This is the standard mathlib theorem needed for future circle-ray intersection
-counts. -/
-theorem eq_or_eq_secondInter_of_mem_anchor_line_iff_mem_euclideanSphere
-    (L : EuclideanLollipop) {p : EuclideanR2}
-    (hp_line :
-      p ∈ AffineSubspace.mk' (toEuclideanR2 L.anchor)
-        (ℝ ∙ toEuclideanR2 L.rayDirection)) :
-    p = toEuclideanR2 L.anchor ∨
-        p = (euclideanSphere L.center L.radius).secondInter
-          (toEuclideanR2 L.anchor) (toEuclideanR2 L.rayDirection) ↔
-      p ∈ euclideanSphere L.center L.radius := by
-  exact
-    (euclideanSphere L.center L.radius).eq_or_eq_secondInter_of_mem_mk'_span_singleton_iff_mem
-      (anchor_mem_euclideanSphere L) hp_line
-
-/-- Any lifted point lying both on a lollipop ray and on its circle is either
-the anchor or mathlib's second intersection of that line with the circle. -/
-theorem eq_or_eq_secondInter_of_mem_euclideanRaySet_of_mem_euclideanSphere
-    (L : EuclideanLollipop) {p : EuclideanR2}
-    (hp_ray : p ∈ euclideanRaySet L.anchor L.rayDirection)
-    (hp_sphere : p ∈ euclideanSphere L.center L.radius) :
-    p = toEuclideanR2 L.anchor ∨
-      p = (euclideanSphere L.center L.radius).secondInter
-        (toEuclideanR2 L.anchor) (toEuclideanR2 L.rayDirection) := by
-  exact
-    ((eq_or_eq_secondInter_of_mem_anchor_line_iff_mem_euclideanSphere
-      L (mem_anchor_line_of_mem_euclideanRaySet L hp_ray)).2 hp_sphere)
-
 end PrimitiveGeometry
 end TheoremOneManuscript
 end Lollipop
-
-/-!
-Proof component 19: `EndToEnd.Coordinate`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 # Coordinates and normalized bearings for concrete lollipops
@@ -7510,12 +3776,6 @@ end Concrete
 end Lollipop
 
 /-!
-Proof component 20: `EndToEnd.Compactification`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
 # One-point compactification and the robust pair excess
 
 For arbitrary, possibly degenerate arrangements, a finite crossing-point count
@@ -7594,12 +3854,6 @@ theorem regionCount_eq_componentCount_compl {n : ℕ} (A : Arrangement n) :
     regionCount A = componentCount ((occupied A)ᶜ) := by
   rfl
 
-/-- Rational region count as component count of the ordinary occupied
-complement. -/
-theorem regionCountRat_eq_componentCount_compl {n : ℕ} (A : Arrangement n) :
-    regionCountRat A = (componentCount ((occupied A)ᶜ) : ℚ) := by
-  rw [regionCountRat, regionCount_eq_componentCount_compl]
-
 def hatPairIntersection (L M : Lollipop) : Set Sphere2 :=
   hatCarrier L ∩ hatCarrier M
 
@@ -7632,42 +3886,9 @@ def pairExcessTable {n : ℕ} (A : Arrangement n) : Fin n → Fin n → ℚ :=
     (i j : Fin n) : pairExcessTable A i j = pairExcessTable A j i :=
   pairExcess_symm (A i) (A j)
 
-/-- Set-level finite-chart complement identity. -/
-theorem finitePoint_preimage_compl_hatOccupied {n : ℕ} (A : Arrangement n) :
-    finitePoint ⁻¹' (hatOccupied A)ᶜ = (occupied A)ᶜ := by
-  ext x
-  simp
-
-/-- Equivalence between the original free space and the compactified
-complement.  `PlanarTopology` upgrades it to a homeomorphism. -/
-def freeSpaceEquivHatComplement {n : ℕ} (A : Arrangement n) :
-    FreeSpace A ≃ {x : Sphere2 // x ∉ hatOccupied A} where
-  toFun x := ⟨finitePoint x, by simpa using x.property⟩
-  invFun y := by
-    rcases y with ⟨y, hy⟩
-    cases y using OnePoint.rec with
-    | infty => exact False.elim (hy (infinity_mem_hatOccupied A))
-    | coe x =>
-        exact ⟨x, by
-          intro hx
-          exact hy (by
-            simpa [finitePoint] using (finitePoint_mem_hatOccupied_iff A x).2 hx)⟩
-  left_inv x := by ext; rfl
-  right_inv y := by
-    rcases y with ⟨y, hy⟩
-    cases y using OnePoint.rec with
-    | infty => exact False.elim (hy (infinity_mem_hatOccupied A))
-    | coe x => rfl
-
 end EndToEnd
 end Concrete
 end Lollipop
-
-/-!
-Proof component 21: `EndToEnd.ComponentFibers`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 # Connected-component fibre bookkeeping
@@ -7727,18 +3948,6 @@ def inclusionMap {S T : Set X} (hST : S ⊆ T) :
     inclusionMap hST (ConnectedComponents.mk x) =
       ConnectedComponents.mk (inclusion hST x) := by
   simp [inclusionMap]
-
-/-- A component map is surjective once every target point is component-related
-to a point in the source. -/
-theorem inclusionMap_surjective_of_component_meets
-    {S T : Set X} (hST : S ⊆ T)
-    (hmeet : ∀ y : T, ∃ x : S,
-      ConnectedComponents.mk (inclusion hST x) = ConnectedComponents.mk y) :
-    Surjective (inclusionMap hST) := by
-  intro c
-  obtain ⟨y, rfl⟩ := ConnectedComponents.surjective_coe c
-  obtain ⟨x, hx⟩ := hmeet y
-  exact ⟨ConnectedComponents.mk x, by simpa [inclusionMap] using hx⟩
 
 end ComponentMaps
 
@@ -7963,12 +4172,6 @@ end Concrete
 end Lollipop
 
 /-!
-Proof component 22: `EndToEnd.ComponentSplitChain`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
 # Finite chains of one-component splits
 
 This file iterates the quotient-level fibre-count theorem from
@@ -8121,12 +4324,6 @@ end Concrete
 end Lollipop
 
 /-!
-Proof component 23: `EndToEnd.Support`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
 # Shared geometric and finite-component support
 
 This module isolates low-level Euclidean facts used by both the arbitrary
@@ -8218,62 +4415,6 @@ theorem mem_stemLine_of_mem_stem
   simpa [vsub_eq_sub] using
     Submodule.smul_mem (ℝ ∙ L.radial) t
       (Submodule.mem_span_singleton_self L.radial)
-
-theorem stemLine_direction (L : Lollipop) :
-    (stemLine L).direction = ℝ ∙ L.radial := by
-  rw [stemLine]
-  rw [direction_affineSpan, vectorSpan_pair_rev]
-  simp [vsub_eq_sub]
-
-theorem stemLine_ne_of_detPoint_ne_zero
-    {L M : Lollipop} (hdet : detPoint L.radial M.radial ≠ 0) :
-    stemLine L ≠ stemLine M := by
-  intro hline
-  have hdir :
-      ℝ ∙ L.radial = ℝ ∙ M.radial := by
-    have hcongr := congrArg AffineSubspace.direction hline
-    simpa [stemLine_direction] using hcongr
-  have hmem : M.radial ∈ ℝ ∙ L.radial := by
-    rw [hdir]
-    exact Submodule.mem_span_singleton_self M.radial
-  rcases Submodule.mem_span_singleton.mp hmem with ⟨c, hc⟩
-  have hzero : detPoint L.radial M.radial = 0 := by
-    rw [← hc]
-    unfold detPoint
-    simp
-    ring
-  exact hdet hzero
-
-/-- A point that is topologically isolated inside a set. -/
-def IsolatedPoint {X : Type*} [TopologicalSpace X] (S : Set X) (x : X) : Prop :=
-  x ∈ S ∧ ∃ U ∈ 𝓝 x, U ∩ S ⊆ {x}
-
-theorem finite_of_subsingleton_of_mem
-    {α : Type*} {S : Set α} {x : α}
-    (hsub : S.Subsingleton) (hx : x ∈ S) :
-    S.Finite :=
-  (finite_singleton x).subset (by
-    intro y hy
-    exact hsub hy hx)
-
-theorem isolatedPoint_of_mem_finite
-    {X : Type*} [TopologicalSpace X] [T1Space X]
-    {S : Set X} (hS : S.Finite) {x : X} (hx : x ∈ S) :
-    IsolatedPoint S x := by
-  refine ⟨hx, ?_⟩
-  let U : Set X := (S \ {x})ᶜ
-  have hclosed : IsClosed (S \ {x}) := hS.diff.isClosed
-  have hopen : IsOpen U := isOpen_compl_iff.2 hclosed
-  have hxU : x ∈ U := by
-    simp [U]
-  refine ⟨U, hopen.mem_nhds hxU, ?_⟩
-  intro y hy
-  have hyS : y ∈ S := hy.2
-  have hy_not : y ∉ S \ {x} := by simpa [U] using hy.1
-  have hyx : y = x := by
-    by_contra hne
-    exact hy_not ⟨hyS, by simp [hne]⟩
-  simp [hyx]
 
 theorem finite_connectedComponents_of_finite_set
     {X : Type*} [TopologicalSpace X] {S : Set X} (hS : S.Finite) :
@@ -8606,41 +4747,19 @@ def StemCircleTransverseAt (L M : Lollipop) (x : Point) : Prop :=
 def StemStemTransverse (L M : Lollipop) : Prop :=
   detPoint L.radial M.radial ≠ 0
 
-theorem rr_subsingleton_of_transverse
-    {L M : Lollipop} (hdet : StemStemTransverse L M) :
-    (rr L M).Subsingleton := by
-  intro p hp q hq
-  by_contra hpq
-  have hlineL : line[ℝ, p, q] = stemLine L :=
-    affineSpan_pair_eq_of_mem_of_mem_of_ne
-      (mem_stemLine_of_mem_stem hp.1)
-      (mem_stemLine_of_mem_stem hq.1) hpq
-  have hlineM : line[ℝ, p, q] = stemLine M :=
-    affineSpan_pair_eq_of_mem_of_mem_of_ne
-      (mem_stemLine_of_mem_stem hp.2)
-      (mem_stemLine_of_mem_stem hq.2) hpq
-  exact stemLine_ne_of_detPoint_ne_zero hdet (hlineL.symm.trans hlineM)
-
 structure PrimitivePairwiseTransverse (L M : Lollipop) : Prop where
   cc : ∀ x, x ∈ cc L M → CircleCircleTransverseAt L M x
   cr : ∀ x, x ∈ cr L M → StemCircleTransverseAt M L x
   rc : ∀ x, x ∈ rc L M → StemCircleTransverseAt L M x
   rr : (rr L M).Nonempty → StemStemTransverse L M
 
-/-- Genericity sufficient for the exact embedded-graph Euler face formula. -/
+/-- The hypothesis of the equality case of Proposition 2.1: any two lollipops
+meet in finitely many points, and no point lies on three of them. -/
 structure IsGeneric {n : ℕ} (A : Arrangement n) : Prop where
   pair_finite : ∀ i j : Fin n, i ≠ j →
     (pairCrossingSet (A i) (A j)).Finite
-  pair_transverse : ∀ i j : Fin n, i ≠ j →
-    PrimitivePairwiseTransverse (A i) (A j)
-  away_left_anchor : ∀ i j : Fin n, i ≠ j →
-    (A i).anchor ∉ pairCrossingSet (A i) (A j)
-  away_right_anchor : ∀ i j : Fin n, i ≠ j →
-    (A j).anchor ∉ pairCrossingSet (A i) (A j)
   no_triple : ∀ i j k : Fin n, i ≠ j → i ≠ k → j ≠ k →
     pairCrossingSet (A i) (A j) ∩ (A k).carrier = ∅
-  nonparallel_stems : ∀ i j : Fin n, i ≠ j →
-    detPoint (A i).radial (A j).radial ≠ 0
 
 /-- The stem is convex. -/
 theorem stem_convex (L : Lollipop) : Convex ℝ L.stem := by
@@ -8649,22 +4768,6 @@ theorem stem_convex (L : Lollipop) : Convex ℝ L.stem := by
     (convex_Ici (1 : ℝ)).linear_image (LinearMap.id.smulRight L.radial)
   simpa [Lollipop.stemMap, image_image, Function.comp_def] using
     hlin.translate L.center
-
-/-- Every compactified carrier is compact. -/
-theorem isCompact_hatCarrier (L : Lollipop) : IsCompact (hatCarrier L) := by
-  have hclosed : IsClosed (hatCarrier L) := by
-    rw [OnePoint.isClosed_iff_of_mem (infinity_mem_hatCarrier L)]
-    convert L.isClosed_carrier using 1
-    ext x
-    simp [hatCarrier, finiteLift, finitePoint, infinity]
-  exact hclosed.isCompact
-
-/-- Every finite compactified arrangement union is compact. -/
-theorem isCompact_hatOccupied {n : ℕ} (A : Arrangement n) :
-    IsCompact (hatOccupied A) := by
-  classical
-  exact (isCompact_iUnion fun i : Fin n => isCompact_hatCarrier (A i)).union
-    isCompact_singleton
 
 noncomputable def finiteLiftUnionInfinityEquivOption (S : Set Point) :
     ((finiteLift S ∪ ({infinity} : Set Sphere2)) : Set Sphere2) ≃ Option S := by
@@ -8770,7 +4873,6 @@ theorem pairExcessNat_eq_pairCrossingCount_of_finite
     componentCount_finiteLift_union_infinity_sub_one hfinite]
   rfl
 
-
 namespace EuclideanPort
 
 /-- Two distinct planar circles meet in at most two points; equal circles form
@@ -8811,82 +4913,7 @@ theorem ray_ray_components_le_one (L M : Lollipop) :
   have hconv : Convex ℝ (rr L M) := (stem_convex L).inter (stem_convex M)
   exact component_excess_of_convex_finite_chart_le_one hconv
 
-/-- A finite transverse primitive pair has one connected component for every
-finite crossing, plus infinity. -/
-theorem pairExcess_eq_ncard_of_transverse
-    {L M : Lollipop}
-    (hfinite : (pairCrossingSet L M).Finite)
-    (_htrans : PrimitivePairwiseTransverse L M)
-    (_hnoTriple :
-      (Set.univ : Set (Fin 4)).PairwiseDisjoint (fun k : Fin 4 =>
-        match k with
-        | 0 => cc L M
-        | 1 => rc L M
-        | 2 => cr L M
-        | 3 => rr L M)) :
-    pairExcessNat L M = pairCrossingCount L M := by
-  have hhat : hatPairIntersection L M =
-      finiteLift (pairCrossingSet L M) ∪ {infinity} := by
-    ext x
-    cases x using OnePoint.rec with
-    | infty =>
-        simp [hatPairIntersection, hatCarrier, finiteLift, finitePoint, infinity]
-    | coe p =>
-        simp [hatPairIntersection, hatCarrier, pairCrossingSet, finiteLift,
-          finitePoint, infinity]
-  rw [pairExcessNat, hhat,
-    componentCount_finiteLift_union_infinity_sub_one hfinite]
-  rfl
-
-/-- A transverse circle--circle intersection is isolated. -/
-theorem isolated_cc_of_transverse
-    {L M : Lollipop} {x : Point}
-    (hx : x ∈ cc L M) (h : CircleCircleTransverseAt L M x) :
-    IsolatedPoint (cc L M) x := by
-  have hsphere : concreteSphere L ≠ concreteSphere M := by
-    intro hsphere
-    have hcenter : L.center = M.center :=
-      congrArg EuclideanGeometry.Sphere.center hsphere
-    have hzero : detPoint (x - L.center) (x - M.center) = 0 := by
-      rw [hcenter]
-      unfold detPoint
-      ring
-    exact h hzero
-  have hfinite : (cc L M).Finite := by
-    apply finite_of_forall_mem_eq_left_or_right
-    intro a b y ha hb hy hab
-    exact eq_or_eq_of_mem_cc_of_two_witnesses hsphere hab ha hb hy
-  exact isolatedPoint_of_mem_finite hfinite hx
-
-/-- A transverse mixed intersection is isolated. -/
-theorem isolated_rc_of_transverse
-    {L M : Lollipop} {x : Point}
-    (hx : x ∈ rc L M) (_h : StemCircleTransverseAt L M x) :
-    IsolatedPoint (rc L M) x := by
-  exact isolatedPoint_of_mem_finite (finite_ray_circle_intersection L M) hx
-
-/-- A transverse ray--ray point is isolated. -/
-theorem isolated_rr_of_transverse
-    {L M : Lollipop} {x : Point}
-    (hx : x ∈ rr L M) (h : StemStemTransverse L M) :
-    IsolatedPoint (rr L M) x := by
-  exact isolatedPoint_of_mem_finite
-    (finite_of_subsingleton_of_mem (rr_subsingleton_of_transverse h) hx) hx
-
 end EuclideanPort
-
-/-- Finite unions of connected sets sharing a common point are connected. -/
-theorem isConnected_iUnion_of_common
-    {ι X : Type*} [Fintype ι] [TopologicalSpace X]
-    {S : ι → Set X}
-    (hS : ∀ i, IsConnected (S i))
-    (p : X) (hp : ∀ i, p ∈ S i) (i0 : ι) :
-    IsConnected (⋃ i, S i) := by
-  have hInter : (⋂ i : ι, S i).Nonempty := by
-    refine ⟨p, ?_⟩
-    simpa using hp
-  refine ⟨⟨p, Set.mem_iUnion_of_mem i0 (hp i0)⟩, ?_⟩
-  exact isPreconnected_iUnion (s := S) hInter (fun i => (hS i).isPreconnected)
 
 /-- Components of a finite union of sets with a common point are bounded by
 the sum of the non-base components of the pieces. -/
@@ -9118,12 +5145,6 @@ end Concrete
 end Lollipop
 
 /-!
-Proof component 24: `EndToEnd.Insertion`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
 # Insertion bookkeeping for the concrete endpoint
 
 This module records the set-level append operation and connects split-chain
@@ -9238,14 +5259,6 @@ noncomputable def freeSpaceSnocComponentsEquivUnionCompl {n : ℕ}
   connectedComponentsEquivOfHomeomorph
     (freeSpaceSnocHomeomorphUnionCompl A L)
 
-/-- The new complement is a subset of the old complement after inserting a
-carrier. -/
-theorem union_compl_subset_occupied_compl {n : ℕ}
-    (A : Arrangement n) (L : Lollipop) :
-    (occupied A ∪ L.carrier)ᶜ ⊆ (occupied A)ᶜ := by
-  intro x hx hxOld
-  exact hx (Or.inl hxOld)
-
 /-- A finite chain of one-component splits for one insertion.  It runs from
 the new complement to the old complement. -/
 structure InsertionSplitChain {n : ℕ}
@@ -9319,12 +5332,6 @@ end Concrete
 end Lollipop
 
 /-!
-Proof component 25: `EndToEnd.PlanarInsertion`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
 # Ordered insertion reduction for the planar complement inequality
 
 This file isolates a finite prefixArrangement reduction for the remaining planar
@@ -9358,50 +5365,6 @@ theorem prefix_full {n : ℕ} (A : Arrangement n) :
   funext i
   apply congrArg A
   exact Fin.ext rfl
-
-/-- The next occupied prefixArrangement is the old occupied prefixArrangement union the new carrier.
--/
-theorem occupied_prefix_succ {n : ℕ} (A : Arrangement n)
-    {k : ℕ} (hk : k < n) :
-    occupied (prefixArrangement A (k + 1) (Nat.succ_le_of_lt hk)) =
-      occupied (prefixArrangement A k (Nat.le_of_lt hk)) ∪
-        (A ⟨k, hk⟩).carrier := by
-  ext x
-  constructor
-  · intro hx
-    rcases mem_occupied_iff.mp hx with ⟨i, hi⟩
-    by_cases hik : i.1 < k
-    · left
-      apply mem_occupied_iff.mpr
-      let j : Fin k := ⟨i.1, hik⟩
-      refine ⟨j, ?_⟩
-      change x ∈ (A ⟨i.1,
-        i.2.trans_le (Nat.succ_le_of_lt hk)⟩).carrier at hi
-      change x ∈ (A ⟨j.1,
-        j.2.trans_le (Nat.le_of_lt hk)⟩).carrier
-      simpa [j] using hi
-    · right
-      have hieq : i.1 = k := by omega
-      change x ∈ (A ⟨i.1,
-        i.2.trans_le (Nat.succ_le_of_lt hk)⟩).carrier at hi
-      simpa [hieq] using hi
-  · intro hx
-    rcases hx with hx | hx
-    · rcases mem_occupied_iff.mp hx with ⟨i, hi⟩
-      apply mem_occupied_iff.mpr
-      let j : Fin (k + 1) := ⟨i.1, by omega⟩
-      refine ⟨j, ?_⟩
-      change x ∈ (A ⟨i.1,
-        i.2.trans_le (Nat.le_of_lt hk)⟩).carrier at hi
-      change x ∈ (A ⟨j.1,
-        j.2.trans_le (Nat.succ_le_of_lt hk)⟩).carrier
-      simpa [j] using hi
-    · apply mem_occupied_iff.mpr
-      let j : Fin (k + 1) := ⟨k, by omega⟩
-      refine ⟨j, ?_⟩
-      change x ∈ (A ⟨j.1,
-        j.2.trans_le (Nat.succ_le_of_lt hk)⟩).carrier
-      simpa [j] using hx
 
 /-- The next prefixArrangement is the append of the old prefixArrangement by the new lollipop. -/
 theorem prefix_succ_eq_snocArrangement {n : ℕ} (A : Arrangement n)
@@ -9438,10 +5401,6 @@ def OrderedInsertionRegionBound {n : ℕ} (A : Arrangement n) : Prop :=
         (prefixArrangement A (k + 1) (Nat.succ_le_of_lt hk)) ≤
       regionCountRat (prefixArrangement A k (Nat.le_of_lt hk)) +
         TheoremOneManuscript.previousPairAdded (pairExcessTable A) k + 1
-
-/-- Universal form of the remaining ordered insertion theorem. -/
-def PlanarInsertionRegionBoundStatement : Prop :=
-  ∀ {n : ℕ} (A : Arrangement n), OrderedInsertionRegionBound A
 
 /-- Stronger split-chain input for one fixed final arrangement. -/
 def OrderedInsertionSplitChainBound {n : ℕ} (A : Arrangement n) : Prop :=
@@ -9567,34 +5526,10 @@ theorem crossing_excess_le_pairSum_of_orderedInsertion
   have h := regionCountRat_le_pairSum_of_orderedInsertion A hinsert
   linarith
 
-/-- Universal ordered insertion control is sufficient for the
-arbitrary-arrangement planar complement inequality. -/
-theorem crossing_excess_le_pairSum_of_insertion
-    (hinsert : PlanarInsertionRegionBoundStatement) :
-    ∀ {n : ℕ} (A : Arrangement n),
-      regionCountRat A - (n : ℚ) - 1 ≤ pairSum n (pairExcessTable A) := by
-  intro n A
-  exact crossing_excess_le_pairSum_of_orderedInsertion A (hinsert A)
-
-/-- Split-chain control is a stronger route to the same ordered insertion
-statement. -/
-theorem planarInsertionRegionBoundStatement_of_splitChain
-    (hsplit : ∀ {n : ℕ} (A : Arrangement n),
-      OrderedInsertionSplitChainBound A) :
-    PlanarInsertionRegionBoundStatement := by
-  intro n A
-  exact orderedInsertionRegionBound_of_splitChain A (hsplit A)
-
 end PlanarInsertion
 end EndToEnd
 end Concrete
 end Lollipop
-
-/-!
-Proof component 26: `EndToEnd.PlanarTopology`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 # Planar topology boundary
@@ -9635,22 +5570,6 @@ structure PlanarTopologyPorts : Prop where
     ∀ {n : ℕ} {A : Arrangement n}, IsGeneric A →
       regionCountRat A = ((totalCrossingsNat A : ℕ) : ℚ) + (n : ℚ) + 1
 
-/-- Build the planar topology port from local ordered insertion control plus
-the generic Euler equation. -/
-def PlanarTopologyPorts.ofOrderedInsertion
-    (hfinite : ∀ {n : ℕ} (A : Arrangement n),
-      Finite (ConnectedComponents (FreeSpace A)))
-    (hinsert : PlanarInsertion.PlanarInsertionRegionBoundStatement)
-    (hgeneric :
-      ∀ {n : ℕ} {A : Arrangement n}, IsGeneric A →
-        regionCountRat A = ((totalCrossingsNat A : ℕ) : ℚ) + (n : ℚ) + 1) :
-    PlanarTopologyPorts where
-  region_components_finite := hfinite
-  crossing_excess_le_pairSum := by
-    intro n A
-    exact PlanarInsertion.crossing_excess_le_pairSum_of_insertion hinsert A
-  generic_region_eq := hgeneric
-
 /-- Build the planar topology port from universal split-chain insertion data.
 The split chains also prove finiteness of every prefix complement. -/
 def PlanarTopologyPorts.ofSplitChain
@@ -9673,27 +5592,6 @@ def PlanarTopologyPorts.ofSplitChain
       (PlanarInsertion.orderedInsertionRegionBound_of_splitChain A (hsplit A))
   generic_region_eq := hgeneric
 
-theorem region_components_finite_zero (A : Arrangement 0) :
-    Finite (ConnectedComponents (FreeSpace A)) := by
-  have hset : {x : Point | x ∉ occupied A} = univ := by
-    ext x
-    simp [occupied_zero A]
-  have hpre : IsPreconnected ({x : Point | x ∉ occupied A}) := by
-    rw [hset]
-    exact isPreconnected_univ
-  haveI : PreconnectedSpace (FreeSpace A) := Subtype.preconnectedSpace hpre
-  exact .of_subsingleton
-
-theorem crossing_excess_le_pairSum_zero (A : Arrangement 0) :
-    regionCountRat A - (0 : ℚ) - 1 ≤
-      Lollipop.pairSum 0 (pairExcessTable A) := by
-  simp [regionCountRat_zero A, Lollipop.pairSum, Lollipop.pairFinset]
-
-theorem regionCountRat_eq_crossings_add_zero
-    {A : Arrangement 0} (_hA : IsGeneric A) :
-    regionCountRat A = ((totalCrossingsNat A : ℕ) : ℚ) + (0 : ℚ) + 1 := by
-  simp [regionCountRat_zero A, totalCrossingsNat, Lollipop.pairFinset]
-
 /-- Finiteness of concrete complement components, from the planar topology
 package. -/
 theorem region_components_finite (ports : PlanarTopologyPorts)
@@ -9708,22 +5606,9 @@ theorem crossing_excess_le_pairSum (ports : PlanarTopologyPorts)
       Lollipop.pairSum n (pairExcessTable A) :=
   ports.crossing_excess_le_pairSum A
 
-/-- Generic exact region equation in rational form. -/
-theorem regionCountRat_eq_crossings_add (ports : PlanarTopologyPorts)
-    {n : ℕ} {A : Arrangement n} (hA : IsGeneric A) :
-    regionCountRat A = ((totalCrossingsNat A : ℕ) : ℚ) + (n : ℚ) + 1 :=
-  ports.generic_region_eq hA
-
 end EndToEnd
 end Concrete
 end Lollipop
-
-/-!
-The manuscript-facing proposition is repeated here as `CoreStatement` so
-this proof module does not cyclically import its public statement module.
-`Statement.lean` imports this file and exposes the same expression under the
-public name `Statement`.
--/
 
 /-!
 Manuscript Proposition 2.1 (`prop:top-region`): the arbitrary-arrangement
@@ -9741,8 +5626,6 @@ def CoreStatement : Prop :=
       regionCountRat A = ((totalCrossingsNat A : Nat) : Rat) + (n : Rat) + 1)
 
 end Lollipop.Manuscript.Proposition_2_1
-
-/-! The actual numbered proof. -/
 
 namespace Lollipop.Manuscript.Proposition_2_1
 

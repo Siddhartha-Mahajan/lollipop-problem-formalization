@@ -4,18 +4,6 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Tactic
 
 /-!
-This is the substantive proof compilation unit for `Lemma_8_2`.
-All project proof components used below are integrated here or imported
-directly from another manuscript-numbered `Proof.lean` file.
--/
-
-/-!
-Proof component 1: `EndToEnd.Lower.Similarity`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
 # Similarity transport
 
 The local polynomial family is constructed around the standard unit
@@ -163,105 +151,6 @@ theorem image_carrier (S : PlaneSimilarity) (L : Lollipop) :
     refine ⟨S.invFun y, ?_, S.right_inv y⟩
     exact (S.mem_map_carrier_iff L (S.invFun y)).1 (by simpa using hy)
 
-/-- Similarity invariance of finite pair crossing count. -/
-theorem pairCrossingCount_map (S : PlaneSimilarity) (L M : Lollipop) :
-    pairCrossingCount (S.mapLollipop L) (S.mapLollipop M) =
-      pairCrossingCount L M := by
-  unfold pairCrossingCount pairCrossingSet
-  rw [← S.image_carrier L, ← S.image_carrier M]
-  rw [← Set.image_inter (f := S.toFun) S.homeomorph.injective]
-  exact Set.ncard_image_of_injective (L.carrier ∩ M.carrier)
-    S.homeomorph.injective
-
-/-- Compactified carriers are preserved by a plane similarity. -/
-theorem image_hatCarrier (S : PlaneSimilarity) (L : Lollipop) :
-    (Homeomorph.onePointCongr S.homeomorph) '' hatCarrier L =
-      hatCarrier (S.mapLollipop L) := by
-  let hhat : Sphere2 ≃ₜ Sphere2 := Homeomorph.onePointCongr S.homeomorph
-  ext y
-  constructor
-  · rintro ⟨x, hx, rfl⟩
-    cases x using OnePoint.rec with
-    | infty =>
-        exact infinity_mem_hatCarrier (S.mapLollipop L)
-    | coe p =>
-        have hp : p ∈ L.carrier := by
-          simpa [finitePoint] using
-            (finitePoint_mem_hatCarrier_iff L p).1 hx
-        change finitePoint (S.homeomorph p) ∈ hatCarrier (S.mapLollipop L)
-        simpa [hhat, finitePoint, homeomorph] using
-          (finitePoint_mem_hatCarrier_iff (S.mapLollipop L) (S.toFun p)).2
-            ((S.mem_map_carrier_iff L p).2 hp)
-  · intro hy
-    cases y using OnePoint.rec with
-    | infty =>
-        exact ⟨infinity, infinity_mem_hatCarrier L, by simp [infinity]⟩
-    | coe p =>
-        have hp : p ∈ (S.mapLollipop L).carrier := by
-          simpa [finitePoint] using
-            (finitePoint_mem_hatCarrier_iff (S.mapLollipop L) p).1 hy
-        refine ⟨finitePoint (S.invFun p), ?_, ?_⟩
-        · exact (finitePoint_mem_hatCarrier_iff L (S.invFun p)).2
-            ((S.mem_map_carrier_iff L (S.invFun p)).1
-              (by simpa [S.right_inv p] using hp))
-        · change finitePoint (S.homeomorph (S.invFun p)) = finitePoint p
-          simp [finitePoint, homeomorph, S.right_inv]
-
-/-- Similarity invariance of robust pair excess. -/
-theorem pairExcessNat_map (S : PlaneSimilarity) (L M : Lollipop) :
-    pairExcessNat (S.mapLollipop L) (S.mapLollipop M) = pairExcessNat L M := by
-  let hhat : Sphere2 ≃ₜ Sphere2 := Homeomorph.onePointCongr S.homeomorph
-  have hset : hhat '' hatPairIntersection L M =
-      hatPairIntersection (S.mapLollipop L) (S.mapLollipop M) := by
-    rw [hatPairIntersection, hatPairIntersection,
-      Set.image_inter (f := hhat) hhat.injective,
-      image_hatCarrier S L, image_hatCarrier S M]
-  let eSet : hatPairIntersection L M ≃ₜ
-      hatPairIntersection (S.mapLollipop L) (S.mapLollipop M) :=
-    (hhat.image (hatPairIntersection L M)).trans (Homeomorph.setCongr hset)
-  unfold pairExcessNat componentCount
-  exact congrArg (fun k : ℕ => k - 1)
-    (Nat.card_congr (connectedComponentsEquivOfHomeomorph eSet).symm)
-
-/-- Image arrangement. -/
-def mapArrangement {n : ℕ} (S : PlaneSimilarity) (A : Arrangement n) :
-    Arrangement n := fun i => S.mapLollipop (A i)
-
-/-- Similarities carry the occupied set of an arrangement to the occupied set
-of the image arrangement. -/
-theorem image_occupied {n : ℕ} (S : PlaneSimilarity) (A : Arrangement n) :
-    S.toFun '' occupied A = occupied (S.mapArrangement A) := by
-  ext y
-  constructor
-  · rintro ⟨x, hx, rfl⟩
-    rcases mem_occupied_iff.1 hx with ⟨i, hxi⟩
-    exact mem_occupied_iff.2
-      ⟨i, (S.mem_map_carrier_iff (A i) x).2 hxi⟩
-  · intro hy
-    rcases mem_occupied_iff.1 hy with ⟨i, hyi⟩
-    refine ⟨S.invFun y, ?_, S.right_inv y⟩
-    exact mem_occupied_iff.2
-      ⟨i, (S.mem_map_carrier_iff (A i) (S.invFun y)).1
-        (by simpa [mapArrangement, S.right_inv y] using hyi)⟩
-
-/-- Similarity preserves regions. -/
-theorem regionCount_map {n : ℕ} (S : PlaneSimilarity) (A : Arrangement n) :
-    regionCount (S.mapArrangement A) = regionCount A := by
-  have hcompl :
-      S.toFun '' ((occupied A)ᶜ : Set Point) =
-        (occupied (S.mapArrangement A))ᶜ := by
-    calc
-      S.toFun '' ((occupied A)ᶜ : Set Point) =
-          (S.toFun '' occupied A)ᶜ :=
-        Set.image_compl_eq (f := S.toFun) S.homeomorph.bijective
-      _ = (occupied (S.mapArrangement A))ᶜ := by
-        rw [image_occupied]
-  let e : FreeSpace A ≃ₜ FreeSpace (S.mapArrangement A) :=
-    (S.homeomorph.image ((occupied A)ᶜ : Set Point)).trans
-      (Homeomorph.setCongr hcompl)
-  unfold regionCount
-  exact Nat.card_congr (connectedComponentsEquivOfHomeomorph e).symm
-
 end PlaneSimilarity
 
 /-- Standard unit lollipop. -/
@@ -386,12 +275,6 @@ end Concrete
 end Lollipop
 
 /-!
-Proof component 2: `EndToEnd.Lower.PairChamber`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
 # Strict pair chambers
 
 The lower construction is controlled by a finite list of strict polynomial
@@ -465,12 +348,6 @@ def lollipopCoordinates (L : Lollipop) : Point × Point :=
     (hf : Continuous f) :
     Continuous (fun x => (f x).radius) :=
   continuous_lollipop_radius.comp hf
-
-@[continuity, fun_prop] theorem continuous_lollipop_unitRadial_comp
-    {X : Type*} [TopologicalSpace X] {f : X → Lollipop}
-    (hf : Continuous f) :
-    Continuous (fun x => (f x).unitRadial) :=
-  continuous_lollipop_unitRadial.comp hf
 
 /-- Squared Euclidean norm, written polynomially. -/
 def normSqPoint (x : Point) : ℝ := dotPoint x x
@@ -852,16 +729,6 @@ def RealizesStrictPairCode
     (code : StrictPairCode) (L M : Lollipop) : Prop :=
   (L, M) ∈ strictPairChamberSet code
 
-@[simp] theorem mem_strictPairChamberSet
-    (code : StrictPairCode) (p : Lollipop × Lollipop) :
-    p ∈ strictPairChamberSet code ↔
-      0 < circleOuterMargin p.1 p.2 ∧
-      0 < circleInnerMargin p.1 p.2 ∧
-      code.leftRayRightCircle.Realized p.1 p.2 ∧
-      code.rightRayLeftCircle.Realized p.2 p.1 ∧
-      RayRayCodeRealized code.rayRay p.1 p.2 := by
-  rfl
-
 /-- Swapping the two lollipops swaps the two mixed codes. -/
 def StrictPairCode.swap (code : StrictPairCode) : StrictPairCode :=
   ⟨code.rightRayLeftCircle, code.leftRayRightCircle, code.rayRay⟩
@@ -935,22 +802,9 @@ private theorem dotPoint_perpPoint_self (u : Point) :
   simp [perpPoint, R2.toPoint, dotPoint]
   ring
 
-private theorem dotPoint_self_perpPoint (u : Point) :
-    dotPoint (perpPoint u) u = 0 := by
-  rw [dotPoint_comm, dotPoint_perpPoint_self]
-
 private theorem normSqPoint_perpPoint (u : Point) :
     normSqPoint (perpPoint u) = normSqPoint u := by
   simp [perpPoint, R2.toPoint, normSqPoint, dotPoint]
-  ring
-
-private theorem detPoint_self_perpPoint (u : Point) :
-    detPoint u (perpPoint u) = normSqPoint u := by
-  simp [perpPoint, R2.toPoint, detPoint, normSqPoint, dotPoint]
-
-private theorem detPoint_self (u : Point) :
-    detPoint u u = 0 := by
-  simp [detPoint]
   ring
 
 private theorem detPoint_smul_add_smul_perp
@@ -961,11 +815,6 @@ private theorem detPoint_smul_add_smul_perp
 
 private theorem detPoint_smul_left (a : ℝ) (u v : Point) :
     detPoint (a • u) v = a * detPoint u v := by
-  simp [detPoint]
-  ring
-
-private theorem detPoint_smul_right (a : ℝ) (u v : Point) :
-    detPoint u (a • v) = a * detPoint u v := by
   simp [detPoint]
   ring
 
@@ -989,18 +838,6 @@ private theorem normSqPoint_add_of_dot_zero
   have hsym : dotPoint v u = 0 := by simpa [dotPoint_comm] using h
   simp [normSqPoint, dotPoint] at h hsym ⊢
   nlinarith
-
-private theorem normSqPoint_sub_of_dot_zero
-    {u v : Point} (h : dotPoint u v = 0) :
-    normSqPoint (u - v) = normSqPoint u + normSqPoint v := by
-  have hneg : dotPoint u (-v) = 0 := by
-    have h' : u 0 * v 0 + u 1 * v 1 = 0 := by
-      simpa [dotPoint] using h
-    simp [dotPoint]
-    nlinarith
-  have hnorm_neg : normSqPoint (-v) = normSqPoint v := by
-    simpa using normSqPoint_smul (-1) v
-  rw [sub_eq_add_neg, normSqPoint_add_of_dot_zero hneg, hnorm_neg]
 
 private theorem similarityTo_unit_sq (Q : Lollipop) :
     Q.unitRadial 0 ^ 2 + Q.unitRadial 1 ^ 2 = 1 :=
@@ -2547,7 +2384,6 @@ theorem exists_pair_chamber_neighborhood
     intro L' hL' M' hM'
     exact hsub ⟨hL', hM'⟩⟩
 
-
 /-! ### General strict pair chambers
 
 Manuscript Lemma 8.2 allows every circle pair that is neither tangent nor
@@ -2600,18 +2436,6 @@ def generalStrictPairChamberSet (code : GeneralStrictPairCode) :
 def GeneralRealizesStrictPairCode
     (code : GeneralStrictPairCode) (L M : Lollipop) : Prop :=
   (L, M) ∈ generalStrictPairChamberSet code
-
-/-- Circles that are neither tangent nor coincident realize exactly one of
-the three strict circle alternatives.  (Tangency and coincidence are exactly
-the vanishing of one of the two margins.) -/
-theorem exists_circleCode_of_margins_ne_zero {L M : Lollipop}
-    (hout : circleOuterMargin L M ≠ 0) (hin : circleInnerMargin L M ≠ 0) :
-    ∃ code : CircleCode, code.Realized L M := by
-  rcases lt_or_gt_of_ne hout with hout | hout
-  · exact ⟨.apart, hout⟩
-  · rcases lt_or_gt_of_ne hin with hin | hin
-    · exact ⟨.nested, hin⟩
-    · exact ⟨.cross, hout, hin⟩
 
 /-- A common point of the two circles forces both margins to be nonnegative. -/
 theorem circleMargins_nonneg_of_mem_cc {L M : Lollipop} {x : Point}
@@ -2747,13 +2571,6 @@ end Concrete
 end Lollipop
 
 /-!
-The manuscript-facing proposition is repeated here as `CoreStatement` so
-this proof module does not cyclically import its public statement module.
-`Statement.lean` imports this file and exposes the same expression under the
-public name `Statement`.
--/
-
-/-!
 Manuscript Lemma 8.2 (`lem:chamber`): a realized strict pair code persists on
 an open product neighborhood.
 -/
@@ -2773,8 +2590,6 @@ abbrev CoreStatement (code : GeneralStrictPairCode) (L M : Concrete.Lollipop) : 
         (rr L' M').ncard = (rr L M).ncard
 
 end Lollipop.Manuscript.Lemma_8_2
-
-/-! The actual numbered proof. -/
 
 namespace Lollipop.Manuscript.Lemma_8_2
 

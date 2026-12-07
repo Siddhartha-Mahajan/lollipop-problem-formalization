@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.Carrier.Defs
 import Lollipop.Topology.Carrier.Defs2
 import Lollipop.Topology.Carrier.CircleCollars

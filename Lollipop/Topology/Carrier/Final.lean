@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.Carrier.Defs
 import Lollipop.Topology.Carrier.Defs2
 import Lollipop.Topology.Carrier.CircleCollars
@@ -193,7 +193,7 @@ theorem exists_exactChain (L : Lollipop) {D : Set Point} (hD : IsClosed D) (hArc
 open InsertionFan PlanarInsertion
 
 
-/-- Finite component count of an insertion fan (ported from the archive). -/
+/-- Finite component count of an insertion fan. -/
 theorem finite_connectedComponents_insertionFan
     {n : ℕ} (A : Arrangement n) (k : ℕ) (hk : k < n) :
     Finite

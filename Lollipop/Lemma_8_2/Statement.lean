@@ -23,4 +23,7 @@ abbrev Statement (code : GeneralStrictPairCode) (L M : Concrete.Lollipop) : Prop
         (cr L' M').ncard = (cr L M).ncard /\
         (rr L' M').ncard = (rr L M).ncard
 
+theorem holds (code : GeneralStrictPairCode) (L M : Concrete.Lollipop) :
+    Statement code L M := proof code L M
+
 end Lollipop.Manuscript.Lemma_8_2

@@ -19,4 +19,8 @@ abbrev Statement {V : Type u} [Fintype V] [DecidableEq V]
       orderedRelWeight x G.Adj <=
         (totalWeightNat x : Rat) ^ 2 - partitionSquareWeight x p
 
+theorem holds {V : Type u} [Fintype V] [DecidableEq V] (x : V → Nat)
+    (G : SimpleGraph V) [DecidableRel G.Adj] (r : Nat) : Statement x G r :=
+  proof x G r
+
 end Lollipop.Manuscript.Lemma_6_1

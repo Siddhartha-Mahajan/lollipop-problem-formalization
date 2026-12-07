@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.Carrier.Defs
 import Lollipop.Topology.Carrier.Defs2
 import Lollipop.Topology.Carrier.CircleCollars
@@ -84,8 +84,6 @@ theorem assemble (L : Lollipop) {D E U S₁ S₂ : Set Point} (hELp : E ⊆ L.ca
       hC.pre₁ hC.pre₂ hS₁K hS₂K hS₁O hS₂O hcover hs₁ hs₂ (hsep' _ _ hs₁ hs₂) hsep').active_injective
     (Collar.localizedExactEdgeStepOfCollars L hELp hD hE hz₀E hz₀D hloc hC.isOpen_U hEU
       hC.pre₁ hC.pre₂ hS₁K hS₂K hS₁O hS₂O hcover hs₁ hs₂ (hsep' _ _ hs₁ hs₂) hsep').active_surjective⟩
-
-
 
 /-- Germ with the extra information `N₁ ⊆ N`, `N₂ ⊆ N`. -/
 structure Germ' (E S₁ S₂ U γ : Set Point) : Prop where
@@ -190,7 +188,6 @@ theorem circle_collars' (L : Lollipop) {D : Set Point} (hD : IsClosed D)
       rcases lt_or_gt_of_ne hne with h | h
       · exact Or.inl ⟨(θ, u), ⟨hθ, hu.1, h⟩, rfl⟩
       · exact Or.inr ⟨(θ, u), ⟨hθ, h, hu.2⟩, rfl⟩
-
 
 end CircleSec
 
@@ -329,10 +326,7 @@ theorem ray_collars' (L : Lollipop) {D : Set Point} (hD : IsClosed D)
   exact hG _ isOpen_Ioo ordConnected_Ioo ⟨τ₀, by constructor <;> linarith⟩
     (fun x hx => lt_trans hsub hx.1)
 
-
 end StemSec
-
-
 
 /-! ### Lifting helpers -/
 
@@ -540,7 +534,6 @@ theorem ray_core (L : Lollipop) {D : Set Point} (hD : IsClosed D) (hArc : ArcCon
     (fun x hx hxE => hcov x hx (fun h => hxE (by simpa using h)))
   rw [setOf_lift_inf] at key
   exact key
-
 
 /-! ### Circle periodicity helpers -/
 
@@ -829,7 +822,6 @@ theorem gap_exact_split (L : Lollipop) {D : Set Point} (hD : IsClosed D)
   | circle hαβ hβ hopen hend => exact GapSplitAux.gap_circle L hD hArc hM hαβ hβ hopen hend
   | seg hs hst hopen hend => exact GapSplitAux.gap_seg L hD hArc hM hs hst hopen hend
   | ray hs hopen hend => exact GapSplitAux.gap_ray L hD hArc hM hs hopen hend
-
 
 end Pieces
 end EndToEnd

@@ -5,18 +5,6 @@ import Mathlib.Data.Sym.Sym2
 import Mathlib.Tactic
 
 /-!
-This is the substantive proof compilation unit for `Lemma_6_1`.
-All project proof components used below are integrated here or imported
-directly from another manuscript-numbered `Proof.lean` file.
--/
-
-/-!
-Proof component 1: `ColoredTuran.WeightedTuran`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
 Weighted Turan algebra for the blocker step.
 
 This file does not prove the weighted Turan extremal theorem itself.  It
@@ -266,27 +254,6 @@ theorem weightedEdgeMass_ge_of_complement_le_partition
   rw [hoff] at hsplit
   nlinarith
 
-/-- A checkable partition certificate for the weighted Turan complement
-bound: if every complement edge crosses `p`, then its ordered mass is bounded
-by `n^2 - partitionSquareWeight x p`.
-
-This is only a sufficient condition.  The weighted Turan theorem used in the
-manuscript is stronger: it supplies the same numeric bound for every
-`K_{r+1}`-free complement, even when that complement is not itself colored by
-the minimizing partition. -/
-theorem orderedRelWeight_complement_le_of_crosses_partition
-    (x : V → Nat) (R : V → V → Prop) [DecidableRel R] (p : V → κ)
-    (hcross : ∀ v w, v ≠ w ∧ ¬ R v w → p v ≠ p w) :
-    orderedRelWeight x (fun v w : V => v ≠ w ∧ ¬ R v w) ≤
-      (totalWeightNat x : Rat)^2 - partitionSquareWeight x p := by
-  have hle :=
-    orderedRelWeight_le_of_imp x
-      (fun v w : V => v ≠ w ∧ ¬ R v w)
-      (fun v w : V => p v ≠ p w)
-      hcross
-  rw [orderedRelWeight_partition_ne] at hle
-  exact hle
-
 /-- The `Fin 3` partition square is the row-square side of the intersection
 matrix. -/
 theorem partitionSquareWeight_fin3_eq_rowSq_partitionMatrixNat
@@ -313,12 +280,6 @@ theorem partitionSquareWeight_fin4_eq_colSq_partitionMatrixNat
 
 end TheoremOneEndToEnd
 end Lollipop
-
-/-!
-Proof component 2: `ColoredTuran.WeightedTuranTheorem`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 Weighted Turan theorem infrastructure.
@@ -390,14 +351,6 @@ theorem simpleGraphWeightedDegree_eq_sum
   intro w _hw
   by_cases h : G.Adj v w <;> simp [h]
 
-theorem simpleGraphWeightedDegree_eq_neighborFinset
-    (x : V → Nat) (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) :
-    simpleGraphWeightedDegree x G v =
-      ∑ w ∈ G.neighborFinset v, (x w : Rat) := by
-  rw [simpleGraphWeightedDegree_eq_sum x G v]
-  rw [SimpleGraph.neighborFinset_eq_filter]
-  rw [Finset.sum_filter]
-
 theorem weightedAdjacencySum_eq_mul_weightedDegree
     (x : V → Nat) (G : SimpleGraph V) [DecidableRel G.Adj]
     (c : Rat) (v : V) :
@@ -430,27 +383,6 @@ theorem replaceVertex_row_t_of_not_adj
   · subst w
     simp [SimpleGraph.replaceVertex, hn]
   · by_cases h : G.Adj s w <;> simp [SimpleGraph.replaceVertex, hwt, h]
-
-theorem replaceVertex_col_t_of_not_adj
-    (x : V → Nat) (G : SimpleGraph V) [DecidableRel G.Adj]
-    {s t : V} (hn : ¬ G.Adj s t) :
-    (∑ v : V,
-      if (G.replaceVertex s t).Adj v t then (x v : Rat) * (x t : Rat) else 0) =
-      (x t : Rat) * simpleGraphWeightedDegree x G s := by
-  classical
-  rw [← weightedAdjacencySum_eq_mul_weightedDegree x G (x t : Rat) s]
-  apply Finset.sum_congr rfl
-  intro v _hv
-  by_cases hvt : v = t
-  · subst v
-    simp [SimpleGraph.replaceVertex, hn]
-  · by_cases h : G.Adj v s
-    · have hs : G.Adj s v := h.symm
-      simp [SimpleGraph.replaceVertex, hvt, h, hs, mul_comm]
-    · have hs : ¬ G.Adj s v := by
-        intro hsv
-        exact h hsv.symm
-      simp [SimpleGraph.replaceVertex, hvt, h, hs]
 
 theorem orderedRelWeight_split_vertex
     (x : V → Nat) (R : V → V → Prop) [DecidableRel R] (t : V) :
@@ -621,35 +553,6 @@ theorem orderedRelWeight_replaceVertex_of_not_adj
   simp only [rowRep, rowG, loss, gain] at hrows hrowTRep hrowTG hloss hgain ⊢
   rw [hrowTRep, hrowTG, hrows, hloss, hgain]
   ring
-
-/-- A proper coloring bounds the weighted edge mass by the mass crossing the
-corresponding color partition. -/
-theorem orderedRelWeight_le_partition_of_coloring
-    {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (x : V → Nat) (G : SimpleGraph V) [DecidableRel G.Adj]
-    (C : G.Coloring κ) :
-    orderedRelWeight x G.Adj ≤
-      (totalWeightNat x : Rat)^2 - partitionSquareWeight x (fun v : V => C v) := by
-  classical
-  have hle :=
-    orderedRelWeight_le_of_imp x G.Adj
-      (fun v w : V => C v ≠ C w)
-      (by
-        intro v w hvw
-        exact C.valid hvw)
-  rw [orderedRelWeight_partition_ne] at hle
-  exact hle
-
-/-- A colorable graph admits a partition whose crossing mass bounds its
-weighted edge mass. -/
-theorem exists_partition_bound_of_colorable
-    (x : V → Nat) (G : SimpleGraph V) [DecidableRel G.Adj] {r : Nat}
-    (hc : G.Colorable r) :
-    ∃ p : V → Fin r,
-      orderedRelWeight x G.Adj ≤
-        (totalWeightNat x : Rat)^2 - partitionSquareWeight x p := by
-  rcases hc with ⟨C⟩
-  exact ⟨fun v : V => C v, orderedRelWeight_le_partition_of_coloring x G C⟩
 
 /-- Ordered weighted edge mass of a simple graph, with decidability hidden
 behind `classical`. -/
@@ -1030,62 +933,6 @@ theorem exists_partition_bound_of_cliqueFree
     simpleGraphOrderedWeight_eq_orderedRelWeight x H] at hle
   exact le_trans hle hp
 
-/-- Summing unordered edge weights over the incidence set at `v` is the same
-as summing `x_v x_w` over the neighbor set of `v`. -/
-theorem sum_sym2Weight_incidenceSet
-    (x : V → Nat) (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) :
-    (∑ e : G.incidenceSet v, sym2Weight x e.1) =
-      ∑ w : G.neighborSet v, (x v : Rat) * (x w.1 : Rat) := by
-  classical
-  let f : G.incidenceSet v ≃ G.neighborSet v :=
-    G.incidenceSetEquivNeighborSet v
-  symm
-  exact Fintype.sum_equiv f.symm
-    (fun w : G.neighborSet v => (x v : Rat) * (x w.1 : Rat))
-    (fun e : G.incidenceSet v => sym2Weight x e.1) (by
-      intro w
-      simp [f, SimpleGraph.incidenceSetEquivNeighborSet])
-
-/-- Version of `sum_sym2Weight_incidenceSet` using explicit set-builder
-subtypes, matching `Finset.sum_toFinset_eq_subtype`. -/
-theorem sum_sym2Weight_incidenceSubtype
-    (x : V → Nat) (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) :
-    (∑ e : {e // e ∈ G.incidenceSet v}, sym2Weight x e.1) =
-      ∑ w : {w // w ∈ G.neighborSet v}, (x v : Rat) * (x w.1 : Rat) := by
-  classical
-  let f : {e // e ∈ G.incidenceSet v} ≃ {w // w ∈ G.neighborSet v} :=
-    G.incidenceSetEquivNeighborSet v
-  symm
-  exact Fintype.sum_equiv f.symm
-    (fun w : {w // w ∈ G.neighborSet v} =>
-      (x v : Rat) * (x w.1 : Rat))
-    (fun e : {e // e ∈ G.incidenceSet v} => sym2Weight x e.1) (by
-      intro w
-      simp [f, SimpleGraph.incidenceSetEquivNeighborSet])
-
-theorem sum_sym2Weight_neighborImage
-    (x : V → Nat) (G : SimpleGraph V) [DecidableRel G.Adj]
-    (s t : V) :
-    ∑ e ∈ (G.neighborFinset s).image (fun w => s(w, t)),
-        sym2Weight x e =
-      (x t : Rat) * simpleGraphWeightedDegree x G s := by
-  classical
-  rw [simpleGraphWeightedDegree_eq_neighborFinset, Finset.mul_sum]
-  rw [Finset.sum_image]
-  · apply Finset.sum_congr rfl
-    intro w hw
-    simp [sym2Weight_mk]
-    ring_nf
-  · intro a ha b hb hab
-    change s(a, t) = s(b, t) at hab
-    rw [Sym2.eq_iff] at hab
-    rcases hab with ⟨hab, _⟩ | ⟨hat, htb⟩
-    · exact hab
-    · subst a
-      subst b
-      have ht_neigh : t ∈ G.neighborFinset s := ha
-      rw [SimpleGraph.mem_neighborFinset] at ht_neigh
-
 /-- A graph is weighted-extremal for property `P` if it satisfies `P` and
 maximizes weighted edge mass among all graphs on the same weighted vertex
 set satisfying `P`. -/
@@ -1105,53 +952,10 @@ theorem prop
     P G :=
   h.1
 
-theorem edgeWeight_le
-    {x : V → Nat} {G H : SimpleGraph V} {P : SimpleGraph V → Prop}
-    (h : IsWeightedExtremal x G P) (hH : P H) :
-    simpleGraphEdgeWeight x H ≤ simpleGraphEdgeWeight x G :=
-  h.2 hH
-
 end IsWeightedExtremal
-
-/-- Existence of a weighted-extremal graph for any satisfiable property on a
-finite vertex set. -/
-theorem exists_isWeightedExtremal_of_exists
-    (x : V → Nat) (P : SimpleGraph V → Prop)
-    (hex : ∃ G : SimpleGraph V, P G) :
-    ∃ G : SimpleGraph V, ∃ _ : DecidableRel G.Adj,
-      IsWeightedExtremal x G P := by
-  classical
-  obtain ⟨G₀, hG₀⟩ := hex
-  obtain ⟨G, hGmem, hmax⟩ :=
-    Finset.exists_max_image
-      ({G : SimpleGraph V | P G} : Finset (SimpleGraph V))
-      (fun G : SimpleGraph V =>
-        simpleGraphEdgeWeight x G)
-      ⟨G₀, by simp [hG₀]⟩
-  refine ⟨G, inferInstanceAs (DecidableRel G.Adj), ?_⟩
-  constructor
-  · exact (Finset.mem_filter.mp hGmem).2
-  · intro H hH
-    exact hmax H (Finset.mem_filter.mpr ⟨Finset.mem_univ H, hH⟩)
-
-/-- Weighted-extremal `K_{r+1}`-free graphs exist when `r > 0`. -/
-theorem exists_isWeightedTuranExtremal
-    (x : V → Nat) {r : Nat} (hr : 0 < r) :
-    ∃ G : SimpleGraph V, ∃ _ : DecidableRel G.Adj,
-      IsWeightedExtremal x G (fun H : SimpleGraph V => H.CliqueFree (r + 1)) := by
-  classical
-  apply exists_isWeightedExtremal_of_exists
-  exact ⟨⊥, SimpleGraph.cliqueFree_bot (by omega)⟩
 
 end TheoremOneEndToEnd
 end Lollipop
-
-/-!
-The manuscript-facing proposition is repeated here as `CoreStatement` so
-this proof module does not cyclically import its public statement module.
-`Statement.lean` imports this file and exposes the same expression under the
-public name `Statement`.
--/
 
 /-!
 Manuscript Lemma 6.1 (`lem:weighted-turan`), in the equivalent ordered-edge
@@ -1173,8 +977,6 @@ abbrev CoreStatement {V : Type u} [Fintype V] [DecidableEq V]
         (totalWeightNat x : Rat) ^ 2 - partitionSquareWeight x p
 
 end Lollipop.Manuscript.Lemma_6_1
-
-/-! The actual numbered proof. -/
 
 namespace Lollipop.Manuscript.Lemma_6_1
 

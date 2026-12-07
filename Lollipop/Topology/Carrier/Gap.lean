@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.Carrier.Defs
 import Lollipop.Topology.Carrier.Defs2
 import Lollipop.Topology.Carrier.CircleCollars
@@ -304,7 +304,6 @@ theorem leaf_bijective (L : Lollipop) {D : Set Point} (hD : IsClosed D)
       ⟨⟨y.1, mem_connectedComponentIn hyD⟩, isPreconnected_connectedComponentIn⟩
     exact ComponentLifting.connectedComponents_mk_eq_of_isConnected_subset hOconn hOK
       (mem_connectedComponentIn hyD) hmem
-
 
 end Pieces
 end EndToEnd

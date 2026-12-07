@@ -1,4 +1,4 @@
-import Lollipop.Lemma_8_5.Proof
+import Lollipop.Lemma_8_4.Proof
 import Lollipop.Topology.LocalFiltration
 import Mathlib.Tactic
 
@@ -95,7 +95,6 @@ theorem exists_collar_point_in_component
   rcases hcover w hwU hwO hwE with h1 | h2
   · exact Or.inl ⟨w, h1, hwW⟩
   · exact Or.inr ⟨w, h2, hwW⟩
-
 
 /-- Membership in a relative connected component gives equality in the
 connected-component quotient of the subtype. -/
@@ -218,25 +217,6 @@ theorem collarClassifier_injective
     · exact absurd h h1'
     rw [← hsc, ← hsc']
     exact hS₂eq s s' hs hs'
-
-/-- Bounded one-edge step from two collars. -/
-def localizedEdgeStepOfCollars
-    {D E U S₁ S₂ : Set Point} (hD : IsClosed D) (hE : IsClosed E)
-    {z₀ : Point} (hz₀E : z₀ ∈ E) (hz₀D : z₀ ∉ D)
-    (hloc : ∀ z ∈ E, z ∉ D → z ∈ connectedComponentIn Dᶜ z₀)
-    (hU : IsOpen U)
-    (hEU : ∀ z ∈ E, z ∈ connectedComponentIn Dᶜ z₀ → z ∈ U)
-    (hS₁ : IsPreconnected S₁) (hS₂ : IsPreconnected S₂)
-    (hS₁K : S₁ ⊆ (D ∪ E)ᶜ) (hS₂K : S₂ ⊆ (D ∪ E)ᶜ)
-    (hcover : ∀ x ∈ U, x ∈ connectedComponentIn Dᶜ z₀ → x ∉ E →
-      x ∈ S₁ ∨ x ∈ S₂) :
-    LocalFiltration.LocalizedEdgeStep D E where
-  active := ConnectedComponents.mk (⟨z₀, hz₀D⟩ : (Dᶜ : Set Point))
-  localized := fun z hzE hzD =>
-    mk_eq_of_mem_connectedComponentIn hz₀D (hloc z hzE hzD)
-  activeClassifier := collarClassifier hS₁K _
-  active_injective := collarClassifier_injective hD hE hz₀E hz₀D hU hEU hS₁ hS₂
-    hS₁K hS₂K hcover
 
 /-- Exact one-edge step from two collars that lie in different components of
 the enlarged complement. -/

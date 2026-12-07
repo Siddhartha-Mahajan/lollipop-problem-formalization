@@ -2,18 +2,6 @@ import Lollipop.Lemma_8_2.Proof
 import Mathlib.Tactic
 
 /-!
-This is the substantive proof compilation unit for `Proposition_8_1`.
-All project proof components used below are integrated here or imported
-directly from another manuscript-numbered `Proof.lean` file.
--/
-
-/-!
-Proof component 1: `EndToEnd.Lower.RationalBase`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
 # Exact rational four-lollipop base
 
 This is the corrected all-rational Karlsson base used by the manuscript.  The
@@ -530,28 +518,11 @@ theorem base_realizes_code
       (realizes_swap_iff StrictPairCode.seven Q2 Q3).1
         Q2_Q3_realizes_seven
 
-/-- Exact finite crossing numbers of all six base pairs. -/
-theorem base_pairCrossingCount
-    {i j : Fin 4} (hij : i ≠ j) :
-    pairCrossingCount (base i) (base j) = (baseCode i j).crossings :=
-  pairCrossingCount_eq_of_realizes (base_realizes_code hij)
-
-/-- The exact minimum positive margin highlighted in the audit. -/
-theorem smallest_displayed_margin_pos : (0 : ℝ) < 151 / 23400 := by
-  norm_num
-
 end RationalBase
 end Lower
 end EndToEnd
 end Concrete
 end Lollipop
-
-/-!
-The manuscript-facing proposition is repeated here as `CoreStatement` so
-this proof module does not cyclically import its public statement module.
-`Statement.lean` imports this file and exposes the same expression under the
-public name `Statement`.
--/
 
 /-!
 Manuscript Proposition 8.1 (`prop:base`): the exact rational four-lollipop
@@ -578,8 +549,6 @@ def CoreStatement : Prop :=
     pairCrossingCount RationalBase.Q2 RationalBase.Q3 = 40
 
 end Lollipop.Manuscript.Proposition_8_1
-
-/-! The actual numbered proof. -/
 
 namespace Lollipop.Manuscript.Proposition_8_1
 

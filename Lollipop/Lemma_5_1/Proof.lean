@@ -9,18 +9,6 @@ import Mathlib.Data.Sym.Card
 import Mathlib.Tactic
 
 /-!
-This is the substantive proof compilation unit for `Lemma_5_1`.
-All project proof components used below are integrated here or imported
-directly from another manuscript-numbered `Proof.lean` file.
--/
-
-/-!
-Proof component 1: `PairReduction`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
-
-/-!
 Checked finite-sum algebra for the two-graph crossing reduction.
 
 The geometric content is still external: for each unordered pair of lollipops,
@@ -83,24 +71,6 @@ def PairColor.weight : PairColor → ℚ
   | .B => 1
   | .X => 3
 
-/-- The color determined by membership in the two bad-pair graphs `D` and
-`E`.  Here `A` is `E`-only, `B` is `D`-only, and `X` is `D ∩ E`. -/
-def colorOfMembership (inD inE : Bool) : PairColor :=
-  match inD, inE with
-  | false, false => .zero
-  | false, true => .A
-  | true, false => .B
-  | true, true => .X
-
-/-- The color weight is exactly
-`1_D + 1_E + 1_{D ∩ E}`. -/
-theorem color_weight_eq_indicators (inD inE : Bool) :
-    (colorOfMembership inD inE).weight =
-      (if inD then (1 : ℚ) else 0) +
-      (if inE then (1 : ℚ) else 0) +
-      (if inD && inE then (1 : ℚ) else 0) := by
-  cases inD <;> cases inE <;> norm_num [colorOfMembership, PairColor.weight]
-
 /-- Summing pointwise pair estimates gives the total two-graph crossing
 reduction. -/
 theorem pairSum_crossing_le_base_plus_score
@@ -128,22 +98,7 @@ theorem pairSum_crossing_le_choose_plus_score
   simpa [pairFinset_card n] using
     pairSum_crossing_le_base_plus_score cross score hpoint
 
-/-- Region-count algebra after the crossing bound has been established. -/
-theorem regions_le_from_crossing_le
-    {regions crossings n sigma : ℚ}
-    (hcross : crossings ≤ 4 * (n * (n - 1) / 2) + sigma)
-    (hregions : regions = crossings + n + 1) :
-    regions ≤ 4 * (n * (n - 1) / 2) + sigma + n + 1 := by
-  rw [hregions]
-  linarith
-
 end Lollipop
-
-/-!
-Proof component 2: `ColoredTuran.ColoredZykov`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 Local colored Zykov symmetrization primitives.
@@ -272,16 +227,6 @@ def BGraph (C : ColoredGraph V) : SimpleGraph V where
     rw [C.color_self v] at h
     simp at h⟩
 
-instance (C : ColoredGraph V) : DecidableRel C.DGraph.Adj := by
-  intro v w
-  unfold DGraph
-  infer_instance
-
-instance (C : ColoredGraph V) : DecidableRel C.EGraph.Adj := by
-  intro v w
-  unfold EGraph
-  infer_instance
-
 instance (C : ColoredGraph V) : DecidableRel C.AGraph.Adj := by
   intro v w
   unfold AGraph
@@ -406,14 +351,6 @@ theorem sameRow_trans
     C.SameRow u w := by
   intro z
   exact (huv z).trans (hvw z)
-
-/-- Twin vertices have color zero between them. -/
-theorem color_zero_of_sameRow
-    (C : ColoredGraph V) {v w : V} (h : C.SameRow v w) :
-    C.color v w = PairColor.zero := by
-  have hwv : C.color w v = PairColor.zero := by
-    simpa [C.color_self v] using (h v).symm
-  rw [C.color_symm v w, hwv]
 
 /-- Cloning along a zero pair makes the source and target twins. -/
 theorem clone_sameRow_source_target_of_zero
@@ -648,47 +585,6 @@ theorem mem_sameRowClass
     (C : ColoredGraph V) (v w : V) :
     w ∈ C.sameRowClass v ↔ C.SameRow v w := by
   simp [sameRowClass]
-
-theorem self_mem_sameRowClass
-    (C : ColoredGraph V) (v : V) :
-    v ∈ C.sameRowClass v := by
-  rw [mem_sameRowClass]
-  exact sameRow_refl C v
-
-theorem sameRowClass_nonempty
-    (C : ColoredGraph V) (v : V) :
-    (C.sameRowClass v).Nonempty :=
-  ⟨v, C.self_mem_sameRowClass v⟩
-
-theorem sameRowClassSize_pos
-    (C : ColoredGraph V) (v : V) :
-    0 < C.sameRowClassSize v := by
-  unfold sameRowClassSize
-  exact (C.sameRowClass_nonempty v).card_pos
-
-theorem sameRowClass_eq_of_sameRow
-    (C : ColoredGraph V) {v w : V} (hvw : C.SameRow v w) :
-    C.sameRowClass v = C.sameRowClass w := by
-  ext z
-  constructor
-  · intro hz
-    rw [mem_sameRowClass] at hz ⊢
-    exact sameRow_trans C (sameRow_symm C hvw) hz
-  · intro hz
-    rw [mem_sameRowClass] at hz ⊢
-    exact sameRow_trans C hvw hz
-
-theorem sameRowClassSize_eq_of_sameRow
-    (C : ColoredGraph V) {v w : V} (hvw : C.SameRow v w) :
-    C.sameRowClassSize v = C.sameRowClassSize w := by
-  unfold sameRowClassSize
-  rw [sameRowClass_eq_of_sameRow C hvw]
-
-theorem not_mem_sameRowClass
-    (C : ColoredGraph V) {v w : V} (hvw : ¬ C.SameRow v w) :
-    w ∉ C.sameRowClass v := by
-  rw [mem_sameRowClass]
-  exact hvw
 
 /-- If `v` is not the clone target, then every old twin of `v`, except
 possibly the target itself, remains a twin of `v` after cloning. -/
@@ -1295,44 +1191,12 @@ theorem sameRow_of_zero_of_zykov_extremal
         C hts (Ne.symm hs) hnst' hle'
     exact (not_lt_of_ge hpot_le) hgt
 
-/-- If the source vertex has at least the target's colored degree, cloning the
-target to the source along a color-zero pair does not decrease the objective. -/
-theorem orderedColorWeight_le_clone_of_zero_of_degree_le
-    (C : ColoredGraph V) {s t : V}
-    (hst : C.color s t = PairColor.zero)
-    (hle : C.colorDegree t ≤ C.colorDegree s) :
-    C.orderedColorWeight ≤ (C.clone s t).orderedColorWeight := by
-  rw [orderedColorWeight_clone_of_zero C hst]
-  nlinarith
-
-/-- One local colored Zykov clone step preserves the two forbidden-clique
-hypotheses and does not decrease the colored objective, provided the source has
-at least the target's colored degree. -/
-theorem colored_zykov_clone_step
-    (C : ColoredGraph V) {s t : V}
-    (hst : C.color s t = PairColor.zero)
-    (hle : C.colorDegree t ≤ C.colorDegree s)
-    (hD : C.DGraph.CliqueFree 4)
-    (hE : C.EGraph.CliqueFree 5) :
-    C.orderedColorWeight ≤ (C.clone s t).orderedColorWeight ∧
-      (C.clone s t).DGraph.CliqueFree 4 ∧
-      (C.clone s t).EGraph.CliqueFree 5 := by
-  exact ⟨orderedColorWeight_le_clone_of_zero_of_degree_le C hst hle,
-    DGraph_clone_cliqueFree C s t hD,
-    EGraph_clone_cliqueFree C s t hE⟩
-
 end Weight
 
 end ColoredGraph
 
 end TheoremOneEndToEnd
 end Lollipop
-
-/-!
-Proof component 3: `ColoredTuran.ColoredZykovQuotient`.
-The complete checked source follows; it is part of this numbered proof
-module rather than an import from a generic project support directory.
--/
 
 /-!
 Colored Zykov quotient construction.
@@ -1564,13 +1428,6 @@ end TheoremOneEndToEnd
 end Lollipop
 
 /-!
-The manuscript-facing proposition is repeated here as `CoreStatement` so
-this proof module does not cyclically import its public statement module.
-`Statement.lean` imports this file and exposes the same expression under the
-public name `Statement`.
--/
-
-/-!
 Manuscript Lemma 5.1 (`lem:zykov`): a feasible coloring can be replaced by an
 objective-maximal zero-twin quotient-ready coloring, i.e. a blow-up with
 constant nonzero colors between zero-twin classes.
@@ -1591,8 +1448,6 @@ abbrev CoreStatement {V : Type u} [Fintype V] [DecidableEq V]
       Cmax.ZeroTwinQuotientReady
 
 end Lollipop.Manuscript.Lemma_5_1
-
-/-! The actual numbered proof. -/
 
 namespace Lollipop.Manuscript.Lemma_5_1
 

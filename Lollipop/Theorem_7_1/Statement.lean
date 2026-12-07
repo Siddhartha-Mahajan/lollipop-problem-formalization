@@ -9,4 +9,6 @@ namespace Lollipop.Manuscript.Theorem_7_1
 
 abbrev Statement : Prop := MatrixTheoremStatement
 
+theorem holds : Statement := proof
+
 end Lollipop.Manuscript.Theorem_7_1
