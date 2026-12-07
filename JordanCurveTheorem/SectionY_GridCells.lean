@@ -335,29 +335,6 @@ theorem connected_in_edge (C : Set E2)
 -- `int_pow2_gt1` (line 46898): for nonzero integer x, 1 ≤ (real_of_int x)².
 -- Follows from integer arithmetic.
 
-/-- HOL Light: `d_euclid_pointI_pos` (line 46912).
-If two integer lattice points are within Euclidean distance < 1 of each other,
-they are equal. -/
-private theorem int_sq_ge_one (x : ℤ) (hx : x ≠ 0) : (1 : ℝ) ≤ ((x : ℝ)) ^ 2 := by
-  have : (1 : ℤ) ≤ x ^ 2 := by nlinarith [sq_abs x, Int.one_le_abs hx]
-  exact_mod_cast this
-
-/-- Two integer lattice points whose Euclidean distance is less than 1 must be equal;
-    equivalently, distinct lattice points are always at distance at least 1 apart. -/
-theorem d_euclid_pointI_pos (m n : ℤ × ℤ)
-    (h : dist (pointI m) (pointI n) < 1) : m = n := by
-  rw [dist_pointI_formula] at h
-  have hsq : (↑m.1 - ↑n.1) ^ 2 + (↑m.2 - ↑n.2) ^ 2 < (1 : ℝ) := by
-    have := Real.lt_sq_of_sqrt_lt h; norm_num at this ⊢; linarith
-  by_contra hne
-  have : m.1 ≠ n.1 ∨ m.2 ≠ n.2 := by
-    by_contra habs; push Not at habs; exact hne (Prod.ext habs.1 habs.2)
-  rcases this with h1 | h2
-  · have := int_sq_ge_one (m.1 - n.1) (sub_ne_zero.mpr h1)
-    push_cast at this; linarith [sq_nonneg ((↑m.2 : ℝ) - ↑n.2)]
-  · have := int_sq_ge_one (m.2 - n.2) (sub_ne_zero.mpr h2)
-    push_cast at this; linarith [sq_nonneg ((↑m.1 : ℝ) - ↑n.1)]
-
 /-! ## §Y.6 Totally bounded integer points and finiteness -/
 
 -- `totally_bounded_pointI` (line 46942): ∃ eps > 0, balls of radius eps around

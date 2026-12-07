@@ -191,12 +191,6 @@ theorem even_numLower_union (A B : Finset (Set E2)) (m : ℤ × ℤ)
         (hdisj.mono (Finset.filter_subset _ _) (Finset.filter_subset _ _))]
   rw [key, Nat.even_add]
 
-/-- HOL Light: `eq_pair_exchange` (line 41291).
-`((a = b) ↔ (c = d)) ↔ ((a = c) ↔ (b = d))` for booleans. -/
-theorem eq_pair_exchange (a b c d : Bool) :
-    ((a = b) ↔ (c = d)) ↔ ((a = c) ↔ (b = d)) := by
-  cases a <;> cases b <;> cases c <;> cases d <;> simp
-
 /-! ## §U.4 Parity for specific cell types -/
 
 /-- HOL Light: `parity_point` (line 41298).
@@ -613,28 +607,6 @@ theorem trap_triple_seg (A B C : Finset (Set E2)) (eps eps' : Bool)
     exact Set.eq_empty_iff_forall_notMem.mp
       (parCell_union_disjoint (A ∪ C) eps') u'
       ⟨hu'_eps'_mem, hu'_in_neps'⟩
-
-/-- HOL Light: `parity_even_cell` (line 41974).
-For a rectagon G: `paritySelect G (squ m) = decide (evenCell G (squ m))`. -/
-theorem paritySelect_eq_evenCell (G : Rectagon) (m : ℤ × ℤ) :
-    paritySelect G.edges (squ m) = @decide (evenCell G.edges (squ m))
-      (Classical.dec _) := by
-  have h : paritySelect G.edges (squ m) = decide (Even (numLower G.edges m)) :=
-    paritySelect_squ G.toSegment m
-  rw [h]; simp [even_cell_squ]
-
-/-- HOL Light: `par_cell_squ_neg` (line 41985).
-`parCell (!eps) G (squ m) ↔ ¬ parCell eps G (squ m)` for segments. -/
-theorem parCell_squ_neg (G : Segment) (m : ℤ × ℤ) (eps : Bool) :
-    parCell (!eps) G.edges (squ m) ↔ ¬ parCell eps G.edges (squ m) := by
-  constructor
-  · intro h hpar
-    exact parCell_disjoint G.edges eps (squ m) ⟨hpar, h⟩
-  · intro h
-    rcases parCell_cell_partition_segment G eps (squ m) ⟨.squ m, rfl⟩ with hT | hF | hc
-    · exact absurd hT h
-    · exact hF
-    · exact absurd hc (curveCells_not_squ G m)
 
 /-- HOL Light: `triple_par_cell_distinct` (line 42000).
 In a psegment triple, `parCell eps (A ∪ B) ≠ parCell eps' (A ∪ C)`. -/

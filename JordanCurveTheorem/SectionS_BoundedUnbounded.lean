@@ -85,20 +85,6 @@ theorem segment_end_disj {S : Finset (Set E2)} {a b : ℤ × ℤ}
     (h : segment_end S a b) : a ≠ b := by
   obtain ⟨_, _, _, _, hab, _⟩ := h; exact hab
 
-/-- HOL Light: `segment_end_inj` (line 37791).
-For a fixed segment and one endpoint, the other endpoint is uniquely determined. -/
-theorem segment_end_inj {S : Finset (Set E2)} {a b c : ℤ × ℤ}
-    (hab : segment_end S a b) (hac : segment_end S a c) : b = c := by
-  obtain ⟨G₁, rfl, ha₁, hb₁, hab₁, huniq₁⟩ := hab
-  obtain ⟨G₂, hE₂, _, hc₂, hac₁, _⟩ := hac
-  -- c is an endpoint of G₁ (same edge set)
-  have hc₁ : G₁.isEndpoint c := by
-    have h : numClosure G₂.edges c = 1 := hc₂
-    rwa [hE₂] at h
-  rcases huniq₁ c hc₁ with hca | hcb
-  · exact absurd hca hac₁.symm
-  · exact hcb.symm
-
 /-- HOL Light: `segment_end_finite` (line 37808).
 In Lean, Finset is automatically finite. We provide this for compatibility. -/
 theorem segment_end_finite {S : Finset (Set E2)} {a b : ℤ × ℤ}
@@ -316,18 +302,6 @@ theorem cut_psegment {E : Finset (Set E2)} {a b c : ℤ × ℤ}
     · intro hp; subst hp
       exact ⟨⟨f k, hfk_PA, hcl_ck⟩, ⟨f (k + 1), hfk1_PB, hcl_ck1⟩⟩
   exact ⟨PA.edges, PB.edges, hGeqAB, hDisjAB, hcls, hsegA, hsegB⟩
-
-/-- HOL Light: `segment_superset_endpoint` (line 37817).
-If E is a segment, S ⊆ E, k is an endpoint of S (numClosure 1), and
-E \ S has no edges incident to k, then k is an endpoint of E. -/
-theorem segment_superset_endpoint {G : Segment} {S : Finset (Set E2)} {k : ℤ × ℤ}
-    (hSG : S ⊆ G.edges) (hk : numClosure S k = 1)
-    (hDiff : numClosure (G.edges \ S) k = 0) :
-    G.isEndpoint k := by
-  change numClosure G.edges k = 1
-  have h_eq : G.edges = S ∪ (G.edges \ S) := (Finset.union_sdiff_of_subset hSG).symm
-  rw [h_eq, numClosure_disjoint_union disjoint_sdiff_self_right]
-  omega
 
 /-- HOL Light: `segment_end_union_lemma` (line 37836).
 Chain two disjoint segments sharing exactly one endpoint. -/
@@ -600,12 +574,6 @@ theorem card_subset_lt {α : Type*} {A B : Finset α} (hAB : A ⊆ B) (hne : A �
     A.card < B.card :=
   Finset.card_lt_card ⟨hAB, fun h => hne (Finset.Subset.antisymm hAB h)⟩
 
-/-- HOL Light: `infinite_int` (line 38253). -/
-theorem infinite_int : Infinite ℤ := inferInstance
-
-/-- HOL Light: `infinite_intpair` (line 38261). -/
-theorem infinite_intpair : Infinite (ℤ × ℤ) := inferInstance
-
 /-- HOL Light: `not_cls_exists` (line 38271).
 For any finite edge set, there exists a lattice point not in its closure. -/
 theorem not_cls_exists {E : Finset (Set E2)} (hE : ∀ e ∈ E, isEdge e) :
@@ -613,10 +581,6 @@ theorem not_cls_exists {E : Finset (Set E2)} (hE : ∀ e ∈ E, isEdge e) :
   by_contra h; push Not at h
   have : cls E = Set.univ := Set.eq_univ_of_forall h
   exact absurd (this ▸ finite_cls hE) Set.infinite_univ.not_finite
-
-/-- HOL Light: `has_size1` (line 38298). -/
-theorem has_size1 {α : Type*} {X : Finset α} : X.card = 1 ↔ ∃ a, X = {a} :=
-  Finset.card_eq_one
 
 /-- HOL Light: `card_has_subset` (line 38354). -/
 theorem card_has_subset {α : Type*} {A : Finset α} {n : ℕ}
@@ -633,29 +597,6 @@ theorem card_has_subset {α : Type*} {A : Finset α} {n : ℕ}
     exact ⟨insert a B, Finset.insert_subset_iff.mpr ⟨haA, hBA⟩,
       by rw [Finset.card_insert_of_notMem haB, hBk]⟩
 
-/-- HOL Light: `card_gt_3` (line 38310). -/
-theorem card_gt_3 {α : Type*} {X : Finset α} :
-    3 ≤ X.card ↔ ∃ a b c, a ∈ X ∧ b ∈ X ∧ c ∈ X ∧ a ≠ b ∧ a ≠ c ∧ b ≠ c := by
-  classical
-  constructor
-  · intro h
-    obtain ⟨Y, hYX, hY⟩ := card_has_subset h
-    rw [Finset.card_eq_three] at hY
-    obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := hY
-    refine ⟨a, b, c, hYX (Finset.mem_insert_self a _), ?_, ?_, hab, hac, hbc⟩
-    · exact hYX (Finset.mem_insert_of_mem (Finset.mem_insert_self b {c}))
-    · exact hYX (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-        (Finset.mem_singleton_self c)))
-  · rintro ⟨a, b, c, ha, hb, hc, hab, hac, hbc⟩
-    have hsub : ({a, b, c} : Finset _) ⊆ X :=
-      Finset.insert_subset_iff.mpr ⟨ha, Finset.insert_subset_iff.mpr ⟨hb,
-        Finset.singleton_subset_iff.mpr hc⟩⟩
-    have hcard : ({a, b, c} : Finset _).card = 3 := by
-      rw [Finset.card_insert_of_notMem (by simp [hab, hac]),
-          Finset.card_insert_of_notMem (by simp [hbc]),
-          Finset.card_singleton]
-    linarith [Finset.card_le_card hsub]
-
 /-- HOL Light: `has_size2_subset_ne` (line 38450).
 A set of ncard 2 containing {a,b} with a ≠ b must equal {a,b}. -/
 theorem has_size2_subset_ne {X : Set (ℤ × ℤ)} {a b : ℤ × ℤ}
@@ -670,49 +611,6 @@ theorem has_size2_subset_ne {X : Set (ℤ × ℤ)} {a b : ℤ × ℤ}
   exact ((Set.subset_iff_eq_of_ncard_le (by omega) hfin).mp hsub).symm
 
 /-! ## §S.6 Connectivity theorems -/
-
-/-- HOL Light: `conn_union` (line 38165). -/
-theorem conn_union {E E' : Finset (Set E2)}
-    (hE : conn E) (hE' : conn E') (hcls : (cls E ∩ cls E').Nonempty) :
-    conn (E ∪ E') := by
-  obtain ⟨u, hu_E, hu_E'⟩ := hcls
-  intro a b ha hb hab
-  rw [cls_union] at ha hb
-  rcases ha with ha | ha <;> rcases hb with hb | hb
-  · -- Both in cls E
-    obtain ⟨S, hSE, hSeg⟩ := hE a b ha hb hab
-    exact ⟨S, hSE.trans Finset.subset_union_left, hSeg⟩
-  · -- a ∈ cls E, b ∈ cls E'
-    by_cases hau : a = u
-    · subst hau
-      obtain ⟨S, hSE', hSeg⟩ := hE' a b hu_E' hb hab
-      exact ⟨S, hSE'.trans Finset.subset_union_right, hSeg⟩
-    · by_cases hbu : b = u
-      · subst hbu
-        obtain ⟨S, hSE, hSeg⟩ := hE a b ha hu_E hab
-        exact ⟨S, hSE.trans Finset.subset_union_left, hSeg⟩
-      · obtain ⟨S₁, hS₁E, hS₁seg⟩ := hE a u ha hu_E hau
-        obtain ⟨S₂, hS₂E', hS₂seg⟩ := hE' u b hu_E' hb (Ne.symm hbu)
-        obtain ⟨U, hU, hUseg⟩ := segment_end_trans hS₁seg hS₂seg hab
-        exact ⟨U, hU.trans (Finset.union_subset_union hS₁E hS₂E'), hUseg⟩
-  · -- a ∈ cls E', b ∈ cls E (symmetric)
-    by_cases hau : a = u
-    · subst hau
-      obtain ⟨S, hSE, hSeg⟩ := hE a b hu_E hb hab
-      exact ⟨S, hSE.trans Finset.subset_union_left, hSeg⟩
-    · by_cases hbu : b = u
-      · subst hbu
-        obtain ⟨S, hSE', hSeg⟩ := hE' a b ha hu_E' hab
-        exact ⟨S, hSE'.trans Finset.subset_union_right, hSeg⟩
-      · obtain ⟨S₁, hS₁E', hS₁seg⟩ := hE' a u ha hu_E' hau
-        obtain ⟨S₂, hS₂E, hS₂seg⟩ := hE u b hu_E hb (Ne.symm hbu)
-        obtain ⟨U, hU, hUseg⟩ := segment_end_trans hS₁seg hS₂seg hab
-        exact ⟨U, hU.trans (Finset.union_subset
-          (hS₁E'.trans Finset.subset_union_right)
-          (hS₂E.trans Finset.subset_union_left)), hUseg⟩
-  · -- Both in cls E'
-    obtain ⟨S, hSE', hSeg⟩ := hE' a b ha hb hab
-    exact ⟨S, hSE'.trans Finset.subset_union_right, hSeg⟩
 
 /-- HOL Light: `conn2_imp_conn` (line 38285). -/
 theorem conn2_imp_conn {E : Finset (Set E2)} (hE : ∀ e ∈ E, isEdge e) (hc : conn2 E) :
@@ -1168,7 +1066,6 @@ theorem rectangle_grid_edge (p q : ℤ × ℤ) :
   · exact Or.inl ⟨n, rfl⟩
   · exact Or.inr ⟨n, rfl⟩
 
-
 /-! ## §S.6 Unit square grid -/
 
 /-- HOL Light: `rectangle_grid_sq` (line 38895).
@@ -1206,41 +1103,6 @@ theorem rectangle_grid_sq (p : ℤ × ℤ) :
       exact ⟨le_refl _, by omega, le_refl _, by omega⟩
     · rw [rectangle_grid_v]; simp only [right]
       constructor <;> omega
-
-/-! ## §S.7 Closure of unit square grid -/
-
-/-- HOL Light: `rectangle_grid_sq_cls` (line 38950).
-Closure of the 1×1 grid is the 4 corner points. -/
-theorem rectangle_grid_sq_cls (p : ℤ × ℤ) :
-    cls (rectangle_grid p (p.1 + 1, p.2 + 1)) =
-      {p, right p, up p, up (right p)} := by
-  rw [rectangle_grid_sq]
-  have h4 : ({hEdge p, hEdge (up p), vEdge p,
-      vEdge (right p)} : Finset (Set E2)) =
-      {hEdge p} ∪ ({hEdge (up p)} ∪
-        ({vEdge p} ∪ {vEdge (right p)})) := by
-    ext x; simp [Finset.mem_insert, Finset.mem_singleton]
-    tauto
-  rw [h4, cls_union, cls_union, cls_union,
-    cls_h, cls_h, cls_v, cls_v]
-  have hcomm : right (up p) = up (right p) := by
-    ext <;> simp [up, right]
-  ext m
-  simp only [Set.mem_union, Set.mem_insert_iff,
-    Set.mem_singleton_iff]
-  constructor
-  · rintro ((rfl | rfl) | (rfl | rfl) |
-      (rfl | rfl) | rfl | rfl)
-    all_goals first
-      | exact Or.inl rfl
-      | exact Or.inr (Or.inl rfl)
-      | exact Or.inr (Or.inr (Or.inl rfl))
-      | exact Or.inr (Or.inr (Or.inr rfl))
-  · rintro (rfl | rfl | rfl | rfl)
-    · exact Or.inl (Or.inl rfl)
-    · exact Or.inl (Or.inr rfl)
-    · exact Or.inr (Or.inl (Or.inl rfl))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr rfl)))
 
 /-! ## §S.8 Unit square is a rectagon -/
 

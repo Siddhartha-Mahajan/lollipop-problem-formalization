@@ -19,51 +19,6 @@ open Set EuclideanSpace AddCircle Function
 
 namespace JordanCurveTheorem
 
-/-! ## Custom definitions (not in Mathlib)
-
-### `E2` — The Euclidean plane
-
-```
-abbrev E2 := EuclideanSpace ℝ (Fin 2)
-```
-
-### `E2'` — Alias for `E2`
-
-```
-abbrev E2' := E2
-```
-
-### `IsSimpleClosedCurve` — Simple closed curve (Jordan curve)
-
-```
-def IsSimpleClosedCurve (C : Set E2') : Prop :=
-  ∃ f : ℝ → E2',
-    C = f '' Icc 0 1 ∧
-    Continuous f ∧
-    Set.InjOn f (Ico 0 1) ∧
-    f 0 = f 1
-```
-
-A simple closed curve in ℝ² is the image of a continuous function
-`f : [0,1] → ℝ²` that is injective on `[0,1)` and satisfies `f(0) = f(1)`.
-
-### `jordan_curve_theorem`
-
-```
-theorem jordan_curve_theorem {C : Set (EuclideanSpace ℝ (Fin 2))}
-    (hC : IsSimpleClosedCurve C) :
-    ∃ A B : Set (EuclideanSpace ℝ (Fin 2)),
-      IsOpen A ∧ IsOpen B ∧
-      IsConnected A ∧ IsConnected B ∧
-      Disjoint A B ∧ Disjoint A C ∧ Disjoint B C ∧
-      A ∪ B ∪ C = Set.univ
-```
-
-Every simple closed curve `C` in the Euclidean plane separates the
-plane into exactly two connected open regions whose union with `C` is
-the whole plane.
--/
-
 /-! ## Type-level verification
 
 The following checks confirm that the definitions unfold to exactly

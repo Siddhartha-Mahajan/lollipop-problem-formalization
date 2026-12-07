@@ -19,113 +19,6 @@ open Set Metric Topology Function
 
 noncomputable section
 
-/-! ## Raw inductive subset (on Finsets, not requiring Segment structure) -/
-
-/-- An inductive subset of a Finset of edges: a nonempty subset closed
-    under adjacency (sharing a closure point) within the edge set.
-    This generalizes `Segment.isInductiveSubset` to raw Finsets, which is
-    needed for proving segment union theorems.
-    HOL Light: `inductive_set G S` (line 4789). -/
-def isInductiveSubsetOf (G S : Finset (Set E2)) : Prop :=
-  S ⊆ G ∧ S.Nonempty ∧
-    ∀ e ∈ S, ∀ e' ∈ G, e ≠ e' →
-      (closure e ∩ closure e').Nonempty → e' ∈ S
-
-/-- `Segment.isInductiveSubset` is equivalent to `isInductiveSubsetOf` on edges. -/
-theorem Segment.isInductiveSubset_iff_raw (G : Segment) (S : Finset (Set E2)) :
-    G.isInductiveSubset S ↔ isInductiveSubsetOf G.edges S := by
-  simp only [Segment.isInductiveSubset, isInductiveSubsetOf]
-
-/-! ## Inductive set lemmas -/
-
-/-- Restricting an inductive subset to a sub-segment yields an inductive
-    subset of the sub-segment.
-    HOL Light: `inductive_set_restrict` (line 34884). -/
-theorem inductiveSubsetOf_restrict {G : Finset (Set E2)} {S : Finset (Set E2)}
-    (A : Segment) (hGS : isInductiveSubsetOf G S)
-    (hI : (S ∩ A.edges).Nonempty) (hA : A.edges ⊆ G) :
-    A.isInductiveSubset (S ∩ A.edges) := by
-  obtain ⟨hSG, _, hAdj⟩ := hGS
-  refine ⟨Finset.inter_subset_right, hI, ?_⟩
-  intro e he e' he' hne hinter
-  rw [Finset.mem_inter] at he
-  have heS := he.1
-  have heA := he.2
-  have he'G := hA he'
-  have he'S := hAdj e heS e' he'G hne hinter
-  exact Finset.mem_inter.mpr ⟨he'S, he'⟩
-
-/-- If S is inductive in A ∪ B, both A and B share endpoint m,
-    and A ⊆ S, then S meets B.
-    HOL Light: `inductive_set_adj` (line 34898). -/
-theorem inductiveSubsetOf_adj (A B : Segment)
-    (S : Finset (Set E2)) (m : ℤ × ℤ)
-    (hS : isInductiveSubsetOf (A.edges ∪ B.edges) S)
-    (hBm : B.isEndpoint m) (hAm : A.isEndpoint m)
-    (hAS : A.edges ⊆ S) :
-    (S ∩ B.edges).Nonempty := by
-  obtain ⟨hSG, _, hAdj⟩ := hS
-  -- Get the terminal edge of B at m
-  obtain ⟨hfB, hfcl⟩ := B.terminalEdge_prop m hBm
-  set f := B.terminalEdge m
-  -- Get an edge e ∈ A.edges with pointI m ∈ closure e
-  have hAm_pos : 0 < numClosure A.edges m := by
-    simp only [Segment.isEndpoint] at hAm; omega
-  obtain ⟨e, heA, hecl⟩ : ∃ e ∈ A.edges, pointI m ∈ closure e := by
-    classical
-    simp only [numClosure, incidentEdges] at hAm_pos
-    obtain ⟨e, he⟩ := Finset.card_pos.mp hAm_pos
-    simp only [Finset.mem_filter] at he
-    exact ⟨e, he.1, he.2⟩
-  have heS : e ∈ S := hAS heA
-  by_cases hfA : f ∈ A.edges
-  · -- f ∈ A.edges, so f ∈ S from hAS
-    exact ⟨f, Finset.mem_inter.mpr ⟨hAS hfA, hfB⟩⟩
-  · -- f ∉ A.edges, so e ≠ f
-    have hne : e ≠ f := fun h => hfA (h ▸ heA)
-    have hfU : f ∈ A.edges ∪ B.edges :=
-      Finset.mem_union.mpr (Or.inr hfB)
-    have hinter : (closure e ∩ closure f).Nonempty :=
-      ⟨pointI m, hecl, hfcl⟩
-    have hfS : f ∈ S := hAdj e heS f hfU hne hinter
-    exact ⟨f, Finset.mem_inter.mpr ⟨hfS, hfB⟩⟩
-
-/-- If S is inductive in A ∪ B, S meets A, and A, B share an endpoint,
-    then S = A ∪ B.
-    HOL Light: `inductive_set_join` (line 34934). -/
-theorem inductiveSubsetOf_join (A B : Segment)
-    (S : Finset (Set E2))
-    (hSA : (S ∩ A.edges).Nonempty)
-    (hShared : ∃ m, A.isEndpoint m ∧ B.isEndpoint m)
-    (hS : isInductiveSubsetOf (A.edges ∪ B.edges) S) :
-    S = A.edges ∪ B.edges := by
-  obtain ⟨m, hAm, hBm⟩ := hShared
-  -- S ∩ A.edges is an inductive subset of A
-  have hRA := inductiveSubsetOf_restrict A hS hSA (Finset.subset_union_left)
-  -- By isInductiveSubset_eq, S ∩ A.edges = A.edges
-  have hSA_eq := A.isInductiveSubset_eq (S ∩ A.edges) hRA
-  -- So A.edges ⊆ S
-  have hAS : A.edges ⊆ S := by
-    intro e he
-    have hmem : e ∈ S ∩ A.edges := by rw [hSA_eq]; exact he
-    exact (Finset.mem_inter.mp hmem).1
-  -- By inductiveSubsetOf_adj, S ∩ B.edges is nonempty
-  have hSB := inductiveSubsetOf_adj A B S m hS hBm hAm hAS
-  -- S ∩ B.edges is an inductive subset of B
-  have hRB := inductiveSubsetOf_restrict B hS hSB (Finset.subset_union_right)
-  -- By isInductiveSubset_eq, S ∩ B.edges = B.edges
-  have hSB_eq := B.isInductiveSubset_eq (S ∩ B.edges) hRB
-  have hBS : B.edges ⊆ S := by
-    intro e he
-    have hmem : e ∈ S ∩ B.edges := by rw [hSB_eq]; exact he
-    exact (Finset.mem_inter.mp hmem).1
-  -- S = A.edges ∪ B.edges
-  ext e; constructor
-  · exact fun he => hS.1 he
-  · intro he; rcases Finset.mem_union.mp he with h | h
-    · exact hAS h
-    · exact hBS h
-
 /-! ## Segment unions -/
 
 /-- The union of two segments sharing exactly one endpoint is a segment.
@@ -237,12 +130,6 @@ theorem Segment.two_endpoint_bound (G : Segment)
         · exact Or.inl rfl
       · exact absurd rfl hmp
 
-/-- Propositional extensionality: (A → B) ∧ (B → A) → (A = B).
-    HOL Light: `EQ_ANTISYM` (line 35070).
-    In Lean 4 this is `propext (Iff.intro h1 h2)`. -/
-theorem eq_antisym_prop (A B : Prop) (h1 : A → B) (h2 : B → A) : A = B :=
-  propext ⟨h1, h2⟩
-
 /-- The union of two segments sharing exactly two endpoints (and satisfying a
     parity condition) is a rectagon.
     HOL Light: `segment_union2` (line 35078). -/
@@ -349,189 +236,6 @@ theorem segment_union_rectagon (A B : Segment) (m p : ℤ × ℤ)
       have hAS := absorb A Finset.subset_union_left
         (bridge B A Finset.subset_union_left hBm hAm hDisj.symm hBS)
       exact ⟨hAS, hBS⟩
-
-/-! ## Cardinality / injection / bijection lemmas -/
-
-/-- An injection from a finite set to another implies Card A ≤ Card B.
-    HOL Light: `card_inj` (line 35218).
-    Lean/Mathlib: `Finset.card_le_card_of_injOn`. -/
-theorem card_le_of_injOn' {α β : Type*} (f : α → β) (A : Finset α)
-    (B : Finset β)
-    (hInj : ∀ a ∈ A, f a ∈ B)
-    (hInjective : ∀ a₁ ∈ A, ∀ a₂ ∈ A, f a₁ = f a₂ → a₁ = a₂) :
-    A.card ≤ B.card := by
-  classical
-  have hinj : Set.InjOn f (↑A : Set _) := fun a ha b hb => hInjective a ha b hb
-  have himg : A.image f ⊆ B := by
-    intro x hx; simp only [Finset.mem_image] at hx
-    obtain ⟨a, ha, rfl⟩ := hx; exact hInj a ha
-  calc A.card = (A.image f).card := by
-        rw [Finset.card_image_of_injOn hinj]
-    _ ≤ B.card := Finset.card_le_card himg
-
-/-- An injection into a set of the same cardinality is a bijection.
-    HOL Light: `inj_bij_size` (line 35234). -/
-theorem inj_bij_of_card_eq {α β : Type*}
-    (f : α → β) (A : Finset α) (B : Finset β)
-    (hCard : B.card = A.card)
-    (hInj : ∀ a ∈ A, f a ∈ B)
-    (hInjective : ∀ a₁ ∈ A, ∀ a₂ ∈ A, f a₁ = f a₂ → a₁ = a₂) :
-    ∀ b ∈ B, ∃ a ∈ A, f a = b := by
-  classical
-  have himg_sub : A.image f ⊆ B := by
-    intro x hx; simp only [Finset.mem_image] at hx
-    obtain ⟨a, ha, rfl⟩ := hx; exact hInj a ha
-  have himg : A.image f = B :=
-    Finset.eq_of_subset_of_card_le himg_sub (by
-      rw [hCard, Finset.card_image_of_injOn
-        (fun a ha b hb => hInjective a ha b hb)])
-  intro b hb; rw [← himg] at hb
-  simp only [Finset.mem_image] at hb
-  obtain ⟨a, ha, rfl⟩ := hb; exact ⟨a, ha, rfl⟩
-
-/-- The empty function bijects ∅ to ∅.
-    HOL Light: `bij_empty` (line 35254). -/
-theorem bij_empty' {α β : Type*} (f : α → β) :
-    Set.BijOn f ∅ ∅ :=
-  ⟨fun _ h => h.elim, fun _ h => h.elim, fun _ h => h.elim⟩
-
-/-- A bijection on singletons iff f a = b.
-    HOL Light: `bij_sing` (line 35260). -/
-theorem bij_singleton {α β : Type*}
-    (f : α → β) (a : α) (b : β) :
-    (∀ x ∈ ({a} : Finset α), f x ∈ ({b} : Finset β)) ∧
-    (∀ x₁ ∈ ({a} : Finset α), ∀ x₂ ∈ ({a} : Finset α),
-      f x₁ = f x₂ → x₁ = x₂) ∧
-    (∀ y ∈ ({b} : Finset β), ∃ x ∈ ({a} : Finset α), f x = y) ↔
-    f a = b := by
-  classical
-  constructor
-  · rintro ⟨h1, _, _⟩; simpa using h1 a (Finset.mem_singleton.mpr rfl)
-  · intro h
-    exact ⟨fun x hx => by
-        simp only [Finset.mem_singleton] at hx; subst hx
-        simp only [h, Finset.mem_singleton],
-      fun x₁ h1 x₂ h2 _ => by
-        simp only [Finset.mem_singleton] at h1 h2; rw [h1, h2],
-      fun y hy => by
-        simp only [Finset.mem_singleton] at hy
-        exact ⟨a, Finset.mem_singleton.mpr rfl, by rw [hy]; exact h⟩⟩
-
-/-- Card of a singleton is 1.
-    HOL Light: `card_sing` (line 35271).
-    Lean/Mathlib: `Finset.card_singleton`. -/
-theorem card_singleton' {α : Type*} (a : α) :
-    ({a} : Finset α).card = 1 :=
-  Finset.card_singleton a
-
-/-- {a, a} = {a}.
-    HOL Light: `pair_indistinct` (line 35280).
-    Lean/Mathlib: `Finset.pair_eq_singleton_iff`. -/
-theorem pair_self_eq {α : Type*} [DecidableEq α] (a : α) :
-    ({a, a} : Finset α) = {a} := by
-  simp
-
-/-- {a, b} has card 2 implies a ≠ b.
-    HOL Light: `has_size2_distinct` (line 35287). -/
-theorem pair_card_two_ne {α : Type*} [DecidableEq α] (a b : α)
-    (h : ({a, b} : Finset α).card = 2) : a ≠ b := by
-  intro hab; subst hab; simp at h
-
-/-- A 2-element subset of {a, b} equals {a, b}.
-    HOL Light: `has_size2_subset` (line 35296). -/
-theorem subset_pair_of_card_two {α : Type*} [DecidableEq α]
-    (X : Finset α) (a b : α) (hcard : X.card = 2)
-    (hSub : X ⊆ {a, b}) : X = {a, b} := by
-  apply Finset.eq_of_subset_of_card_le hSub
-  have := Finset.card_insert_le a ({b} : Finset α)
-  rw [Finset.card_singleton] at this; omega
-
-/-- Enlarging the codomain preserves injectivity.
-    HOL Light: `inj_subset2` (line 35310). -/
-theorem injOn_subset_range {α β : Type*} (f : α → β)
-    (s : Set α) (t t' : Set β) (h : Set.InjOn f s)
-    (_ht : t ⊆ t') : Set.InjOn f s := h
-
-/-! ## Terminal adjacency -/
-
-/-- In a non-singleton segment, the terminal edge at an endpoint has a
-    unique adjacent edge.
-    HOL Light: `terminal_adj` (line 35318). -/
-theorem Segment.terminal_adj (G : Segment) (b : ℤ × ℤ) (hb : G.isEndpoint b)
-    (hns : G.edges.card ≠ 1) :
-    ∃! e, e ∈ G.edges ∧ e ≠ G.terminalEdge b ∧
-      (closure (G.terminalEdge b) ∩ closure e).Nonempty := by
-  classical
-  set t := G.terminalEdge b
-  obtain ⟨htG, htcl_b⟩ := G.terminalEdge_prop b hb
-  have ht_edge := G.all_edges t htG
-  obtain ⟨c₁, c₂, hne_c, hc₁, hc₂, hlp⟩ := edge_two_endpoints t ht_edge
-  have at_ep : ∀ m, G.isEndpoint m → pointI m ∈ closure t →
-      ∀ e' ∈ G.edges, pointI m ∈ closure e' → e' = t :=
-    fun m hm hcl e' he' hcl' =>
-      (G.terminalEdge_unique m hm e' he' hcl').trans
-        (G.terminalEdge_unique m hm t htG hcl).symm
-  have not_both_ep : ¬ (G.isEndpoint c₁ ∧ G.isEndpoint c₂) := by
-    rintro ⟨h1, h2⟩
-    have : G.isInductiveSubset {t} :=
-      ⟨Finset.singleton_subset_iff.mpr htG, ⟨t, Finset.mem_singleton_self t⟩, by
-        intro e he e' he' hne hinter
-        rw [Finset.mem_singleton.mp he] at hinter hne
-        obtain ⟨z, hzt, hze'⟩ := hinter
-        obtain ⟨k, hk⟩ := edges_share_lattice_point t e' ht_edge
-          (G.all_edges e' he') hne z ⟨hzt, hze'⟩
-        rw [hk] at hze'
-        rcases hlp k (hk ▸ hzt) with heq | heq
-        · rw [heq] at hze'
-          exact absurd (at_ep c₁ h1 hc₁ e' he' hze') hne.symm
-        · rw [heq] at hze'
-          exact absurd (at_ep c₂ h2 hc₂ e' he' hze') hne.symm⟩
-    rw [(G.isInductiveSubset_eq {t} this).symm, Finset.card_singleton] at hns
-    exact hns rfl
-  suffices ∀ q, pointI q ∈ closure t → q ≠ b →
-      (∀ m, pointI m ∈ closure t → m = b ∨ m = q) →
-      ¬ G.isEndpoint q →
-      ∃! e, e ∈ G.edges ∧ e ≠ t ∧ (closure t ∩ closure e).Nonempty by
-    rcases hlp b htcl_b with hbc | hbc
-    · exact this c₂ hc₂ (fun h => hne_c (hbc.symm.trans h.symm))
-        (fun m hm => by rcases hlp m hm with h | h
-                        · exact Or.inl (h.trans hbc.symm)
-                        · exact Or.inr h)
-        (fun h => not_both_ep ⟨hbc ▸ hb, h⟩)
-    · exact this c₁ hc₁ (fun h => hne_c (h.trans hbc))
-        (fun m hm => by rcases hlp m hm with h | h
-                        · exact Or.inr h
-                        · exact Or.inl (h.trans hbc.symm))
-        (fun h => not_both_ep ⟨h, hbc ▸ hb⟩)
-  intro q hq_cl hq_ne hlp' hq_ne_ep
-  have hq_nc2 : numClosure G.edges q = 2 := by
-    have hd := G.degree_bound q
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hd
-    have : 0 < numClosure G.edges q :=
-      Finset.card_pos.mpr ⟨t, Finset.mem_filter.mpr ⟨htG, hq_cl⟩⟩
-    simp only [Segment.isEndpoint] at hq_ne_ep; omega
-  obtain ⟨f₁, f₂, hne_f, hf₁G, hf₂G, hf₁cl, hf₂cl, huniq⟩ :=
-    (numClosure_eq_two_iff G.edges q).mp hq_nc2
-  have shared_q : ∀ e' ∈ G.edges, e' ≠ t →
-      (closure t ∩ closure e').Nonempty → pointI q ∈ closure e' := by
-    intro e' he' hne hinter
-    obtain ⟨z, hzt, hze'⟩ := hinter
-    obtain ⟨k, hk⟩ := edges_share_lattice_point t e' ht_edge
-      (G.all_edges e' he') (Ne.symm hne) z ⟨hzt, hze'⟩
-    rw [hk] at hze'
-    rcases hlp' k (hk ▸ hzt) with heq | heq
-    · rw [heq] at hze'
-      exact absurd (at_ep b hb htcl_b e' he' hze') hne
-    · rw [heq] at hze'; exact hze'
-  rcases huniq t htG hq_cl with ht1 | ht2
-  · exact ⟨f₂, ⟨hf₂G, fun h => hne_f.symm (h.trans ht1),
-      ⟨pointI q, hq_cl, hf₂cl⟩⟩, fun e' ⟨he', hne_t, hint⟩ =>
-        (huniq e' he' (shared_q e' he' hne_t hint)).elim
-          (fun h => absurd (ht1 ▸ h) hne_t) id⟩
-  · exact ⟨f₁, ⟨hf₁G, fun h => hne_f (h.trans ht2),
-      ⟨pointI q, hq_cl, hf₁cl⟩⟩, fun e' ⟨he', hne_t, hint⟩ =>
-        (huniq e' he' (shared_q e' he' hne_t hint)).elim
-          id (fun h => absurd (ht2 ▸ h) hne_t)⟩
 
 /-! ## Linear ordering of psegment edges -/
 
@@ -841,28 +545,6 @@ theorem Segment.psegment_order (G : Segment) (hG : G.isPsegment)
         (cellAdj (f i) (f j) ↔ (i + 1 = j ∨ j + 1 = i))) :=
   psegment_order_induct_lemma G.edges.card G hG rfl a b ha hb hab
 
-/-- Variant of psegment ordering starting from one endpoint.
-    HOL Light: `psegment_order'` (line 35744). -/
-theorem Segment.psegment_order' (G : Segment) (hG : G.isPsegment)
-    (m : ℤ × ℤ) (hm : G.isEndpoint m) :
-    ∃ f : ℕ → Set E2,
-      (∀ i, i < G.edges.card → f i ∈ G.edges) ∧
-      (∀ i j, i < G.edges.card → j < G.edges.card →
-        f i = f j → i = j) ∧
-      (∀ e ∈ G.edges, ∃ i, i < G.edges.card ∧ f i = e) ∧
-      f 0 = G.terminalEdge m ∧
-      (∀ i j, i < G.edges.card → j < G.edges.card →
-        (cellAdj (f i) (f j) ↔ (i + 1 = j ∨ j + 1 = i))) := by
-  have hps := hG
-  obtain ⟨a, b, hab, ha, hb, huniq⟩ := hps
-  rcases huniq m hm with rfl | rfl
-  · obtain ⟨f, hf1, hf2, hf3, hf4, _, hf6⟩ :=
-      G.psegment_order hG m b hm hb hab
-    exact ⟨f, hf1, hf2, hf3, hf4, hf6⟩
-  · obtain ⟨f, hf1, hf2, hf3, hf4, _, hf6⟩ :=
-      G.psegment_order hG m a hm ha (Ne.symm hab)
-    exact ⟨f, hf1, hf2, hf3, hf4, hf6⟩
-
 /-! ## Rectagon structure lemmas -/
 
 /-- A rectagon is not a singleton edge set.
@@ -940,15 +622,6 @@ theorem closure_imp_cellAdj (X Y : Set E2) (m : ℤ × ℤ)
     cellAdj X Y :=
   ⟨hX, hY, hne, ⟨pointI m, hXm, hYm⟩⟩
 
-/-- Endpoints of an inductive subset are endpoints of the whole segment.
-    HOL Light: `inductive_set_endpoint` (line 36156). -/
-theorem inductiveSubsetOf_endpoint_sub (G : Segment)
-    (S : Finset (Set E2)) (hS : G.isInductiveSubset S) :
-    ∀ m, numClosure S m = 1 → G.isEndpoint m := by
-  have hSeq := G.isInductiveSubset_eq S hS
-  intro m hm
-  rw [Segment.isEndpoint, ← hSeq]; exact hm
-
 /-- The endpoint set of a single edge equals its closure lattice points.
     HOL Light: `endpoint_closure` (line 36185). -/
 theorem endpoint_closure_singleton (e : Set E2) (_he : isEdge e) :
@@ -967,7 +640,6 @@ theorem endpoint_closure_singleton (e : Set E2) (_he : isEdge e) :
       ext x; simp only [Finset.mem_filter, Finset.mem_singleton]
       exact ⟨fun ⟨hx, _⟩ => hx, fun hx => ⟨hx, hx ▸ h⟩⟩
     rw [this]; exact Finset.card_singleton e
-
 
 /-- Raw endpoint lemma for adjacency-closed subsets of degree-≤-2 Finsets. -/
 private theorem raw_endpoint_of_inductive
@@ -1052,7 +724,6 @@ private theorem odd_numClosure_not_unique :
   · exact ⟨m', hm'ne, hm'_even⟩
 
 -- Rectagon edge operations
-
 
 /-- Deleting one edge from a rectagon gives a psegment.
     HOL Light: `rectagon_delete` (line 36197). -/
@@ -1262,48 +933,6 @@ theorem Rectagon.delete_endpoint (G : Rectagon) (e : Set E2) (m : ℤ × ℤ)
     simp only [numClosure, incidentEdges]
     exact Finset.card_pos.mpr ⟨e, Finset.mem_filter.mpr ⟨he, hcl⟩⟩
   omega
-
-/-- In a rectagon, edge adjacency corresponds to being at a shared endpoint
-    of the deleted graph.
-    HOL Light: `rectagon_adj` (line 36295). -/
-theorem Rectagon.adj_iff_terminal (G : Rectagon) (e f : Set E2)
-    (he : e ∈ G.edges) (hf : f ∈ G.edges) :
-    cellAdj e f ↔
-      ∃ (P : Segment) (a : ℤ × ℤ),
-        P.edges = G.edges.erase e ∧ P.isEndpoint a ∧
-        f = P.terminalEdge a := by
-  constructor
-  · -- (→) cellAdj e f → ∃ P a, ...
-    intro hadj
-    have he_edge := G.all_edges e he
-    have hf_edge := G.all_edges f hf
-    obtain ⟨P, _, hPeq⟩ := G.delete_psegment e he
-    -- Extract the shared lattice point from cellAdj
-    obtain ⟨p, hpe, hpf⟩ := hadj.2.2.2
-    obtain ⟨m, rfl⟩ := edges_share_lattice_point e f he_edge hf_edge hadj.2.2.1 p ⟨hpe, hpf⟩
-    have hPm : P.isEndpoint m := G.delete_endpoint e m he hpe P hPeq
-    have hfP : f ∈ P.edges :=
-      hPeq ▸ Finset.mem_erase.mpr ⟨Ne.symm hadj.2.2.1, hf⟩
-    exact ⟨P, m, hPeq, hPm, P.terminalEdge_unique m hPm f hfP hpf⟩
-  · -- (←) ∃ P a, ... → cellAdj e f
-    rintro ⟨P, a, hPeq, hPa, rfl⟩
-    obtain ⟨htP, htcl⟩ := P.terminalEdge_prop a hPa
-    have htG : P.terminalEdge a ∈ G.edges := by
-      rw [hPeq] at htP; exact Finset.mem_of_mem_erase htP
-    have htne : P.terminalEdge a ≠ e := by
-      rw [hPeq] at htP; exact (Finset.mem_erase.mp htP).1
-    have ha_cle : pointI a ∈ closure e := by
-      by_contra he_not
-      have : numClosure (G.edges.erase e) a = numClosure G.edges a := by
-        simp only [numClosure, incidentEdges]; congr 1
-        ext x; simp only [Finset.mem_filter, Finset.mem_erase]
-        exact ⟨fun ⟨⟨_, hx⟩, hcl⟩ ↦ ⟨hx, hcl⟩,
-          fun ⟨hx, hcl⟩ ↦ ⟨⟨fun h ↦ he_not (h ▸ hcl), hx⟩, hcl⟩⟩
-      rw [← hPeq] at this; rw [hPa] at this
-      have hd := G.even_degree a
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hd; omega
-    exact ⟨isEdge_isCell (G.all_edges e he), isEdge_isCell (G.all_edges _ htG),
-      Ne.symm htne, ⟨pointI a, ha_cle, htcl⟩⟩
 
 /-- The edges of a rectagon can be cyclically ordered: there exists a
     bijection f from {0, ..., |E|-1} to E where consecutive (and
@@ -1689,7 +1318,6 @@ theorem order_imp_psegment_shift (f : ℕ → Set E2) (lo hi : ℕ)
   · rintro ⟨i, hi, rfl⟩; exact ⟨i + lo, ⟨by omega, by omega⟩, rfl⟩
   · rintro ⟨i, ⟨hlo, hhi⟩, rfl⟩; exact ⟨i - lo, by omega, by congr 1; omega⟩
 
-
 /-! ## adjv: The shared lattice point of two adjacent edges -/
 
 /-- The unique shared lattice point of two adjacent edges.
@@ -1699,7 +1327,6 @@ noncomputable def adjv (e f : Set E2) : ℤ × ℤ :=
   if h : ∃ m : ℤ × ℤ, pointI m ∈ closure e ∧ pointI m ∈ closure f then
     Classical.choose h
   else (0, 0)
-
 
 /-- `adjv` lies in the closure of the first edge (when they are adjacent edges).
     HOL Light: `adjv_adj` (line 36992). -/
@@ -1857,59 +1484,6 @@ theorem adjv_unique (e f : Set E2) (n : ℤ × ℤ) (he : isEdge e) (hf : isEdge
     obtain ⟨_, hv1⟩ := had_e; obtain ⟨_, hv2⟩ := had_f
     exact Prod.ext (by omega) (by omega)
 
-/-- A finset of cardinality 2 containing two distinct elements `a` and `b` equals `{a, b}`. -/
-theorem finset_eq_pair {α : Type*} [DecidableEq α]
-    (X : Finset α) (a b : α) (hcard : X.card = 2) (ha : a ∈ X) (hb : b ∈ X)
-    (hab : a ≠ b) : X = {a, b} := by
-  have hsub : {a, b} ⊆ X := by
-    intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl <;> assumption
-  have hpair : ({a, b} : Finset α).card = 2 := Finset.card_pair hab
-  exact (Finset.eq_of_subset_of_card_le hsub (by omega)).symm
-
-/-- adjv is symmetric.
-    HOL Light: `adjv_symm` (line 37043). -/
-theorem adjv_symm (e f : Set E2) (he : isEdge e) (hf : isEdge f)
-    (hadj : cellAdj e f) :
-    adjv f e = adjv e f := by
-  have hadj' : cellAdj f e := cellAdj_symm.mp hadj
-  exact adjv_unique e f (adjv f e) he hf hadj
-    (adjv_closure_right f e hf he hadj')
-    (adjv_closure_left f e hf he hadj')
-
-/-- In a segment, two adjacent edges share exactly one lattice vertex,
-    and the two edges are the only edges at that vertex.
-    HOL Light: `adjv_segment` (line 37055). -/
-theorem adjv_segment (G : Segment) (e f : Set E2)
-    (heG : e ∈ G.edges) (hfG : f ∈ G.edges)
-    (hadj : cellAdj e f) :
-    incidentEdges G.edges (adjv e f) = {e, f} := by
-  classical
-  have he := G.all_edges e heG
-  have hf := G.all_edges f hfG
-  have had_e := adjv_closure_left e f he hf hadj
-  classical
-  have had_f := adjv_closure_right e f he hf hadj
-  have hne := hadj.2.2.1
-  -- degree_bound at adjv e f
-  have hd := G.degree_bound (adjv e f)
-  simp only [mem_insert_iff, mem_singleton_iff] at hd
-  -- numClosure ≥ 2 since both e, f are incident
-  have hpos_e : e ∈ incidentEdges G.edges (adjv e f) := by
-    simp only [incidentEdges]; exact Finset.mem_filter.mpr ⟨heG, had_e⟩
-  have hpos_f : f ∈ incidentEdges G.edges (adjv e f) := by
-    simp only [incidentEdges]; exact Finset.mem_filter.mpr ⟨hfG, had_f⟩
-  have hpair_sub : {e, f} ⊆ incidentEdges G.edges (adjv e f) := by
-    intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl <;> assumption
-  have hpair_card : ({e, f} : Finset (Set E2)).card = 2 := Finset.card_pair hne
-  have hcard_ge : 2 ≤ numClosure G.edges (adjv e f) := by
-    simp only [numClosure]; exact le_trans (by omega) (Finset.card_le_card hpair_sub)
-  -- So numClosure = 2, and incidentEdges = {e, f}
-  have hcard_eq : numClosure G.edges (adjv e f) = 2 := by omega
-  exact (Finset.eq_of_subset_of_card_le hpair_sub (by
-    simp only [numClosure] at hcard_eq; omega)).symm
-
 /-! ## Num closure positivity and endpoint lemmas -/
 /-- In a rectagon, if both S and E \ S have incident edges at m,
     then m is an endpoint of S.
@@ -1955,41 +1529,3 @@ theorem psegment_subset_endpoint (G : Segment) (_hG : G.isPsegment)
   have hd := G.degree_bound k
   simp only [mem_insert_iff, mem_singleton_iff] at hd
   omega
-/-! ## Main theorem: cutting a rectagon -/
-
-/-- A rectagon can be cut at two distinct lattice points into two psegments.
-    This is the main structural decomposition theorem for rectagons.
-    HOL Light: `cut_rectagon` (line 37197). -/
-theorem cut_rectagon (G : Rectagon)
-    (a b : ℤ × ℤ) (_hab : a ≠ b) (f : ℤ × ℤ → Fin 2)
-    (hfa : f a = 0) (hfb : f b = 1)
-    (hcl_a : ∃ e ∈ G.edges, pointI a ∈ closure e)
-    (hcl_b : ∃ e ∈ G.edges, pointI b ∈ closure e)
-    (hParity : ∀ e ∈ G.edges, ∀ m n : ℤ × ℤ,
-      pointI m ∈ closure e → pointI n ∈ closure e → f m = f n) :
-    ∃ (A B : Segment), A.isPsegment ∧ B.isPsegment ∧
-      A.edges ∪ B.edges = G.edges ∧
-      Disjoint A.edges B.edges := by
-  exfalso
-  -- The parity condition makes the hypotheses contradictory:
-  -- by connectivity, all lattice points on the rectagon have the same f-value,
-  -- but f a = 0 ≠ 1 = f b.
-  obtain ⟨ea, hea, hcla⟩ := hcl_a
-  obtain ⟨eb, heb, hclb⟩ := hcl_b
-  -- Prove all lattice points on the rectagon have f-value = f a
-  set S := {e ∈ (↑G.edges : Set _) | ∀ p : ℤ × ℤ, pointI p ∈ closure e → f p = f a}
-  have hSeq : S = (↑G.edges : Set _) := G.connected S (fun _ he => he.1)
-    ⟨ea, Finset.mem_coe.mpr hea, fun p hp => hParity ea hea p a hp hcla⟩
-    (fun e he e' he' hadj => by
-      obtain ⟨_, _, hne, ⟨z, hz1, hz2⟩⟩ := hadj
-      obtain ⟨k, hk⟩ := edges_share_lattice_point e e'
-        (G.all_edges e (Finset.mem_coe.mp he.1))
-        (G.all_edges e' (Finset.mem_coe.mp he'))
-        hne z ⟨hz1, hz2⟩
-      rw [hk] at hz1 hz2
-      exact ⟨he', fun p hp => (hParity e' (Finset.mem_coe.mp he') p k hp hz2).trans
-        (he.2 k hz1)⟩)
-  -- eb ∈ S, so all lattice points on eb have f-value = f a = 0
-  have hfba : f b = f a :=
-    (show eb ∈ S from hSeq ▸ Finset.mem_coe.mpr heb).2 b hclb
-  rw [hfa] at hfba; rw [hfba] at hfb; exact absurd hfb (by decide)

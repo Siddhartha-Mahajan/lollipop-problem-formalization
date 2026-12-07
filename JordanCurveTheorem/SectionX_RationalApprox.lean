@@ -34,22 +34,10 @@ open Set
 def epsTranslate (eps : Bool) : ℝ → E2' → E2' :=
   if eps then hTranslate else vTranslate
 
-/-- HOL Light: `eps_translate` (line 45389). -/
-theorem epsTranslate_def (eps : Bool) (r : ℝ) :
-    epsTranslate eps r = if eps then hTranslate r else vTranslate r := by
-  cases eps <;> rfl
-
 /-- Directional translation homeomorphism.
     HOL Light: `homeomorphism_eps_translate` (line 45399). -/
 noncomputable def epsTranslate_homeomorph (eps : Bool) (r : ℝ) : E2' ≃ₜ E2' :=
   if eps then hTranslate_homeomorph r else vTranslate_homeomorph r
-
-/-- The `epsTranslate_homeomorph` homeomorphism agrees pointwise with `epsTranslate`:
-    applying the homeomorphism to a point `x` yields the same result as `epsTranslate eps r x`.
-    HOL Light: `homeomorphism_eps_translate` (line 45399). -/
-theorem epsTranslate_homeomorph_eq (eps : Bool) (r : ℝ) (x : E2') :
-    epsTranslate_homeomorph eps r x = epsTranslate eps r x := by
-  cases eps <;> rfl
 
 /-- Directional hyperplane: vertical line (x = z) if `eps = true`,
     horizontal line (y = z) if `eps = false`.

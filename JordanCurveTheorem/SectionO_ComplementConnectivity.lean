@@ -378,15 +378,6 @@ theorem construct_hvFinite_arc {A C : Set E2'} {v v' : E2'}
 
 /-! ## Path-connectivity via HV-finite arcs -/
 
-/-- The backward direction of `p_conn_hv_finite`: an HV-finite simple arc in A
-    gives `pathConnectedIn`.
-    HOL Light: `p_conn_hv_finite` (line 30099), backward direction. -/
-theorem pconn_hvFinite_backward {A : Set E2'} {x y : E2'}
-    (h : ∃ C, IsHVFiniteSet C ∧ C ⊆ A ∧ IsSimpleArcEnd C x y) :
-    pathConnectedIn A x y := by
-  obtain ⟨C, _, hCA, harc⟩ := h
-  exact Or.inr ⟨C, harc, hCA⟩
-
 /-- Forward direction for HV-finite ambient sets: any simple arc in an
     HV-finite set is HV-finite.
     HOL Light: In `p_conn_hv_finite`, trivial because `p_conn` uses polygonal arcs. -/
@@ -397,45 +388,6 @@ theorem pconn_hvFinite_of_hvFinite {A : Set E2'} {x y : E2'} (hxy : x ≠ y)
   · exact absurd rfl hxy
   · exact ⟨C, hhv.subset hCA, hCA, harc⟩
 
-/-- Forward direction for open ambient sets: any path in an open set can be
-    replaced by an HV-finite simple arc.
-    HOL Light: `p_conn_hv_finite` (line 30099), forward direction.
-    Note: In HOL Light, `p_conn` already uses simple polygonal arcs so the
-    forward direction is trivial. Our `pathConnectedIn` uses simple arcs
-    (not necessarily HV-finite), so this direction requires `construct_hvFinite_arc`.
-    The IsOpen hypothesis is always satisfied at downstream call sites (which go
-    through `p_conn_conn`). -/
-theorem pconn_hvFinite_of_open {A : Set E2'} {x y : E2'} (hxy : x ≠ y)
-    (hA : IsOpen A) (h : pathConnectedIn A x y) :
-    ∃ C, IsHVFiniteSet C ∧ C ⊆ A ∧ IsSimpleArcEnd C x y := by
-  rcases h with rfl | ⟨C, harc, hCA⟩
-  · exact absurd rfl hxy
-  · obtain ⟨C', hC'A, harc', hhv'⟩ := construct_hvFinite_arc hA hCA harc
-    exact ⟨C', hhv', hC'A, harc'⟩
-
-/-! ## Graph isomorphism on edge_around -/
-
-/-- Graph isomorphism maps edge_around to edge_around.
-    HOL Light: `graph_iso_around` (line 30143). -/
-theorem Graph.iso_edgeAround {V₁ E₁ V₂ E₂ : Type*}
-    (G : Graph V₁ E₁) (H : Graph V₂ E₂)
-    (f : GraphIso G H) (v : V₁) (hv : v ∈ G.vertexSet) :
-    H.edgeAround (f.vertexMap v) = f.edgeMap '' G.edgeAround v := by
-  ext e'
-  simp only [Graph.edgeAround, Set.mem_sep_iff, Set.mem_image]
-  constructor
-  · rintro ⟨he', hve'⟩
-    obtain ⟨e, he, rfl⟩ := f.edgeBij.surjOn he'
-    rw [f.preserves_inc e he, Set.mem_image] at hve'
-    obtain ⟨w, hw, hwv⟩ := hve'
-    have : w = v := by
-      have hinj := f.vertexBij.injOn
-      exact hinj ((G.well_formed e he).1 hw) hv hwv
-    subst this
-    exact ⟨e, ⟨he, hw⟩, rfl⟩
-  · rintro ⟨e, ⟨he, hve⟩, rfl⟩
-    exact ⟨f.edgeBij.mapsTo he, by rw [f.preserves_inc e he]; exact Set.mem_image_of_mem _ hve⟩
-
 /-! ## Topology infrastructure -/
 
 /-- Finite union of closed sets is closed.
@@ -445,50 +397,6 @@ theorem isClosed_sUnion_finite {B : Set (Set E2')}
     IsClosed (⋃₀ B) := by
   rw [Set.sUnion_eq_biUnion]
   exact hfin.isClosed_biUnion hcl
-
-/-- Trivial: A ∪ B = C → A ⊆ C ∧ B ⊆ C.
-    HOL Light: `union_imp_subset` (line 30976). -/
-theorem union_subset_of_eq {Z₁ Z₂ A : Set E2'} (h : Z₁ ∪ Z₂ = A) :
-    Z₁ ⊆ A ∧ Z₂ ⊆ A := by
-  subst h; exact ⟨Set.subset_union_left, Set.subset_union_right⟩
-
-/-- ℝ² is locally path-connected.
-    HOL Light: `loc_path_conn_top2` (line 30985). -/
-theorem locPathConnected_E2 : LocPathConnectedSpace E2' := inferInstance
-
-/-- The empty set is preconnected.
-    HOL Light: `connected_empty` (line 30996).
-    Note: mathlib `IsConnected` requires `Nonempty`, but HOL Light's
-    `connected` allows empty. We use `IsPreconnected`. -/
-theorem isPreconnected_empty' : IsPreconnected (∅ : Set E2') :=
-  isPreconnected_empty
-
-/-- Connected component of a point is connected.
-    HOL Light: `component_imp_connected` (line 31004). -/
-theorem isConnected_connectedComponent' (x : E2') (A : Set E2') :
-    IsPreconnected (connectedComponentIn A x) :=
-  isPreconnected_connectedComponentIn
-
-/-! ## Induced topology and connectivity -/
-
-/-- Connected in induced topology ↔ connected and subset, for open sets.
-    HOL Light: `connected_induced2` (line 31159). -/
-theorem isConnected_subtype_iff {C Z : Set E2'}
-    (_hC : IsOpen C) (_hZ : Z ⊆ C) :
-    IsPreconnected Z ↔ IsPreconnected Z := by
-  -- In mathlib, connectedness is independent of ambient space for subsets
-  -- of the same topological space. This is trivially true; the HOL Light
-  -- version deals with explicit induced vs ambient topology.
-  exact Iff.rfl
-
-/-! ## Card insert -/
-
-/-- Card of insert for finsets.
-    HOL Light: `card_suc_insert` (line 30546). -/
-theorem Finset.card_insert_eq' {α : Type*} [DecidableEq α]
-    {x : α} {s : Finset α} (h : x ∉ s) :
-    (insert x s).card = s.card + 1 :=
-  Finset.card_insert_of_notMem h
 
 /-! ## Graph replacement -/
 
@@ -1286,7 +1194,6 @@ private theorem graph_hv_finite_radius_from_good
     hK_hvfr,
     (Graph.edgeMod_edgeSet G f hf_inj hf_well).symm ▸ hfin_e.image f,
     (Graph.edgeMod_vertexSet G f hf_inj hf_well).symm ▸ hfin_v⟩
-
 
 /-- Construct an HV-finite replacement edge with controlled intersection
     properties. This is the core geometric construction for single-edge

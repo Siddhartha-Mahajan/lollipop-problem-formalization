@@ -114,19 +114,6 @@ structure GraphPath {V E : Type*} (G : Graph V E) (n : ℕ) where
   incidence : ∀ i : Fin n,
     G.inc (edges i) = {vertices i.castSucc, vertices i.succ}
 
-/-- A cycle in a graph: a closed path.
-    HOL Light: `graph_cycle G f n`. -/
-structure GraphCycle {V E : Type*} (G : Graph V E) (n : ℕ) where
-  vertices : Fin n → V
-  edges : Fin n → E
-  n_ge_3 : n ≥ 3
-  vertices_inj : Function.Injective vertices
-  vertices_in : ∀ i, vertices i ∈ G.vertexSet
-  edges_inj : Function.Injective edges
-  edges_in : ∀ i, edges i ∈ G.edgeSet
-  incidence : ∀ i : Fin n,
-    G.inc (edges i) = {vertices i, vertices ⟨(i + 1) % n, Nat.mod_lt _ (by omega)⟩}
-
 /-! ## Graph connectivity -/
 
 /-- A graph is connected if every pair of vertices is connected by a path.
@@ -135,22 +122,6 @@ def Graph.IsConnected {V E : Type*} (G : Graph V E) : Prop :=
   ∀ v ∈ G.vertexSet, ∀ w ∈ G.vertexSet, v ≠ w →
     ∃ n, ∃ p : GraphPath G n, p.vertices 0 = v ∧
       p.vertices ⟨n, Nat.lt_succ_iff.mpr le_rfl⟩ = w
-
-/-- A graph is 2-connected if removing any single vertex leaves it connected.
-    HOL Light: `graph_2_connected G`. -/
-def Graph.Is2Connected {V E : Type*} (G : Graph V E) : Prop :=
-  G.vertexSet.ncard ≥ 3 ∧
-  G.IsConnected ∧
-  ∀ v ∈ G.vertexSet,
-    let G' : Graph V E := {
-      vertexSet := G.vertexSet \ {v}
-      edgeSet := {e ∈ G.edgeSet | v ∉ G.inc e}
-      inc := G.inc
-      well_formed := fun e ⟨he, hv⟩ =>
-        ⟨fun _w hw => ⟨(G.well_formed e he).1 hw, fun h => hv (h ▸ hw)⟩,
-         (G.well_formed e he).2⟩
-    }
-    G'.IsConnected
 
 /-! ## Simple arcs and simple closed curves -/
 
@@ -189,12 +160,6 @@ theorem isSimpleArcEnd_isSimpleArc {C : Set E2'}
   obtain ⟨f, hC, hcont, hinj, _, _⟩ := h
   exact ⟨f, hC, hcont, hinj⟩
 
-/-- A simple arc that is not a single point has well-defined endpoints. -/
-theorem simpleArc_has_endpoints {C : Set E2'} (hC : IsSimpleArc C) :
-    ∃ v v', IsSimpleArcEnd C v v' := by
-  obtain ⟨f, hfC, hcont, hinj⟩ := hC
-  exact ⟨f 0, f 1, f, hfC, hcont, hinj, rfl, rfl⟩
-
 /-! ## Plane graphs and planar graphs -/
 
 /-- A plane graph: a graph embedded in ℝ² where vertices are points, edges are
@@ -215,59 +180,6 @@ def IsPlanarGraph {V E : Type*} (G : Graph V E) : Prop :=
   ∃ H : Graph E2' (Set E2'),
     IsPlaneGraph H ∧ GraphIsomorphic G H
 
-/-- Planarity is preserved under graph isomorphism. -/
-theorem isPlanarGraph_of_isomorphic {V₁ E₁ V₂ E₂ : Type*}
-    [Nonempty V₁] [Nonempty E₁]
-    {G : Graph V₁ E₁} {H : Graph V₂ E₂}
-    (hiso : GraphIsomorphic G H) (hG : IsPlanarGraph G) :
-    IsPlanarGraph H := by
-  obtain ⟨H', hplane, hGH'⟩ := hG
-  exact ⟨H', hplane, graphIsomorphic_trans (graphIsomorphic_symm hiso) hGH'⟩
-
-/-! ## Subgraphs -/
-
-/-- A subgraph of `G` induced by a subset of edges. -/
-def Graph.edgeSubgraph {V E : Type*} (G : Graph V E) (S : Set E) (hS : S ⊆ G.edgeSet) :
-    Graph V E where
-  vertexSet := {v ∈ G.vertexSet | ∃ e ∈ S, v ∈ G.inc e}
-  edgeSet := S
-  inc := G.inc
-  well_formed := fun e he =>
-    ⟨fun _v hv => ⟨(G.well_formed e (hS he)).1 hv, e, he, hv⟩, (G.well_formed e (hS he)).2⟩
-
-/-- Subgraphs of planar graphs are planar. -/
-theorem subgraph_planar {V E : Type*} (G : Graph V E)
-    (hG : IsPlanarGraph G) (S : Set E) (hS : S ⊆ G.edgeSet) :
-    IsPlanarGraph (G.edgeSubgraph S hS) := by
-  obtain ⟨H, hplane, ⟨iso⟩⟩ := hG
-  have hS'sub : iso.edgeMap '' S ⊆ H.edgeSet := by
-    rintro _ ⟨e, heS, rfl⟩; exact iso.edgeBij.mapsTo (hS heS)
-  refine ⟨H.edgeSubgraph (iso.edgeMap '' S) hS'sub, ?_, ⟨?_⟩⟩
-  · -- IsPlaneGraph (H.edgeSubgraph ...)
-    refine ⟨fun e he => hplane.edges_are_arcs e (hS'sub he),
-      fun e he v hv hve => hplane.vertex_on_edge e (hS'sub he) v hv.1 hve,
-      fun e₁ e₂ he₁ he₂ hne x hx => ?_⟩
-    have hxV := hplane.edges_disjoint_interior e₁ e₂ (hS'sub he₁) (hS'sub he₂) hne hx
-    exact ⟨hxV, e₁, he₁, hplane.vertex_on_edge e₁ (hS'sub he₁) x hxV hx.1⟩
-  · -- GraphIso (G.edgeSubgraph S hS) (H.edgeSubgraph ...)
-    exact {
-      vertexMap := iso.vertexMap
-      edgeMap := iso.edgeMap
-      vertexBij := by
-        refine ⟨fun v hv => ?_, iso.vertexBij.injOn.mono (fun _ hv => hv.1),
-          fun w hw => ?_⟩
-        · obtain ⟨hvG, e, heS, hve⟩ := hv
-          refine ⟨iso.vertexBij.mapsTo hvG, iso.edgeMap e, ⟨e, heS, rfl⟩, ?_⟩
-          rw [iso.preserves_inc e (hS heS)]
-          exact Set.mem_image_of_mem _ hve
-        · obtain ⟨hwH, e', ⟨e, heS, rfl⟩, hwe⟩ := hw
-          rw [iso.preserves_inc e (hS heS)] at hwe
-          obtain ⟨v, hve, rfl⟩ := hwe
-          exact ⟨v, ⟨(G.well_formed e (hS heS)).1 hve, e, heS, hve⟩, rfl⟩
-      edgeBij := (iso.edgeBij.injOn.mono hS).bijOn_image
-      preserves_inc := fun e heS => iso.preserves_inc e (hS heS)
-    }
-
 /-! ## K₃,₃ graph -/
 
 /-- The complete bipartite graph K₃,₃.
@@ -286,77 +198,6 @@ def K33 : Graph ℕ (Finset ℕ) where
       simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hv <;>
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff] <;>
       omega
-
-/-! ## Piecewise functions (joinf) -/
-
-/-- Piecewise join: `f` when `x < a`, `g` when `x ≥ a`.
-    HOL Light: `joinf f g a` (metric_spaces.ml, line 7849). -/
-def joinf {β : Type*} (f g : ℝ → β) (a : ℝ) (x : ℝ) : β :=
-  if x < a then f x else g x
-
-/-- On a domain strictly below the cutpoint, `joinf` equals `f`.
-    HOL Light: `joinf_inj_below` (line 17177). -/
-theorem joinf_injOn_below {β : Type*} {f g : ℝ → β} {a : ℝ} {S : Set ℝ}
-    (hS : S ⊆ {x | x < a}) :
-    Set.InjOn (joinf f g a) S ↔ Set.InjOn f S := by
-  have key : ∀ z ∈ S, joinf f g a z = f z := fun z hz =>
-    if_pos (show z < a from hS hz)
-  constructor
-  · intro h x hx y hy hfxy
-    exact h hx hy (by rw [key x hx, key y hy]; exact hfxy)
-  · intro h x hx y hy hxy
-    rw [key x hx, key y hy] at hxy; exact h hx hy hxy
-
-/-- On a domain at or above the cutpoint, `joinf` equals `g`.
-    HOL Light: `joinf_inj_above` (line 17198). -/
-theorem joinf_injOn_above {β : Type*} {f g : ℝ → β} {a : ℝ} {S : Set ℝ}
-    (hS : S ⊆ {x | a ≤ x}) :
-    Set.InjOn (joinf f g a) S ↔ Set.InjOn g S := by
-  have key : ∀ z ∈ S, joinf f g a z = g z := fun z hz =>
-    if_neg (not_lt.mpr (show a ≤ z from hS hz))
-  constructor
-  · intro h x hx y hy hgxy
-    exact h hx hy (by rw [key x hx, key y hy]; exact hgxy)
-  · intro h x hx y hy hxy
-    rw [key x hx, key y hy] at hxy; exact h hx hy hxy
-
-/-- Image of `joinf` below cutpoint equals image of `f`.
-    HOL Light: `joinf_image_below` (line 17216). -/
-theorem joinf_image_below {β : Type*} {f g : ℝ → β} {a : ℝ} {S : Set ℝ}
-    (hS : S ⊆ {x | x < a}) :
-    joinf f g a '' S = f '' S := by
-  ext y; simp only [Set.mem_image]; constructor
-  · rintro ⟨x, hx, rfl⟩
-    exact ⟨x, hx, (if_pos (show x < a from hS hx)).symm⟩
-  · rintro ⟨x, hx, rfl⟩
-    exact ⟨x, hx, if_pos (show x < a from hS hx)⟩
-
-/-- Image of `joinf` above cutpoint equals image of `g`.
-    HOL Light: `joinf_image_above` (line 17237). -/
-theorem joinf_image_above {β : Type*} {f g : ℝ → β} {a : ℝ} {S : Set ℝ}
-    (hS : S ⊆ {x | a ≤ x}) :
-    joinf f g a '' S = g '' S := by
-  ext y; simp only [Set.mem_image]; constructor
-  · rintro ⟨x, hx, rfl⟩
-    exact ⟨x, hx, (if_neg (not_lt.mpr (show a ≤ x from hS hx))).symm⟩
-  · rintro ⟨x, hx, rfl⟩
-    exact ⟨x, hx, if_neg (not_lt.mpr (show a ≤ x from hS hx))⟩
-
-/-- Injectivity on a union follows from injectivity on each part with disjoint
-    images. HOL Light: `inj_split` (line 17144). -/
-theorem injOn_union_of_disjoint_images {α β : Type*} {A B : Set α}
-    {f : α → β}
-    (hfA : Set.InjOn f A) (hfB : Set.InjOn f B)
-    (hdisj : Disjoint (f '' A) (f '' B)) :
-    Set.InjOn f (A ∪ B) := by
-  intro x hx y hy hfxy
-  rcases hx with hxA | hxB <;> rcases hy with hyA | hyB
-  · exact hfA hxA hyA hfxy
-  · exact absurd (⟨y, hyB, hfxy.symm⟩ : f x ∈ f '' B)
-      (Set.disjoint_left.mp hdisj ⟨x, hxA, rfl⟩)
-  · exact absurd (⟨x, hxB, hfxy⟩ : f y ∈ f '' B)
-      (Set.disjoint_left.mp hdisj ⟨y, hyA, rfl⟩)
-  · exact hfB hxB hyB hfxy
 
 /-! ## Affine lines and segments -/
 
@@ -401,26 +242,6 @@ theorem segment_subset_ball {x : E2'} {e : ℝ} {u v : E2'}
     segment ℝ u v ⊆ Metric.ball x e :=
   (convex_ball x e).segment_subset hu hv
 
-/-- A segment between distinct points is a simple arc (injective continuous
-    image of [0,1]).
-    HOL Light: `mk_segment_inj_image` (line 15687). -/
-theorem segment_isSimpleArc {x y : E2'} (hxy : x ≠ y) :
-    IsSimpleArc (segment ℝ x y) := by
-  refine ⟨fun t : ℝ => t • x + (1 - t) • y, ?_, ?_, ?_⟩
-  · ext z; simp only [Set.mem_image, mem_segment_iff_param]
-    constructor
-    · rintro ⟨t, ht0, ht1, rfl⟩; exact ⟨t, ⟨ht0, ht1⟩, rfl⟩
-    · rintro ⟨t, ⟨ht0, ht1⟩, rfl⟩; exact ⟨t, ht0, ht1, rfl⟩
-  · fun_prop
-  · intro s hs t ht hst
-    have key : (s - t) • (x - y) = (0 : E2') := by
-      have h := sub_eq_zero.mpr hst
-      rwa [show s • x + (1 - s) • y - (t • x + (1 - t) • y) =
-        (s - t) • (x - y) from by module] at h
-    rcases smul_eq_zero.mp key with h | h
-    · linarith
-    · exact absurd (sub_eq_zero.mp h) hxy
-
 /-! ## Simple polygonal arcs -/
 
 /-- A predicate for sets of horizontal/vertical lines.
@@ -428,36 +249,6 @@ theorem segment_isSimpleArc {x y : E2'} (hxy : x ≠ y) :
 def IsHVLine (E : Set (Set E2')) : Prop :=
   ∀ e ∈ E, ∃ p q : ℝ × ℝ,
     e = mkLine (point p) (point q) ∧ (p.1 = q.1 ∨ p.2 = q.2)
-
-/-- A simple polygonal arc: a simple arc covered by finitely many edges
-    satisfying a predicate `PE`.
-    HOL Light: `simple_polygonal_arc PE C` (line 15021). -/
-def IsSimplePolygonalArc (PE : Set (Set E2') → Prop) (C : Set E2') : Prop :=
-  IsSimpleArc C ∧ ∃ E : Finset (Set E2'), C ⊆ ⋃₀ (E : Set (Set E2')) ∧ PE (E : Set (Set E2'))
-
-/-- A nondegenerate horizontal segment is a simple polygonal arc with HV edges.
-    HOL Light: `h_simple_polygonal` (line 15841). -/
-theorem h_simple_polygonal {x : E2'} {e : ℝ} (he : e ≠ 0) :
-    IsSimplePolygonalArc IsHVLine
-      (segment ℝ x (point (x 0 + e, x 1))) := by
-  set y := point (x 0 + e, x 1) with hy_def
-  have hxy : x ≠ y := by
-    intro heq
-    apply he
-    have h0 : x 0 = y 0 := congrArg (· 0) heq
-    simp only [hy_def, point_coord_zero] at h0; linarith
-  constructor
-  · exact segment_isSimpleArc hxy
-  · refine ⟨{mkLine x y}, ?_, ?_⟩
-    · intro z hz
-      obtain ⟨t, _, _, htdef⟩ := mem_segment_iff_param.mp hz
-      simp only [Set.mem_sUnion, Finset.coe_singleton, Set.mem_singleton_iff]
-      exact ⟨mkLine x y, rfl, t, htdef⟩
-    · intro L hL
-      simp only [Finset.coe_singleton, Set.mem_singleton_iff] at hL; subst hL
-      have hx_eq : x = point (x 0, x 1) := by ext i; fin_cases i <;> simp
-      rw [hx_eq]
-      exact ⟨(x 0, x 1), (x 0 + e, x 1), rfl, Or.inr rfl⟩
 
 /-! ## Arc reparametrization -/
 

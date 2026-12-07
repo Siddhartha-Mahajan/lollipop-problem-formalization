@@ -46,10 +46,6 @@ abbrev E2 := EuclideanSpace ℝ (Fin 2)
     HOL Light: `point` (line 1119). -/
 abbrev point (p : ℝ × ℝ) : E2 := (WithLp.equiv 2 _).symm ![p.1, p.2]
 
-/-- Extract coordinates from a point in ℝ².
-    HOL Light: `dest_pt` (line 1122). -/
-def destPoint (z : E2) : ℝ × ℝ := (z 0, z 1)
-
 /-- An integer lattice point.
     HOL Light: `pointI` (line 1247). -/
 def pointI (m : ℤ × ℤ) : E2 := point (↑m.1, ↑m.2)
@@ -98,11 +94,6 @@ theorem pointI_injective : Function.Injective pointI := by
   simp only [Fin.isValue, pointI_coord_fst, Int.cast_inj, pointI_coord_snd] at h0 h1
   exact Prod.ext (Int.cast_injective h0) (Int.cast_injective h1)
 
-/-- Two integer lattice points are equal as elements of E2 if and only if their
-    index pairs are equal. -/
-theorem pointI_eq_iff (m n : ℤ × ℤ) : pointI m = pointI n ↔ m = n :=
-  ⟨fun h => pointI_injective h, fun h => congrArg pointI h⟩
-
 -- ── Point algebra ──
 
 /-- Every point in E2 is `point (z 0, z 1)`.
@@ -131,13 +122,6 @@ theorem point_surjective (z : E2) : z = point (z 0, z 1) := by
 /-- HOL Light: `floor_ineq` (line 1320). -/
 theorem floor_spec (x : ℝ) : (⌊x⌋ : ℝ) ≤ x ∧ x < ⌊x⌋ + 1 :=
   ⟨Int.floor_le x, Int.lt_floor_add_one x⟩
-
-/-- HOL Light: `floor_range` (line 1482). -/
-theorem floor_range (x : ℝ) (m : ℤ) : ⌊x⌋ = m ↔ (↑m : ℝ) ≤ x ∧ x < ↑m + 1 :=
-  Int.floor_eq_iff
-
-/-- HOL Light: `floor_mono` (line 1442). -/
-theorem floor_mono {x y : ℝ} (h : x ≤ y) : ⌊x⌋ ≤ ⌊y⌋ := Int.floor_mono h
 
 /-! ## Edges and squares -/
 
@@ -190,16 +174,6 @@ theorem floor_eq_of_strict_bounds {x : ℝ} {m : ℤ}
   floor_eq_of_bounds (le_of_lt h1) h2
 
 -- ── Square floor membership ──
-
-/-- For z in squ m, the floor of the x-coordinate is m.1.
-    HOL Light: `square_floor0` (line 1906). -/
-theorem squ_floor_fst {z : E2} {m : ℤ × ℤ} (h : z ∈ squ m) : ⌊z 0⌋ = m.1 :=
-  floor_eq_of_strict_bounds h.1 h.2.1
-
-/-- For z in squ m, the floor of the y-coordinate is m.2.
-    HOL Light: `square_floor1` (line 1925). -/
-theorem squ_floor_snd {z : E2} {m : ℤ × ℤ} (h : z ∈ squ m) : ⌊z 1⌋ = m.2 :=
-  floor_eq_of_strict_bounds h.2.2.1 h.2.2.2
 
 -- ── Edge disjointness ──
 -- HOL Light: `h_edge_disj` (line 1578), `v_edge_disj` (line 1689),
@@ -312,23 +286,6 @@ def CellType.toSet : CellType → Set E2
 def isCell (C : Set E2) : Prop :=
   ∃ ct : CellType, C = ct.toSet
 
-open Classical in
-/-- Determine the cell type of a point from its coordinates.
-    Every point of ℝ² belongs to exactly one cell type depending on
-    whether its coordinates are integers or not. -/
-def cellOf (z : E2) : CellType :=
-  let x := z 0; let y := z 1
-  if hx : ∃ m : ℤ, x = ↑m then
-    if hy : ∃ n : ℤ, y = ↑n then
-      .point (hx.choose, hy.choose)
-    else
-      .vEdge (⟨⌊x⌋, ⌊y⌋⟩)
-  else
-    if hy : ∃ n : ℤ, y = ↑n then
-      .hEdge (⟨⌊x⌋, hy.choose⟩)
-    else
-      .squ (⟨⌊x⌋, ⌊y⌋⟩)
-
 /-- Every point belongs to some cell. -/
 theorem cell_covers (z : E2) : ∃ ct : CellType, z ∈ ct.toSet := by
   by_cases hx : ∃ m : ℤ, z 0 = ↑m <;> by_cases hy : ∃ n : ℤ, z 1 = ↑n
@@ -365,12 +322,6 @@ theorem cell_covers (z : E2) : ∃ ct : CellType, z ∈ ct.toSet := by
         (fun h => hx ⟨⌊z 0⌋, by exact h.symm⟩)
     · exact lt_of_le_of_ne hfly.1
         (fun h => hy ⟨⌊z 1⌋, by exact h.symm⟩)
-
-/-- Auxiliary: a point in a singleton cell has integer coordinates. -/
-theorem mem_pointI_singleton {z : E2} {m : ℤ × ℤ} (h : z ∈ ({pointI m} : Set E2)) :
-    z 0 = ↑m.1 ∧ z 1 = ↑m.2 := by
-  rw [mem_singleton_iff] at h
-  exact ⟨by rw [h]; exact pointI_coord_fst m, by rw [h]; exact pointI_coord_snd m⟩
 
 /-- Auxiliary: membership in hEdge implies non-integer x and integer y. -/
 theorem mem_hEdge_coords {z : E2} {m : ℤ × ℤ} (h : z ∈ hEdge m) :

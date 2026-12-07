@@ -344,10 +344,6 @@ theorem fin3_not_sing (i : Fin 3) : ∃ j : Fin 3, i ≠ j := by
 For any two elements of Fin 3, there exists a third distinct from both. -/
 theorem fin3_not_pair (i j : Fin 3) : ∃ k : Fin 3, k ≠ i ∧ k ≠ j := by
   fin_cases i <;> fin_cases j <;> simp (config := { decide := true })
-/-- HOL Light: `three_delete_size` (line 44638).
-Removing one element from Fin 3 gives a set of size 2. -/
-theorem fin3_erase_card (i : Fin 3) : (Finset.univ.erase i).card = 2 := by
-  fin_cases i <;> decide
 /-- HOL Light: `bool_three_delete_bij` (line 44670).
 There exists a bijection from Bool to (Fin 3 \ {i}). -/
 theorem bool_fin3_delete_bij (i : Fin 3) :
@@ -471,7 +467,6 @@ private theorem isPsegmentTriple_of_segment_end
     hAB, hAC, hBC,
     hclsAB.trans hepA.symm, hclsBC.trans hepA.symm, hclsAC.trans hepA.symm,
     hepA.trans hepB.symm, hepB.trans hepC.symm⟩
-
 
 -- Elevated heartbeats: §W.6 contains multiple `fin_cases` on `Fin 3` and `Fin 3 × Fin 3`
 -- (9 cases each) for K₃,₃ vertex/edge membership and injectivity proofs; the default

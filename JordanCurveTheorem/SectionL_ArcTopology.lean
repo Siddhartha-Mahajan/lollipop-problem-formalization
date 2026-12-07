@@ -48,11 +48,6 @@ theorem norm2_cis (x : ℝ) : norm2 (cis x) = 1 := by
   rw [EuclideanSpace.norm_eq]
   norm_num [Fin.sum_univ_two, point, sq_abs, sin_sq_add_cos_sq]
 
-/-- norm2(x) = 0 ↔ x = 0.
-    HOL Light: `norm2_0` (line 21593). -/
-theorem norm2_zero_iff {x : E2'} : norm2 x = 0 ↔ x = 0 := by
-  simp [norm2, norm_eq_zero]
-
 /-- norm2(r • cis x) = |r|.
     HOL Light: `norm2_scale_cis` (line 21674). -/
 theorem norm2_scale_cis (r : ℝ) (x : ℝ) :
@@ -151,11 +146,6 @@ theorem isSimpleArc_nonempty {C : Set E2'} (hC : IsSimpleArc C) :
   obtain ⟨f, rfl, _, _⟩ := hC
   exact ⟨f 0, mem_image_of_mem f (left_mem_Icc.mpr zero_le_one)⟩
 
-/-- A simple arc is a subset of E2' (trivial in Lean).
-    HOL Light: `simple_arc_euclid` (line 23390). -/
-theorem isSimpleArc_subset_univ {C : Set E2'} (_hC : IsSimpleArc C) :
-    C ⊆ univ := subset_univ C
-
 /-- Endpoints of a simple arc end are distinct.
     HOL Light: `simple_arc_end_distinct` (line 22577). -/
 theorem isSimpleArcEnd_distinct {C : Set E2'} {v v' : E2'}
@@ -165,31 +155,6 @@ theorem isSimpleArcEnd_distinct {C : Set E2'} {v v' : E2'}
   have : (0 : ℝ) = 1 := hinj (left_mem_Icc.mpr zero_le_one)
     (right_mem_Icc.mpr zero_le_one) (by rw [hf0, hf1, heq])
   linarith
-
-/-- Image is empty iff domain is empty.
-    HOL Light: `image_empty` (line 21218). -/
-theorem image_empty_iff {α β : Type*} (f : α → β) (S : Set α) :
-    f '' S = ∅ ↔ S = ∅ := Set.image_eq_empty
-
-/-! ## Set operation helpers -/
-
-/-- Subsets preserved under union.
-    HOL Light: `subset_union_pair` (line 22038). -/
-theorem subset_union_pair {α : Type*} {A B A' B' : Set α}
-    (hA : A ⊆ A') (hB : B ⊆ B') : A ∪ B ⊆ A' ∪ B' :=
-  union_subset_union hA hB
-
-/-- Subsets preserved under intersection.
-    HOL Light: `subset_inter_pair` (line 22048). -/
-theorem subset_inter_pair {α : Type*} {A B A' B' : Set α}
-    (hA : A ⊆ A') (hB : B ⊆ B') : A ∩ B ⊆ A' ∩ B' :=
-  inter_subset_inter hA hB
-
-/-- Bijection implies image equals codomain.
-    HOL Light: `bij_imp_image` (line 22592). -/
-theorem bijOn_image_eq {α β : Type*} {f : α → β} {S : Set α} {T : Set β}
-    (hbij : BijOn f S T) : f '' S = T :=
-  hbij.image_eq
 
 /-! ## Arc joining, cutting, and restriction -/
 
@@ -298,17 +263,6 @@ theorem isSimpleArcEnd_restriction {C K K' : Set E2'}
         exact hfnotB s ⟨hs.1, lt_of_le_of_ne hs.2 hne⟩ hxB
       exact congr_arg f this
     · rintro rfl; exact ⟨⟨tb, ⟨le_of_lt h₃b, le_refl _⟩, rfl⟩, hfB⟩
-
-/-- A simple arc is homeomorphic to [0,1]: there is a continuous
-    bijection from [0,1] to C with continuous inverse.
-    HOL Light: `simple_arc_homeo` (line 22476). -/
-theorem isSimpleArc_isClosedEmbedding {C : Set E2'} (hC : IsSimpleArc C) :
-    ∃ f : ℝ → E2', Continuous f ∧ InjOn f (Icc 0 1) ∧
-      f '' Icc 0 1 = C ∧
-      IsClosedEmbedding ((Icc (0 : ℝ) 1).restrict f) := by
-  obtain ⟨f, rfl, hcont, hinj⟩ := hC
-  exact ⟨f, hcont, hinj, rfl,
-    (hcont.continuousOn.restrict).isClosedEmbedding hinj.injective⟩
 
 /-- Cut a simple arc at an interior point.
     HOL Light: `simple_arc_end_cut` (line 23741). -/
@@ -708,20 +662,6 @@ theorem isSimpleClosedCurve_cut {C : Set E2'} {v v' : E2'}
                ⟨1, ⟨le_of_lt ht1, le_refl 1⟩, hperiod ▸ hf0⟩⟩
       · exact ⟨⟨t, ⟨le_of_lt h0t, le_refl t⟩, hft⟩,
                ⟨t, ⟨le_refl t, le_of_lt ht1⟩, hft⟩⟩
-
-/-- Extension of continuous function from [a,b] to ℝ.
-    HOL Light: `cont_extend_real_lemma` (line 23120). -/
-theorem continuous_extend_Icc {a b : ℝ} {Y : Type*}
-    [TopologicalSpace Y] [MetricSpace Y]
-    {f : ℝ → Y} (hab : a < b)
-    (hcont : ContinuousOn f (Icc a b)) :
-    ∃ g : ℝ → Y, Continuous g ∧ ∀ x ∈ Icc a b, f x = g x := by
-  have hab' : a ≤ b := le_of_lt hab
-  let f' : Set.Icc a b → Y := Set.restrict (Icc a b) f
-  have hf'cont : Continuous f' :=
-    continuousOn_iff_continuous_restrict.mp hcont
-  exact ⟨Set.IccExtend hab' f', hf'cont.Icc_extend',
-    fun x hx => (Set.IccExtend_of_mem hab' f' hx).symm⟩
 
 /-! ## Graph disk lemma -/
 

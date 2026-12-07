@@ -226,82 +226,6 @@ theorem curveCells_not_squ (G : Segment) (m : ℤ × ℤ) :
     · exact absurd hn (squ_ne_vEdge m n)
   · push Not; intro n heq; exact absurd heq (squ_ne_pointI_set m n)
 
-/-- `closure(⋃G) = ⋃(curve_cell G)` for segments.
-    HOL Light: `curve_closure` (line 7905). -/
-theorem curve_closure (G : Segment) :
-    closure (⋃₀ ↑G.edges) = ⋃₀ (curveCells G.edges) := by
-  apply subset_antisymm
-  · -- ⊆: closure(⋃₀ edges) ⊆ ⋃₀ curveCells
-    rw [((↑G.edges : Set (Set E2)).toFinite).closure_sUnion]
-    intro z hz
-    rw [Set.mem_iUnion₂] at hz
-    obtain ⟨e, he, hze⟩ := hz
-    rcases G.all_edges e he with ⟨m, rfl⟩ | ⟨m, rfl⟩
-    · -- e = hEdge m
-      rw [closure_hEdge] at hze
-      obtain ⟨h1, h2, h3⟩ := hze
-      rcases eq_or_lt_of_le h1 with h1eq | h1lt
-      · -- z 0 = ↑m.1: left endpoint pointI m
-        have : z = pointI m := by
-          ext i; fin_cases i <;> simp [pointI_coord_fst, pointI_coord_snd]
- <;> linarith
-        subst this
-        exact mem_sUnion.mpr ⟨{pointI m}, mem_union_right _ ⟨m, rfl,
-          closure_mono (subset_sUnion_of_mem he)
-            ((pointI_mem_closure_hEdge m m).mpr ⟨rfl, Or.inl rfl⟩)⟩, rfl⟩
-      · rcases lt_or_eq_of_le h2 with h2lt | h2eq
-        · -- interior of hEdge m
-          exact mem_sUnion.mpr ⟨hEdge m, mem_union_left _ he, h1lt, h2lt, h3⟩
-        · -- z 0 = ↑m.1 + 1: right endpoint pointI (m.1+1, m.2)
-          have : z = pointI (m.1 + 1, m.2) := by
-            ext i; fin_cases i <;> simp [pointI_coord_fst, pointI_coord_snd]
- <;> linarith
-          subst this
-          exact mem_sUnion.mpr ⟨{pointI (m.1 + 1, m.2)},
-            mem_union_right _ ⟨(m.1 + 1, m.2), rfl,
-              closure_mono (subset_sUnion_of_mem he)
-                ((pointI_mem_closure_hEdge (m.1 + 1, m.2) m).mpr
-                  ⟨rfl, Or.inr rfl⟩)⟩, rfl⟩
-    · -- e = vEdge m
-      rw [closure_vEdge] at hze
-      obtain ⟨h1, h2, h3⟩ := hze
-      rcases eq_or_lt_of_le h2 with h2eq | h2lt
-      · -- z 1 = ↑m.2: bottom endpoint pointI m
-        have : z = pointI m := by
-          ext i; fin_cases i <;> simp [pointI_coord_fst, pointI_coord_snd]
- <;> linarith
-        subst this
-        exact mem_sUnion.mpr ⟨{pointI m}, mem_union_right _ ⟨m, rfl,
-          closure_mono (subset_sUnion_of_mem he)
-            ((pointI_mem_closure_vEdge m m).mpr ⟨rfl, Or.inl rfl⟩)⟩, rfl⟩
-      · rcases lt_or_eq_of_le h3 with h3lt | h3eq
-        · -- interior of vEdge m
-          exact mem_sUnion.mpr ⟨vEdge m, mem_union_left _ he, h1, h2lt, h3lt⟩
-        · -- z 1 = ↑m.2 + 1: top endpoint pointI (m.1, m.2+1)
-          have : z = pointI (m.1, m.2 + 1) := by
-            ext i; fin_cases i <;> simp [pointI_coord_fst, pointI_coord_snd]
- <;> linarith
-          subst this
-          exact mem_sUnion.mpr ⟨{pointI (m.1, m.2 + 1)},
-            mem_union_right _ ⟨(m.1, m.2 + 1), rfl,
-              closure_mono (subset_sUnion_of_mem he)
-                ((pointI_mem_closure_vEdge (m.1, m.2 + 1) m).mpr
-                  ⟨rfl, Or.inr rfl⟩)⟩, rfl⟩
-  · -- ⊇: ⋃₀ curveCells ⊆ closure(⋃₀ edges)
-    intro z hz
-    rw [mem_sUnion] at hz
-    obtain ⟨C, hC, hzC⟩ := hz
-    simp only [curveCells, mem_union, Finset.mem_coe, mem_setOf_eq] at hC
-    rcases hC with hCG | ⟨m, rfl, hm⟩
-    · exact subset_closure (mem_sUnion.mpr ⟨C, hCG, hzC⟩)
-    · rw [mem_singleton_iff] at hzC; subst hzC; exact hm
-
-/-- The curve of a segment is closed.
-    HOL Light: `curve_closed` (line 8470). -/
-theorem curve_closed (G : Segment) :
-    IsClosed (⋃₀ (curveCells G.edges)) := by
-  rw [← curve_closure G]; exact isClosed_closure
-
 /-! ## Parity cell classification -/
 
 /-- The parity of a cell relative to a segment: `par_cell eps G C` holds
@@ -807,12 +731,6 @@ theorem parCell_comp (R : Rectagon) (eps : Bool) (x : E2) :
     ⟨b, hbK, (hKsub hbK).resolve_right hbB⟩ ⟨a, haK, (hKsub haK).resolve_left haA⟩
   -- But A ∩ B = ∅
   exact Set.eq_empty_iff_forall_notMem.mp (parCell_union_disjoint R.edges eps) c ⟨hcA, hcB⟩
-
-/-- Convex subsets of the complement are preconnected.
-    HOL Light: `convex_connected` (line 8710). -/
-theorem convex_connected_ctop (G : Segment) (Z : Set E2)
-    (hconv : Convex ℝ Z) (_hZ : Z ⊆ complementCurve G.edges) :
-    IsPreconnected Z := hconv.isPreconnected
 
 /-- Coordinate decomposition for convex combinations in E2. -/
 private lemma combo_coord (x y : E2) (a b : ℝ) (i : Fin 2) :

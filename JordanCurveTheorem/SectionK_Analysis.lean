@@ -26,16 +26,6 @@ theorem setDist_le_dist {K K' : Set E2'} {p p' : E2'}
     ⟨0, fun _ ⟨_, _, _, _, hr⟩ => hr ▸ dist_nonneg⟩
     ⟨p, hp, p', hp', rfl⟩
 
-/-- Set distance is nonnegative for nonempty sets. -/
-theorem setDist_nonneg {K K' : Set E2'}
-    (hK : K.Nonempty) (hK' : K'.Nonempty) : 0 ≤ setDist K K' := by
-  obtain ⟨p, hp⟩ := hK
-  obtain ⟨p', hp'⟩ := hK'
-  unfold setDist
-  exact le_csInf
-    ⟨dist p p', p, hp, p', hp', rfl⟩
-    (fun _ ⟨_, _, _, _, hr⟩ => hr ▸ dist_nonneg)
-
 /-- Distance between two compact nonempty sets is attained. -/
 theorem compact_distance {K K' : Set E2'}
     (hK : IsCompact K) (hK' : IsCompact K')
@@ -54,18 +44,5 @@ theorem compact_distance {K K' : Set E2'}
     dist p p' = infDist p K' := hd.symm
     _ ≤ infDist q K' := hpmin hq
     _ ≤ dist q q' := infDist_le_dist_of_mem hq'
-
-/-- A minimizing pair for the distance between two compact nonempty sets. -/
-theorem setDist_eq_dist_of_compact {K K' : Set E2'}
-    (hK : IsCompact K) (hK' : IsCompact K')
-    (hKne : K.Nonempty) (hK'ne : K'.Nonempty) :
-    ∃ p ∈ K, ∃ p' ∈ K', ∀ q ∈ K, ∀ q' ∈ K', dist p p' ≤ dist q q' := by
-  obtain ⟨p, hp, p', hp', heq⟩ := compact_distance hK hK' hKne hK'ne
-  exact ⟨p, hp, p', hp', fun q hq q' hq' => heq ▸ setDist_le_dist hq hq'⟩
-
-/-- A connected subset of `ℝ` contains every interval between two of its points. -/
-theorem connected_Icc_subset {S : Set ℝ} (hS : IsConnected S)
-    {a b : ℝ} (ha : a ∈ S) (hb : b ∈ S) : Icc a b ⊆ S :=
-  hS.isPreconnected.Icc_subset ha hb
 
 end

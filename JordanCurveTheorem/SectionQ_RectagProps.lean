@@ -103,44 +103,6 @@ theorem finite_graph_vertex {V₁ E₁ V₂ E₂ : Type*}
   obtain ⟨f⟩ := hiso
   exact (hfin.image f.vertexMap).subset f.vertexBij.surjOn
 
-/-- Graph isomorphism preserves edge set nonemptiness.
-    HOL Light: `graph_edge_nonempty` (line 34283). -/
-theorem graph_edge_nonempty {V₁ E₁ V₂ E₂ : Type*}
-    {G : Graph V₁ E₁} {H : Graph V₂ E₂}
-    (hne : G.edgeSet.Nonempty) (hiso : GraphIsomorphic G H) :
-    H.edgeSet.Nonempty := by
-  obtain ⟨f⟩ := hiso
-  obtain ⟨e, he⟩ := hne
-  exact ⟨f.edgeMap e, f.edgeBij.mapsTo he⟩
-
-/-- The edge-around set is finite if the edge set is finite.
-    HOL Light: `graph_edge_around_finite` (line 34294). -/
-theorem Graph.edgeAround_finite {V E : Type*} (G : Graph V E)
-    (v : V) (hfin : G.edgeSet.Finite) :
-    (G.edgeAround v).Finite :=
-  hfin.subset (fun _e he => he.1)
-
-/-- Graph isomorphism preserves the degree-at-most-4 property.
-    HOL Light: `graph_edge_around4` (line 34305). -/
-theorem graphIso_edgeAround_le4 {V₁ E₁ V₂ E₂ : Type*}
-    {G : Graph V₁ E₁} {H : Graph V₂ E₂}
-    (hfin : G.edgeSet.Finite)
-    (hdeg : ∀ v, (G.edgeAround v).ncard ≤ 4)
-    (hiso : GraphIsomorphic G H) :
-    ∀ v, (H.edgeAround v).ncard ≤ 4 := by
-  obtain ⟨f⟩ := hiso
-  intro v
-  by_cases hv : v ∈ H.vertexSet
-  · -- v is a vertex of H: find preimage v' via the bijection
-    obtain ⟨v', hv', rfl⟩ := f.vertexBij.surjOn hv
-    rw [G.iso_edgeAround H f v' hv']
-    calc (f.edgeMap '' G.edgeAround v').ncard
-        ≤ (G.edgeAround v').ncard := Set.ncard_image_le (G.edgeAround_finite v' hfin)
-      _ ≤ 4 := hdeg v'
-  · -- v is not a vertex: edgeAround is empty
-    rw [H.edgeAround_empty v hv, Set.ncard_empty]
-    omega
-
 /-! ## Hyperplane support for planar graphs -/
 
 /-- A planar graph with bounded degree can be realized as a good plane graph

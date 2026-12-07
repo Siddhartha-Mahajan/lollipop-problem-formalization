@@ -30,10 +30,6 @@ def pathConnectedIn (A : Set E2')
     (x y : E2') : Prop :=
   x = y ∨ ∃ C, IsSimpleArcEnd C x y ∧ C ⊆ A
 
-/-- Path connectivity is reflexive. -/
-theorem pathConnectedIn_refl (A : Set E2') (x : E2') :
-    pathConnectedIn A x x := Or.inl rfl
-
 /-- Path connectivity is symmetric. -/
 theorem pathConnectedIn_symm {A : Set E2'} {x y : E2'} :
     pathConnectedIn A x y → pathConnectedIn A y x := by
@@ -81,22 +77,6 @@ theorem simpleArc_isConnected (C : Set E2')
     (hC : IsSimpleArc C) : IsConnected C := by
   obtain ⟨f, rfl, hcont, _⟩ := hC
   exact (isConnected_Icc (by norm_num : (0 : ℝ) ≤ 1)).image f hcont.continuousOn
-
-/-- Simple arcs are compact (continuous image of [0,1]). -/
-theorem simpleArc_isCompact (C : Set E2')
-    (hC : IsSimpleArc C) : IsCompact C := by
-  obtain ⟨f, rfl, hcont, _⟩ := hC
-  exact (isCompact_Icc).image hcont
-
-/-- Simple arcs are closed (compact in Hausdorff space). -/
-theorem simpleArc_isClosed (C : Set E2')
-    (hC : IsSimpleArc C) : IsClosed C :=
-  (simpleArc_isCompact C hC).isClosed
-
-/-- Simple arcs are bounded. -/
-theorem simpleArc_isBounded (C : Set E2')
-    (hC : IsSimpleArc C) : Bornology.IsBounded C :=
-  (simpleArc_isCompact C hC).isBounded
 
 /-! ## Simple arc endpoint selection (moved up for pathConnectedIn_trans) -/
 
@@ -278,22 +258,6 @@ theorem pathConnectedIn_trans {A : Set E2'} {x y z : E2'}
           exact (Set.image_mono (Icc_subset_Icc_right ht₀.2)).trans (hC₁_eq ▸ hC₁A))
       (hC₂'_sub.trans hC₂A)⟩
 
-/-! ## Plane graph properties -/
-
-/-- Edges of a plane graph are compact. -/
-theorem planeGraph_edge_compact (G : Graph E2' (Set E2'))
-    (hG : IsPlaneGraph G) (e : Set E2') (he : e ∈ G.edgeSet) :
-    IsCompact e := by
-  obtain ⟨v, v', _, _, _, harc⟩ := hG.edges_are_arcs e he
-  exact simpleArc_isCompact e (isSimpleArcEnd_isSimpleArc harc)
-
-/-- Edges of a plane graph are connected. -/
-theorem planeGraph_edge_connected (G : Graph E2' (Set E2'))
-    (hG : IsPlaneGraph G) (e : Set E2') (he : e ∈ G.edgeSet) :
-    IsConnected e := by
-  obtain ⟨v, v', _, _, _, harc⟩ := hG.edges_are_arcs e he
-  exact simpleArc_isConnected e (isSimpleArcEnd_isSimpleArc harc)
-
 /-! ## Connectivity bridge -/
 
 /-- A connected open set is path-connected.
@@ -360,51 +324,6 @@ theorem exists_min_image_nat {α : Type*} {S : Set α} {f : α → ℕ}
     (hfin.toFinset_nonempty.mpr hne)
   exact ⟨x, hfin.mem_toFinset.mp hxS, fun y hy => hmin y (hfin.mem_toFinset.mpr hy)⟩
 
-/-- A nonempty finite family of sets has a member with minimal cardinality.
-    HOL Light: `select_card_min` (line 18527). -/
-theorem exists_min_ncard {_α β : Type*} {F : Set (Set β)}
-    (hne : F.Nonempty) (hfin : F.Finite)
-    (_hfin_elts : ∀ S ∈ F, S.Finite) :
-    ∃ S ∈ F, ∀ T ∈ F, S.ncard ≤ T.ncard :=
-  exists_min_image_nat hne hfin
-
-/-! ## Curve restriction -/
-
-/-- Restrict a simple arc to a subarc between the first hits of two closed sets.
-    HOL Light: `curve_restriction` (line 18580). -/
-theorem curve_restriction {f : ℝ → E2'} {a b : ℝ} {C₁ C₂ : Set E2'}
-    (hcont : ContinuousOn f (Icc a b))
-    (hinj : Set.InjOn f (Icc a b))
-    (hab : a < b)
-    (_hC₁ : IsClosed C₁) (_hC₂ : IsClosed C₂)
-    (_hC₁C₂ : (f '' Icc a b ∩ C₁ ∩ C₂).Nonempty → False)
-    (_hmeet₁ : (f '' Icc a b ∩ C₁).Nonempty)
-    (_hmeet₂ : (f '' Icc a b ∩ C₂).Nonempty) :
-    ∃ g : ℝ → E2', ∃ C' : Set E2',
-      C' ⊆ f '' Icc a b ∧
-      C' ∩ C₁ = f '' Icc a b ∩ C₁ ∧
-      C' ∩ C₂ = f '' Icc a b ∩ C₂ ∧
-      Continuous g ∧
-      Set.InjOn g (Icc a b) ∧
-      C' = g '' Icc a b := by
-  -- The whole arc f '' [a,b] satisfies all conditions; we only need a
-  -- globally continuous reparametrization via clamping to [a,b].
-  have clamp_id : ∀ t ∈ Icc a b, max a (min b t) = t :=
-    fun t ht => by rw [min_eq_right ht.2, max_eq_right ht.1]
-  have clamp_mem : ∀ t, max a (min b t) ∈ Icc a b := fun t =>
-    ⟨le_max_left a _, max_le hab.le (min_le_left b t)⟩
-  refine ⟨fun t => f (max a (min b t)), f '' Icc a b,
-    Subset.refl _, rfl, rfl, ?_, ?_, ?_⟩
-  · exact hcont.comp_continuous
-      (continuous_const.max (continuous_const.min continuous_id)) clamp_mem
-  · intro x hx y hy hxy
-    have hxy' : f (max a (min b x)) = f (max a (min b y)) := hxy
-    rw [clamp_id x hx, clamp_id y hy] at hxy'
-    exact hinj hx hy hxy'
-  · ext z; constructor
-    · rintro ⟨t, ht, rfl⟩; exact ⟨t, ht, congr_arg f (clamp_id t ht)⟩
-    · rintro ⟨t, ht, rfl⟩; exact ⟨max a (min b t), clamp_mem t, rfl⟩
-
 /-! ## Good plane graphs -/
 
 /-- A good plane graph: plane graph where each edge is a simple arc between
@@ -442,12 +361,6 @@ theorem Graph.edgeMod_edgeSet {V E E' : Type*} (G : Graph V E) (f : E → E')
     (hf : Set.InjOn f G.edgeSet) (hwell) :
     (G.edgeMod f hf hwell).edgeSet = f '' G.edgeSet := rfl
 
-/-- Injection from set to image is a bijection.
-    HOL Light: `inj_bij` (line 19108). -/
-theorem Set.InjOn.bijOn_image' {α β : Type*} {f : α → β} {S : Set α}
-    (hinj : Set.InjOn f S) : Set.BijOn f S (f '' S) :=
-  hinj.bijOn_image
-
 /-- Edge modification and injection give an isomorphic graph.
     HOL Light: `graph_edge_iso` (line 19118). -/
 theorem Graph.edgeMod_isomorphic {V E E' : Type*} (G : Graph V E) (f : E → E')
@@ -461,39 +374,6 @@ theorem Graph.edgeMod_isomorphic {V E E' : Type*} (G : Graph V E) (f : E → E')
   · exact fun hve =>
       ⟨(G.well_formed e he).1 hve, e, he, hve, rfl⟩
 
-/-- Edge modification preserves plane graph property.
-    HOL Light: `plane_graph_mod` (line 19188). -/
-theorem planeGraph_edgeMod (G : Graph E2' (Set E2'))
-    (f : Set E2' → Set E2')
-    (hf : Set.InjOn f G.edgeSet) (hwell)
-    (hG : IsPlaneGraph G)
-    (h_arcs : ∀ e ∈ G.edgeSet, ∀ v v',
-      IsSimpleArcEnd e v v' → IsSimpleArcEnd (f e) v v')
-    (h_disj : ∀ e₁ ∈ G.edgeSet, ∀ e₂ ∈ G.edgeSet, e₁ ≠ e₂ →
-      f e₁ ∩ f e₂ ⊆ e₁ ∩ e₂)
-    (h_vtx : ∀ e ∈ G.edgeSet, ∀ v ∈ G.vertexSet,
-      v ∈ f e → v ∈ e) :
-    IsPlaneGraph (G.edgeMod f hf hwell) := by
-  constructor
-  · -- edges_are_arcs
-    rintro e' ⟨e, he, rfl⟩
-    obtain ⟨v, v', hv, hv', hne, harc⟩ := hG.edges_are_arcs e he
-    exact ⟨v, v',
-      ⟨(G.well_formed e he).1 hv, e, he, hv, rfl⟩,
-      ⟨(G.well_formed e he).1 hv', e, he, hv', rfl⟩,
-      hne, h_arcs e he v v' harc⟩
-  · -- vertex_on_edge
-    rintro e' ⟨e, he, rfl⟩ v hv hve'
-    simp only [Graph.edgeMod] at hv ⊢
-    exact ⟨hv, e, he, hG.vertex_on_edge e he v hv (h_vtx e he v hv hve'), rfl⟩
-  · -- edges_disjoint_interior
-    intro e₁' e₂' he₁' he₂' hne'
-    obtain ⟨e₁, he₁, rfl⟩ := he₁'
-    obtain ⟨e₂, he₂, rfl⟩ := he₂'
-    have hne : e₁ ≠ e₂ := fun h => hne' (congr_arg f h)
-    intro v hv
-    exact hG.edges_disjoint_interior e₁ e₂ he₁ he₂ hne (h_disj e₁ he₁ e₂ he₂ hne hv)
-
 /-- Every edge of a graph has two distinct incident vertices.
     HOL Light: `graph_edge_end_select` (line 19422). -/
 theorem Graph.edge_end_select {V E : Type*} (G : Graph V E)
@@ -506,17 +386,5 @@ theorem Graph.edge_end_select {V E : Type*} (G : Graph V E)
   have hgt : 1 < (G.inc e).ncard := by omega
   obtain ⟨v', hv', hvv'⟩ := Set.exists_ne_of_one_lt_ncard hgt v
   exact ⟨v, v', hv, hv', hvv'.symm⟩
-
-/-! ## HV-finite plane graphs -/
-
-/-- A plane graph has HV-finite radius if all its edges are contained in
-    finitely many horizontal and vertical lines.
-    HOL Light: `graph_hv_finite_radius`. -/
-def IsHVFinitePlaneGraph (G : Graph E2' (Set E2')) : Prop :=
-  IsPlaneGraph G ∧
-  ∃ (S : Finset ℝ) (T : Finset ℝ),
-    ∀ e ∈ G.edgeSet, e ⊆
-      (⋃ x ∈ S, {p : E2' | p 0 = x}) ∪
-      (⋃ y ∈ T, {p : E2' | p 1 = y})
 
 end

@@ -31,10 +31,6 @@ noncomputable section
 -- HOL Light's `three_t` is a type with exactly 3 elements.
 -- We use `Fin 3` throughout.
 
-/-- `Fin 3` is finite with cardinality 3.
-    HOL Light: `thr_finite` (line 25481). -/
-theorem fin3_card : Fintype.card (Fin 3) = 3 := Fintype.card_fin 3
-
 /-! ## Graph constructor projections (mk_graph_t) -/
 
 -- In our formalization, `Graph V E` already has `.vertexSet`, `.edgeSet`,
@@ -47,11 +43,6 @@ theorem fin3_card : Fintype.card (Fin 3) = 3 := Fintype.card_fin 3
 /-! ## K₃,₃ properties -/
 
 -- K₃,₃ was defined in SectionI. These are its properties.
-
-/-- K₃,₃ is a valid graph.
-    HOL Light: `k33_isgraph` (line 25540). -/
-theorem K33_isGraph : K33.edgeSet.Nonempty :=
-  ⟨{1, 10}, by simp [K33]⟩
 
 /-! ## Line segments as simple arcs -/
 
@@ -78,45 +69,7 @@ theorem segment_isSimpleArcEnd {x y : E2'} (hne : x ≠ y) :
   · change (1 - 0) • x + 0 • y = x; module
   · change (1 - 1) • x + 1 • y = y; module
 
-
-/-! ## Subset / Mathlib wrappers -/
-
-/-- Subset of either part implies subset of union.
-    HOL Light: `in_union` (line 26195). -/
-theorem subset_union_of_subset_left_or_right {α : Type*}
-    {X Y Z : Set α} (h : X ⊆ Y ∨ X ⊆ Z) : X ⊆ Y ∪ Z := by
-  rcases h with h | h
-  · exact h.trans subset_union_left
-  · exact h.trans subset_union_right
-
-/-- An infinite set's superset is infinite.
-    HOL Light: `infinite_subset` (line 27484). -/
-theorem Set.Infinite.mono' {α : Type*} {X Y : Set α}
-    (hX : X.Infinite) (hXY : X ⊆ Y) : Y.Infinite :=
-  hX.mono hXY
-
-/-- Open intervals are infinite.
-    HOL Light: `infinite_interval` (line 27538). -/
-theorem Ioo_infinite {a b : ℝ} (hab : a < b) :
-    (Ioo a b).Infinite :=
-  Set.Ioo_infinite hab
-
 /-! ## Polar coordinates -/
-
-/-- r • cis t is always in E2' (trivial in Lean).
-    HOL Light: `polar_euclid` (line 26683). -/
-theorem polar_mem_E2 (r t : ℝ) : r • cis t ∈ (univ : Set E2') :=
-  mem_univ _
-
-/-- Distance between collinear polar points.
-    HOL Light: `d_euclid_eq_arg` (line 26970). -/
-theorem dist_smul_cis (r r' x : ℝ) :
-    dist (r • cis x) (r' • cis x) = |r - r'| := by
-  rw [dist_eq_norm, ← sub_smul, norm_smul, Real.norm_eq_abs]
-  have : ‖cis x‖ = 1 := by
-    unfold cis; rw [EuclideanSpace.norm_eq]
-    norm_num [Fin.sum_univ_two, point, sq_abs]
-  rw [this, mul_one]
 
 /-- Polar coordinate construction is continuous.
     HOL Light: `polar_cont` (line 27023). -/
@@ -139,25 +92,6 @@ theorem continuous_polar {f g : ℝ → ℝ} {p : E2'}
 /-- cis 0 = e₁ = (1, 0).
     HOL Light: `cis0` (line 26000). -/
 theorem cis_zero : cis 0 = point (1, 0) := by simp [cis]
-
-/-- cis(π/2) = e₂ = (0, 1).
-    HOL Light: `cispi2` (line 26008). -/
-theorem cis_pi_div_two : cis (π / 2) = point (0, 1) := by
-  ext i; fin_cases i <;>
-  simp [cis, point_coord_zero, point_coord_one]
-
-/-- cis(π) = (-1, 0).
-    HOL Light: `cispi` (line 26041). -/
-theorem cis_pi : cis π = point (-1, 0) := by
-  ext i; fin_cases i <;>
-  simp [cis, point_coord_zero, point_coord_one]
-
-/-- cis(3π/2) = (0, -1).
-    HOL Light: `cis3pi2` (line 26055). -/
-theorem cis_three_pi_div_two : cis (3 * π / 2) = point (0, -1) := by
-  have h : 3 * π / 2 = π / 2 + π := by ring
-  ext i; fin_cases i <;>
-  simp [cis, point_coord_zero, point_coord_one, h]
 
 /-! ## Hyperplane definition (moved from Section O for use in degree4_vertex_hv) -/
 
@@ -210,14 +144,6 @@ theorem segment_hyperplane {p : E2'} {r : ℝ} {i : ℕ}
 
 /-! ## Norm of cis and polar nonzero -/
 
-/-- cis t ≠ 0.
-    HOL Light: `cis_nz` (line 26475). -/
-theorem cis_ne_zero (t : ℝ) : cis t ≠ 0 := by
-  intro h
-  have := norm2_cis t
-  rw [norm2, h, norm_zero] at this
-  linarith
-
 /-- r • cis t ≠ 0 when r ≠ 0.
     HOL Light: `polar_nz` (line 26486). -/
 theorem smul_cis_ne_zero {r : ℝ} (hr : r ≠ 0) (t : ℝ) :
@@ -252,18 +178,6 @@ theorem dist_segment_param {p q : E2'} {a : ℝ}
     ← dist_eq_norm]
 
 /-! ## Segment endpoint uniqueness -/
-
-/-- If p ≠ q and z is on segment ℝ p q at distance ≥ dist p q from p,
-    then z = q.
-    HOL Light: `mk_segment_eq` (line 26306). -/
-theorem segment_eq_endpoint {p q z : E2'} (hne : p ≠ q)
-    (hz : z ∈ segment ℝ p q) (hdist : dist p q ≤ dist p z) : z = q := by
-  obtain ⟨t, ht0, ht1, rfl⟩ := mem_segment_iff_param.mp hz
-  rw [dist_segment_param ht0 ht1] at hdist
-  have hpq : 0 < dist p q := dist_pos.mpr hne
-  have h1t : 1 ≤ 1 - t := le_of_mul_le_mul_right (by linarith) hpq
-  have : t = 0 := by linarith
-  subst this; simp
 
 /-- Intersection of segment ℝ p x and segment ℝ p y (with shared endpoint p,
     x ≠ y on the boundary) is just {p}, provided the non-shared endpoints
@@ -442,17 +356,6 @@ theorem segpath_range {x y b : ℝ} (hx : 0 ≤ x) (hxb : x < b)
       have : (1 - t) * y ≤ (1 - t) * b :=
         mul_le_mul_of_nonneg_left (le_of_lt hyb) (by linarith)
       linarith [show t * b + (1 - t) * b = b from by ring]
-
-/-- segpath is injective when x ≠ y.
-    HOL Light: `segpath_inj` (line 27536). -/
-theorem segpath_injective {x y : ℝ} (hne : x ≠ y) :
-    Function.Injective (segpath x y) := by
-  intro a b hab
-  simp only [segpath] at hab
-  have : (a - b) * (x - y) = 0 := by linarith
-  rcases mul_eq_zero.mp this with h | h
-  · linarith
-  · exact absurd (sub_eq_zero.mp h) hne
 
 /-- segpath separates distinct ordered pairs.
     HOL Light: part of `segpath_lemma` (line 27475). -/
@@ -744,27 +647,6 @@ theorem degree_vertex_disk_angles {r : ℝ} {p : E2'} {xx : ℕ → ℝ}
     · intro heq; subst heq
       exact ⟨Set.mem_union_left _ (isSimpleArcEnd_mem_left (hC₁arc i hi)),
              Set.mem_union_left _ (isSimpleArcEnd_mem_left (hC₁arc j hj))⟩
-
-/-- Center is in closed ball iff 0 ≤ r.
-    HOL Light: `closed_ball2_center` (line 27338). -/
-theorem mem_closedBall_self_iff {p : E2'} {r : ℝ} :
-    p ∈ closedBall p r ↔ 0 ≤ r := by
-  simp [mem_closedBall, dist_self]
-
-/-! ## Cancellation (trivial in Lean) -/
-
-/-- x = y + z ↔ x - y = z.
-    HOL Light: `euclid_cancel1` (line 27371). -/
-theorem eq_add_iff_sub_eq {x y z : E2'} :
-    x = y + z ↔ x - y = z := by
-  constructor
-  · intro h; rw [h]; abel
-  · intro h; rw [← h]; abel
-
-/-- p + q = p + q' ↔ q = q'.
-    HOL Light: `euclid_add_cancel` (line 27403). -/
-theorem add_left_cancel_iff_E2 {p q q' : E2'} :
-    p + q = p + q' ↔ q = q' := add_left_cancel_iff
 
 /-! ## K₃,₃ isomorphism criterion -/
 

@@ -22,37 +22,6 @@ noncomputable section
 
 /-! ## §V.1 Parity complement and closure -/
 
-/-- HOL Light: `euclid_diff_par_cell` (line 42265).
-The complement of one parity region equals the other parity region union
-the curve cells. -/
-theorem euclid_diff_parCell (G : Segment) (eps : Bool) :
-    (Set.univ : Set E2) \ ⋃₀ {C | parCell (!eps) G.edges C} =
-      ⋃₀ {C | parCell eps G.edges C} ∪ ⋃₀ (curveCells G.edges : Set (Set E2)) := by
-  ext x; constructor
-  · intro ⟨_, hx_not⟩
-    -- x ∈ complementCurve G ∨ x ∈ ⋃₀ curveCells G
-    by_cases hcurve : x ∈ ⋃₀ (curveCells G.edges : Set (Set E2))
-    · exact Set.mem_union_right _ hcurve
-    · -- x ∈ complementCurve G, so by parCell_partition x is in parCell eps or parCell (!eps)
-      have hcomp : x ∈ complementCurve G.edges := by
-        rw [complementCurve, Set.mem_compl_iff]; exact hcurve
-      rw [← parCell_partition G eps] at hcomp
-      rcases hcomp with h | h
-      · exact Set.mem_union_left _ h
-      · exact absurd h hx_not
-  · intro hx
-    refine ⟨Set.mem_univ _, ?_⟩
-    rcases hx with heps | hcurve
-    · -- x ∈ ⋃₀ parCell eps G, disjoint from ⋃₀ parCell (!eps) G
-      intro habs
-      exact Set.eq_empty_iff_forall_notMem.mp
-        (parCell_union_disjoint G.edges eps) x ⟨heps, habs⟩
-    · -- x ∈ ⋃₀ curveCells G, disjoint from ⋃₀ parCell (!eps) G
-      intro habs
-      exact Set.eq_empty_iff_forall_notMem.mp
-        (sUnion_parCell_inter_curveCells_empty G.edges G.all_edges (!eps)) x
-        ⟨habs, hcurve⟩
-
 /-- HOL Light: `par_cell_closure_cell` (line 42313).
 If a cell `d` is contained in the closure of a parity cell `C`,
 then `d` has the same parity or is a curve cell. -/
@@ -314,20 +283,6 @@ theorem unbounded_avoidance_subset (E E' : Finset (Set E2)) (x : E2)
     (fun _ h => absurd h (by simp))
     (by simp [curveCells_empty])
     (fun _ h => absurd h (by simp)) hnotcurve
-
-/-! ## §V.4 Set-theoretic lemmas -/
-
-/-- HOL Light: `diff_unchange` (line 42680).
-`A \ B = A ↔ A ∩ B = ∅` -/
-theorem diff_unchange {α : Type*} (A B : Set α) :
-    A \ B = A ↔ A ∩ B = ∅ :=
-  sdiff_eq_left.trans disjoint_iff_inter_eq_empty
-
-/-- HOL Light: `union_diff2` (line 42694).
-`(A ∪ B) \ A = B \ A` -/
-theorem union_diff2 {α : Type*} (A B : Set α) :
-    (A ∪ B) \ A = B \ A := by
-  ext x; simp only [Set.mem_diff, Set.mem_union]; tauto
 
 /-! ## §V.5 Triple avoidance -/
 
@@ -1399,12 +1354,6 @@ theorem bounded_euclid (G : Finset (Set E2)) (x : E2)
     (hbnd : BoundedSet G x) :
     x ∈ complementCurve G :=
   bounded_subset_complementCurve G hbnd
-
-/-- HOL Light: `unbounded_euclid` (line 43729). -/
-theorem unbounded_euclid (G : Finset (Set E2)) (x : E2)
-    (hunbnd : UnboundedSet G x) :
-    x ∈ complementCurve G :=
-  unbounded_subset_complementCurve G hunbnd
 
 /-! ## §V.12 Inner union -/
 

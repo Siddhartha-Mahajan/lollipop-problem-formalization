@@ -105,13 +105,6 @@ theorem yminQ_le {C : Set E2'} (hC : IsSimpleClosedCurve C) {p : E2'} (hp : p �
   csInf_le ((isSimpleClosedCurve_isCompact hC).image
     (PiLp.continuous_apply 2 _ 1)).bddBelow (mem_image_of_mem _ hp)
 
-/-- HOL Light: `xmaxQ_exists` (line 55942). -/
-theorem xmaxQ_exists {C : Set E2'} (hC : IsSimpleClosedCurve C) :
-    ∃ p ∈ C, p 0 = xmaxQ C := by
-  obtain ⟨x, hx, heq⟩ := (isSimpleClosedCurve_isCompact hC).exists_sSup_image_eq
-    (isSimpleClosedCurve_nonempty hC) (PiLp.continuous_apply 2 _ 0).continuousOn
-  exact ⟨x, hx, heq.symm⟩
-
 /-- HOL Light: `xmaxQ_max` (line 56053). Renamed to `le_xmaxQ`. -/
 theorem le_xmaxQ {C : Set E2'} (hC : IsSimpleClosedCurve C) {p : E2'} (hp : p ∈ C) :
     p 0 ≤ xmaxQ C :=
@@ -799,21 +792,6 @@ theorem JordanCurveK33Data.AP_BP_disjoint {Q : Set E2'} (d : JordanCurveK33Data 
 
 /-! ## Part 10: Utility lemmas -/
 
-/-- HOL Light: `has_size_le9` (line 57634).
-A set of at most 9 named elements has cardinality ≤ 9. -/
-theorem card_le_9_of_insert {x1 x2 x3 x4 x5 x6 x7 x8 x9 : E2'} :
-    ({x1, x2, x3, x4, x5, x6, x7, x8, x9} : Set E2').ncard ≤ 9 := by
-  have h8 := Set.ncard_insert_le x1 {x2, x3, x4, x5, x6, x7, x8, x9}
-  have h7 := Set.ncard_insert_le x2 {x3, x4, x5, x6, x7, x8, x9}
-  have h6 := Set.ncard_insert_le x3 {x4, x5, x6, x7, x8, x9}
-  have h5 := Set.ncard_insert_le x4 {x5, x6, x7, x8, x9}
-  have h4 := Set.ncard_insert_le x5 {x6, x7, x8, x9}
-  have h3 := Set.ncard_insert_le x6 {x7, x8, x9}
-  have h2 := Set.ncard_insert_le x7 {x8, x9}
-  have h1 := Set.ncard_insert_le x8 {x9}
-  have h0 := Set.ncard_singleton x9
-  omega
-
 /-- HOL Light: `card_surj_bij` (line 57670).
 A surjection from a finite set to a set of at most the same cardinality
 is a bijection. -/
@@ -849,13 +827,6 @@ theorem card_surj_bij {α β : Type*} {f : α → β} {X : Set α} {Y : Set β}
     refine ⟨Set.diff_subset, fun h => ?_⟩
     have := h hx₁; simp at this
   omega
-
-/-- HOL Light: `cut_arc_simple2` (line 57935).
-Cutting a simple arc at two of its points gives a simple arc. -/
-theorem cutArc_isSimpleArc {C : Set E2'} {v w : E2'}
-    (hC : IsSimpleArc C) (hv : v ∈ C) (hw : w ∈ C) (hvw : v ≠ w) :
-    IsSimpleArc (cutArc C v w) :=
-  isSimpleArcEnd_isSimpleArc (cutArc_isSimpleArcEnd hC hv hw hvw)
 
 /-! ## Part 11: k33f / incf definitions and lemmas -/
 

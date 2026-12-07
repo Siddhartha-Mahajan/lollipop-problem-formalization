@@ -25,13 +25,6 @@ open Set Metric Topology Function
 
 noncomputable section
 
-/-! ## subset_imp (helper lemma) -/
-
-/-- HOL Light: `subset_imp` (line 32570). -/
-theorem subset_imp {α : Type*} {A B : Set α} {x : α} (hx : x ∈ A) (hAB : A ⊆ B) :
-    x ∈ B :=
-  hAB hx
-
 /-! ## Plane graph image under a homeomorphism -/
 
 /-- Image of a plane graph under a homeomorphism `f : E2' ≃ₜ E2'`.
@@ -68,22 +61,6 @@ theorem planeGraphImage_vertexSet (f : E2' ≃ₜ E2') (G : Graph E2' (Set E2'))
     (planeGraphImage f G hG).vertexSet = f '' G.vertexSet := by
   rfl
 
-/-- Incidence of `planeGraphImage`.
-    HOL Light: `plane_graph_image_i` (line 32618). -/
-theorem planeGraphImage_inc (f : E2' ≃ₜ E2') (G : Graph E2' (Set E2'))
-    (hG : IsPlaneGraph G) (e' : Set E2') :
-    (planeGraphImage f G hG).inc e' =
-      {v | ∃ e ∈ G.edgeSet, f '' e = e' ∧ ∃ v' ∈ G.inc e, f v' = v} := by
-  rfl
-
-/-- HOL Light: `plane_graph_image_bij` (line 32631).
-    A homeomorphism is bijective on vertices and on edges (as sets). -/
-theorem planeGraphImage_bij (f : E2' ≃ₜ E2') (G : Graph E2' (Set E2'))
-    (_hG : IsPlaneGraph G) :
-    BijOn f G.vertexSet (f '' G.vertexSet) ∧
-    BijOn (f '' ·) G.edgeSet ((f '' ·) '' G.edgeSet) :=
-  ⟨f.injective.injOn.bijOn_image, f.injective.image_injective.injOn.bijOn_image⟩
-
 /-- HOL Light: `plane_graph_image_iso` (line 32668).
     A homeomorphism induces a graph isomorphism. -/
 theorem planeGraphImage_iso (f : E2' ≃ₜ E2') (G : Graph E2' (Set E2'))
@@ -101,16 +78,6 @@ theorem planeGraphImage_iso (f : E2' ≃ₜ E2') (G : Graph E2' (Set E2'))
         exact ⟨v', f.injective.image_injective hfe₂ ▸ hv', rfl⟩
       · rintro ⟨v', hv', rfl⟩; exact ⟨e, he, rfl, v', hv', rfl⟩
   }⟩
-
-/-- HOL Light: `simple_arc_end_cont` (line 32758).
-    Alternative characterization of `IsSimpleArcEnd` using continuous injective
-    function on `[0,1]`. In Lean, `IsSimpleArcEnd` is already defined this way,
-    so this is `Iff.rfl`. -/
-theorem isSimpleArcEnd_iff_continuous_inj (C : Set E2') (v v' : E2') :
-    IsSimpleArcEnd C v v' ↔
-    ∃ f : ℝ → E2', C = f '' Icc 0 1 ∧
-      Continuous f ∧ InjOn f (Icc 0 1) ∧ f 0 = v ∧ f 1 = v' := by
-  rfl
 
 -- HOL Light: `graph_edge_euclid` (line 32789).
 -- Not applicable to Lean: edges of a `Graph E2' (Set E2')` are `Set E2'`
@@ -198,15 +165,6 @@ def rScale (r : ℝ) (p : E2') : E2' :=
     HOL Light: `u_scale` (line 32963). -/
 def uScale (r : ℝ) (p : E2') : E2' :=
   if 0 < p 1 then point (p 0, r * p 1) else p
-
-/-! ## cont_domain -/
-
-/-- If `f` is continuous and `g` agrees with `f` everywhere, then `g` is continuous.
-    HOL Light: `cont_domain` (line 32966).
-    In Lean this follows from `Continuous.congr`. -/
-theorem cont_domain {f g : E2' → E2'} (hf : Continuous f)
-    (hfg : ∀ x, f x = g x) : Continuous g :=
-  hf.congr (fun x => hfg x)
 
 /-! ## Inverses (needed before bijectivity) -/
 
@@ -313,17 +271,6 @@ theorem vTranslate_continuous (r : ℝ) : Continuous (vTranslate r) := by
       fun i => if i = (1 : Fin 2) then r else 0 : E2'))
   fun_prop
 
-/-- The real function `x ↦ if 0 < x then r * x else x` is continuous. -/
-private theorem continuous_rscale_coord (r : ℝ) :
-    Continuous (fun x : ℝ => if x ≤ 0 then x else r * x) :=
-  continuous_if_le continuous_id continuous_const continuousOn_id
-    (continuousOn_const.mul continuousOn_id) (fun _ h => by simp [h])
-
-/-- The real function `y ↦ if 0 < y then r * y else y` is continuous. -/
-private theorem continuous_uscale_coord (r : ℝ) :
-    Continuous (fun x : ℝ => if x ≤ 0 then x else r * x) :=
-  continuous_rscale_coord r
-
 /-- HOL Light: `r_scale_cont` (line 33332). -/
 theorem rScale_continuous {r : ℝ} (_hr : 0 < r) : Continuous (rScale r) := by
   have key : ∀ p : E2', rScale r p =
@@ -428,34 +375,6 @@ def uScale_homeomorph {r : ℝ} (hr : 0 < r) : E2' ≃ₜ E2' where
 
 /-! ## h/v compatibility: translations -/
 
-/-- HOL Light: `h_translate_h` (line 33606). -/
-theorem hTranslate_hCompat (r : ℝ) : hCompat (hTranslate r) := by
-  have key : ∀ (a b : E2') (t : ℝ),
-      hTranslate r (t • a + (1 - t) • b) =
-      t • hTranslate r a + (1 - t) • hTranslate r b := by
-    intro a b t; ext i; simp only [hTranslate, Fin.isValue, WithLp.equiv_symm_apply,
-      WithLp.toLp_add, WithLp.toLp_ofLp, WithLp.ofLp_add, PiLp.add_apply]
-    fin_cases i <;> simp ; ring
-  intro x y _
-  ext z; simp only [mkLine, Set.mem_image, Set.mem_setOf_eq]
-  constructor
-  · rintro ⟨w, ⟨t, rfl⟩, rfl⟩; exact ⟨t, key _ _ t⟩
-  · rintro ⟨t, ht⟩; exact ⟨_, ⟨t, rfl⟩, by rw [key]; exact ht.symm⟩
-
-/-- HOL Light: `v_translate_v` (line 33618). -/
-theorem vTranslate_vCompat (r : ℝ) : vCompat (vTranslate r) := by
-  have key : ∀ (a b : E2') (t : ℝ),
-      vTranslate r (t • a + (1 - t) • b) =
-      t • vTranslate r a + (1 - t) • vTranslate r b := by
-    intro a b t; ext i; simp only [vTranslate, Fin.isValue, WithLp.equiv_symm_apply,
-      WithLp.toLp_add, WithLp.toLp_ofLp, WithLp.ofLp_add, PiLp.add_apply]
-    fin_cases i <;> simp ; ring
-  intro x y _
-  ext z; simp only [mkLine, Set.mem_image, Set.mem_setOf_eq]
-  constructor
-  · rintro ⟨w, ⟨t, rfl⟩, rfl⟩; exact ⟨t, key _ _ t⟩
-  · rintro ⟨t, ht⟩; exact ⟨_, ⟨t, rfl⟩, by rw [key]; exact ht.symm⟩
-
 /-- HOL Light: `h_translate_v` (line 33622). -/
 theorem hTranslate_vCompat (r : ℝ) : vCompat (hTranslate r) := by
   have key : ∀ (a b : E2') (t : ℝ),
@@ -486,10 +405,6 @@ theorem vTranslate_hCompat (r : ℝ) : hCompat (vTranslate r) := by
 
 /-! ## Helper lemmas for compatibility proofs -/
 
-/-- HOL Light: `lin_solve_x` (line 33630). -/
-theorem lin_solve_x {c a : ℝ} (hc : c ≠ 0) : ∃ t : ℝ, c * t = a :=
-  ⟨a / c, by field_simp⟩
-
 /-- HOL Light: `mk_line_pt` (line 33634). -/
 theorem mkLine_self (x : E2') : mkLine x x = {x} := by
   ext z; simp only [mkLine, Set.mem_setOf_eq, Set.mem_singleton_iff]
@@ -497,46 +412,7 @@ theorem mkLine_self (x : E2') : mkLine x x = {x} := by
   · rintro ⟨t, ht⟩; rw [ht]; simp [← add_smul]
   · rintro rfl; exact ⟨0, by simp⟩
 
-/-- HOL Light: `h_compat_bij` (line 33638).
-    Sufficient condition for h-compatibility: bijective + preserves y-coord. -/
-theorem hCompat_of_bijective_snd (f : E2' → E2') (hbij : Bijective f)
-    (hsnd : ∀ x : ℝ × ℝ, (f (point x)) 1 = x.2) : hCompat f := by
-  have hf1 : ∀ w : E2', (f w) 1 = w 1 := by
-    intro w; have := hsnd (w 0, w 1); rwa [← point_surjective w] at this
-  have f_hyp (c : ℝ) : f '' hyperplane2 1 c = hyperplane2 1 c := by
-    ext z; simp only [hyperplane2, Set.mem_image, Set.mem_setOf_eq]; constructor
-    · rintro ⟨w, hw, rfl⟩; exact (hf1 w).trans hw
-    · intro hz; obtain ⟨w, rfl⟩ := hbij.2 z; exact ⟨w, (hf1 w).symm.trans hz, rfl⟩
-  have mkLine_hyp (a b : ℝ × ℝ) (hsnd_eq : a.2 = b.2) (hfst : a.1 ≠ b.1) :
-      mkLine (point a) (point b) = hyperplane2 1 a.2 := by
-    rw [← mkLine_eq_hyperplane2_1 a.2]
-    exact (mkLine_eq_of_mem
-      (by rw [mkLine_eq_hyperplane2_1]; simp [hyperplane2])
-      (by rw [mkLine_eq_hyperplane2_1]; simp [hyperplane2, hsnd_eq])
-      (fun h => hfst (congr_arg Prod.fst (point_injective h)))).symm
-  intro x y hxy
-  by_cases hxy' : x = y
-  · subst hxy'; simp [mkLine_self, Set.image_singleton]
-  · have hfst : x.1 ≠ y.1 := fun h => hxy' (Prod.ext h hxy)
-    have hfne : f (point x) ≠ f (point y) :=
-      fun h => hxy' (point_injective (hbij.1 h))
-    have hfst' : (f (point x)) 0 ≠ (f (point y)) 0 := by
-      intro h
-      exact hfne (by ext i; fin_cases i <;>
-        [exact h; exact (hsnd x).trans (hxy ▸ (hsnd y).symm)])
-    rw [mkLine_hyp x y hxy hfst]
-    conv_rhs =>
-      rw [point_surjective (f (point x)), point_surjective (f (point y))]
-    rw [mkLine_hyp _ _ (by simp [hsnd, hxy]) hfst',
-      show (f (point x)) 1 = x.2 from hsnd x]
-    exact f_hyp x.2
-
 /-! ## h/v compatibility: scalings -/
-
-/-- HOL Light: `r_scale_h` (line 33773). -/
-theorem rScale_hCompat {r : ℝ} (hr : 0 < r) : hCompat (rScale r) := by
-  apply hCompat_of_bijective_snd _ (rScale_bijective hr)
-  intro x; simp only [rScale]; split_ifs <;> simp
 
 /-- HOL Light: `h_compat_bij2` (line 33862).
     Generalized sufficient condition for h-compatibility. -/
@@ -633,10 +509,5 @@ theorem rScale_vCompat {r : ℝ} (hr : 0 < r) : vCompat (rScale r) := by
     · linarith [mul_pos hr hb]
     · exact hab
   · obtain ⟨x1, x2⟩ := x; simp only [rScale, point_coord_zero]; split_ifs <;> simp
-
-/-- HOL Light: `u_scale_v` (line 34127). -/
-theorem uScale_vCompat {r : ℝ} (hr : 0 < r) : vCompat (uScale r) := by
-  apply vCompat_of_bijective_fst_inj _ (uScale_bijective hr) id injective_id
-  intro x; simp only [uScale, id]; split_ifs <;> simp
 
 end

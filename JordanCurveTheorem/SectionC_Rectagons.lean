@@ -76,14 +76,6 @@ structure Rectagon where
 def Rectagon.isMidpoint (G : Rectagon) (m : ℤ × ℤ) : Prop :=
   numClosure G.edges m = 2
 
-/-- Every lattice point on a rectagon has degree 0 or 2.
-    HOL Light: follows from `rectagon` definition (line 3562). -/
-theorem Rectagon.degree_zero_or_midpoint (G : Rectagon) (m : ℤ × ℤ) :
-    numClosure G.edges m = 0 ∨ G.isMidpoint m := by
-  have h := G.even_degree m
-  simp only [Rectagon.isMidpoint, mem_insert_iff, mem_singleton_iff] at h ⊢
-  exact h
-
 /-! ## Segments -/
 
 /-- A segment is like a rectagon but allows endpoints: every lattice point
@@ -108,19 +100,6 @@ def Segment.isEndpoint (G : Segment) (m : ℤ × ℤ) : Prop :=
     HOL Light: `midpoint` (line 3594). -/
 def Segment.isMidpoint (G : Segment) (m : ℤ × ℤ) : Prop :=
   numClosure G.edges m = 2
-
-/-- A lattice point is "off" a segment if it has no incident edges. -/
-def Segment.isOff (G : Segment) (m : ℤ × ℤ) : Prop :=
-  numClosure G.edges m = 0
-
-/-- Every lattice point is either off, an endpoint, or a midpoint.
-    HOL Light: follows from `segment` definition (line 3570). -/
-theorem Segment.trichotomy (G : Segment) (m : ℤ × ℤ) :
-    G.isOff m ∨ G.isEndpoint m ∨ G.isMidpoint m := by
-  have h := G.degree_bound m
-  simp only [Segment.isOff, Segment.isEndpoint, Segment.isMidpoint,
-    mem_insert_iff, mem_singleton_iff] at h ⊢
-  rcases h with h | h | h <;> omega
 
 /-! ## Psegments (proper segments) -/
 
@@ -211,25 +190,6 @@ theorem Segment.edge_midend (G : Segment) (e : Set E2) (m : ℤ × ℤ)
     exact Finset.one_le_card.mpr
       ⟨e, Finset.mem_filter.mpr ⟨he, hm⟩⟩
   omega
-
-/-- At an endpoint, there is exactly one incident edge.
-    HOL Light: `endpoint_edge` (line 3660). -/
-theorem Segment.endpoint_unique_edge (G : Segment) (m : ℤ × ℤ)
-    (hm : G.isEndpoint m) :
-    ∃! e, e ∈ G.edges ∧ pointI m ∈ closure e := by
-  rw [Segment.isEndpoint] at hm
-  exact (numClosure_eq_one_iff G.edges m).mp hm
-
-/-- A segment with an endpoint cannot have all degrees in {0, 2},
-    so it is not a rectagon.
-    HOL Light: `endpoint_psegment` (line 3635). -/
-theorem Segment.endpoint_not_rectagon_degree (G : Segment) (m : ℤ × ℤ)
-    (hm : G.isEndpoint m) :
-    ¬(∀ m : ℤ × ℤ, numClosure G.edges m ∈ ({0, 2} : Set ℕ)) := by
-  intro h
-  have := h m
-  simp only [mem_insert_iff, mem_singleton_iff] at this
-  rw [Segment.isEndpoint] at hm; omega
 
 /-! ## Single edge psegment -/
 
@@ -778,16 +738,6 @@ theorem Segment.endpoint_count (G : Segment) :
 
 /-! ## Other end -/
 
-/-- Given one endpoint of a psegment, there exists the other.
-    HOL Light: `other_end` (line 4290). -/
-theorem Segment.other_end_exists (G : Segment) (hG : G.isPsegment)
-    (m : ℤ × ℤ) (hm : G.isEndpoint m) :
-    ∃ m', m' ≠ m ∧ G.isEndpoint m' := by
-  obtain ⟨a, b, hab, ha, hb, huniq⟩ := hG
-  rcases huniq m hm with rfl | rfl
-  · exact ⟨b, hab.symm, hb⟩
-  · exact ⟨a, hab, ha⟩
-
 /-- Every psegment has exactly two endpoints. -/
 theorem Segment.psegment_two_endpoints (G : Segment) (hG : G.isPsegment) :
     ∃ a b : ℤ × ℤ, a ≠ b ∧ G.isEndpoint a ∧ G.isEndpoint b ∧
@@ -807,16 +757,6 @@ def Rectagon.toSegment (G : Rectagon) : Segment where
     simp only [mem_insert_iff, mem_singleton_iff] at h ⊢
     rcases h with h | h <;> omega
   connected := G.connected
-
-/-- A rectagon viewed as a segment has no endpoints.
-    HOL Light: `rectagon_endpoint` (line 3610). -/
-theorem Rectagon.toSegment_no_endpoints (G : Rectagon) :
-    ∀ m : ℤ × ℤ, ¬G.toSegment.isEndpoint m := by
-  intro m h
-  simp only [Segment.isEndpoint, Rectagon.toSegment] at h
-  have hd := G.even_degree m
-  simp only [mem_insert_iff, mem_singleton_iff] at hd
-  omega
 
 /-! ## Union of edges (geometric realization) -/
 

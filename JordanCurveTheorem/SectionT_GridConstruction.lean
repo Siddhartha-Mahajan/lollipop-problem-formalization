@@ -34,32 +34,6 @@ namespace JordanCurveTheorem
 -- with `∀ e ∈ G, isEdge e`. The originals in Section E only used `Segment`
 -- for `G.all_edges`, so the generalizations are straightforward.
 
-/-- HOL Light: `curve_cell_h_ver2` (line 39525).
-`hEdge m ∈ curveCells G ↔ hEdge m ∈ G` for any finite edge set.
-Trivially follows because `curveCells` is already defined for `Finset (Set E2)`
-and `hEdge` is never a singleton point set. -/
-theorem curveCells_hEdge_finset (G : Finset (Set E2))
-    (_hG : ∀ e ∈ G, isEdge e) (m : ℤ × ℤ) :
-    hEdge m ∈ curveCells G ↔ hEdge m ∈ G := by
-  simp only [curveCells, mem_union, Finset.mem_coe, mem_setOf_eq]
-  constructor
-  · rintro (h | ⟨n, heq, -⟩)
-    · exact h
-    · exact absurd heq (hEdge_ne_pointI_set m n)
-  · exact Or.inl
-
-/-- HOL Light: `curve_cell_v_ver2` (line 39539).
-`vEdge m ∈ curveCells G ↔ vEdge m ∈ G` for any finite edge set. -/
-theorem curveCells_vEdge_finset (G : Finset (Set E2))
-    (_hG : ∀ e ∈ G, isEdge e) (m : ℤ × ℤ) :
-    vEdge m ∈ curveCells G ↔ vEdge m ∈ G := by
-  simp only [curveCells, mem_union, Finset.mem_coe, mem_setOf_eq]
-  constructor
-  · rintro (h | ⟨n, heq, -⟩)
-    · exact h
-    · exact absurd heq (vEdge_ne_pointI_set m n)
-  · exact Or.inl
-
 /-- HOL Light: `curve_closure_ver2` (line 39553).
 `closure(⋃₀ G) = ⋃₀ curveCells G` for any finite edge set. -/
 theorem curve_closure_finset (G : Finset (Set E2)) (hG : ∀ e ∈ G, isEdge e) :
@@ -124,134 +98,11 @@ theorem curve_closure_finset (G : Finset (Set E2)) (hG : ∀ e ∈ G, isEdge e) 
     · exact subset_closure (mem_sUnion.mpr ⟨C, hCG, hzC⟩)
     · rw [mem_singleton_iff] at hzC; subst hzC; exact hm
 
-/-- HOL Light: `curve_cell_h_inter_ver2` (line 39615).
-A horizontal edge not in `G` has empty intersection with `⋃₀ G`. -/
-theorem curveCells_hEdge_inter_finset (G : Finset (Set E2)) (hG : ∀ e ∈ G, isEdge e)
-    (m : ℤ × ℤ) (hm : hEdge m ∉ G) :
-    hEdge m ∩ ⋃₀ ↑G = ∅ := by
-  rw [Set.eq_empty_iff_forall_notMem]
-  intro z ⟨hz_h, hz_union⟩
-  rw [Set.mem_sUnion] at hz_union
-  obtain ⟨S, hSG, hz_S⟩ := hz_union
-  rcases hG S hSG with ⟨p, rfl⟩ | ⟨p, rfl⟩
-  · by_cases heq : m = p
-    · exact hm (heq ▸ hSG)
-    · exact Set.disjoint_left.mp (cell_disjoint (show CellType.hEdge m ≠ CellType.hEdge p from
-        fun h => heq (CellType.hEdge.inj h))) hz_h hz_S
-  · exact Set.disjoint_left.mp
-      (cell_disjoint (show CellType.hEdge m ≠ CellType.vEdge p from nofun)) hz_h hz_S
-
-/-- HOL Light: `curve_cell_v_inter_ver2` (line 39633).
-A vertical edge not in `G` has empty intersection with `⋃₀ G`. -/
-theorem curveCells_vEdge_inter_finset (G : Finset (Set E2)) (hG : ∀ e ∈ G, isEdge e)
-    (m : ℤ × ℤ) (hm : vEdge m ∉ G) :
-    vEdge m ∩ ⋃₀ ↑G = ∅ := by
-  rw [Set.eq_empty_iff_forall_notMem]
-  intro z ⟨hz_v, hz_union⟩
-  rw [Set.mem_sUnion] at hz_union
-  obtain ⟨S, hSG, hz_S⟩ := hz_union
-  rcases hG S hSG with ⟨p, rfl⟩ | ⟨p, rfl⟩
-  · exact Set.disjoint_left.mp
-      (cell_disjoint (show CellType.vEdge m ≠ CellType.hEdge p from nofun)) hz_v hz_S
-  · by_cases heq : m = p
-    · exact hm (heq ▸ hSG)
-    · exact Set.disjoint_left.mp (cell_disjoint (show CellType.vEdge m ≠ CellType.vEdge p from
-        fun h => heq (CellType.vEdge.inj h))) hz_v hz_S
-
-/-- HOL Light: `curve_cell_squ_ver2` (line 39651).
-Squares are never in `curveCells G` for finite edge sets. -/
-theorem curveCells_not_squ_finset (G : Finset (Set E2))
-    (hG : ∀ e ∈ G, isEdge e) (m : ℤ × ℤ) :
-    squ m ∉ curveCells G := by
-  simp only [curveCells, mem_union, Finset.mem_coe, mem_setOf_eq, not_or]
-  constructor
-  · intro hmem
-    rcases hG (squ m) hmem with ⟨n, hn⟩ | ⟨n, hn⟩
-    · exact absurd hn (squ_ne_hEdge m n)
-    · exact absurd hn (squ_ne_vEdge m n)
-  · push Not; intro n heq; exact absurd heq (squ_ne_pointI_set m n)
-
-/-- HOL Light: `curve_cell_squ_inter_ver2` (line 39671).
-Squares have empty intersection with the curve cells of a finite edge set. -/
-theorem curveCells_squ_inter_finset (G : Finset (Set E2))
-    (hG : ∀ e ∈ G, isEdge e) (m : ℤ × ℤ) :
-    squ m ∩ ⋃₀ (curveCells G : Set (Set E2)) = ∅ := by
-  rw [Set.eq_empty_iff_forall_notMem]
-  intro z ⟨hz_squ, hz_curve⟩
-  rw [Set.mem_sUnion] at hz_curve
-  obtain ⟨S, hS_mem, hz_S⟩ := hz_curve
-  simp only [curveCells, mem_union, Finset.mem_coe, mem_setOf_eq] at hS_mem
-  rcases hS_mem with hS_G | ⟨k, rfl, _⟩
-  · rcases hG S hS_G with ⟨p, rfl⟩ | ⟨p, rfl⟩
-    · exact Set.disjoint_left.mp
-        (cell_disjoint (show CellType.squ m ≠ CellType.hEdge p from nofun)) hz_squ hz_S
-    · exact Set.disjoint_left.mp
-        (cell_disjoint (show CellType.squ m ≠ CellType.vEdge p from nofun)) hz_squ hz_S
-  · rw [mem_singleton_iff] at hz_S; exact squ_not_pointI m k (hz_S ▸ hz_squ)
-
-/-- HOL Light: `curve_point_unions_ver2` (line 39690).
-The union of curve cells equals `⋃₀ G ∪ {pointI m | pointI m ∈ closure(⋃₀ G)}`. -/
-theorem curve_point_unions_finset (G : Finset (Set E2)) (_hG : ∀ e ∈ G, isEdge e) :
-    ⋃₀ (curveCells G : Set (Set E2)) =
-      ⋃₀ ↑G ∪
-        {x | ∃ m : ℤ × ℤ, x = pointI m ∧ pointI m ∈ closure (⋃₀ ↑G)} := by
-  ext z
-  simp only [mem_sUnion, curveCells, mem_union, Finset.mem_coe, mem_setOf_eq]
-  constructor
-  · rintro ⟨C, hC | ⟨m, rfl, hm⟩, hzC⟩
-    · exact Or.inl ⟨C, hC, hzC⟩
-    · rw [mem_singleton_iff] at hzC
-      exact Or.inr ⟨m, hzC, hzC ▸ hm⟩
-  · rintro (⟨C, hCG, hzC⟩ | ⟨m, rfl, hm⟩)
-    · exact ⟨C, Or.inl hCG, hzC⟩
-    · exact ⟨{pointI m}, Or.inr ⟨m, rfl, hm⟩, rfl⟩
-
-/-- HOL Light: `curve_cell_not_point_ver2` (line 39716).
-If `C ∈ curveCells G` and `C` is not a singleton point set, then `C ∈ G`. -/
-theorem curveCells_not_point_finset (G : Finset (Set E2)) (_hG : ∀ e ∈ G, isEdge e)
-    (C : Set E2) (hC : C ∈ curveCells G) (hpt : ∀ m : ℤ × ℤ, C ≠ {pointI m}) :
-    C ∈ G := by
-  simp only [curveCells, mem_union, Finset.mem_coe, mem_setOf_eq] at hC
-  rcases hC with h | ⟨m, rfl, _⟩
-  · exact h
-  · exact absurd rfl (hpt m)
-
-/-- HOL Light: `curve_closed_ver2` (line 39738).
-The union of curve cells of a finite edge set is closed. -/
-theorem isClosed_curveCells_finset (G : Finset (Set E2)) (hG : ∀ e ∈ G, isEdge e) :
-    IsClosed (⋃₀ (curveCells G : Set (Set E2))) := by
-  rw [← curve_closure_finset G hG]; exact isClosed_closure
-
 -- HOL Light 1079: `ctop_top2_ver2` — Not applicable to Lean: uses Mathlib topology directly.
 -- HOL Light 1080: `convex_connected_ver2` — Not applicable to Lean: uses Mathlib's
 --   `Convex.isPreconnected` directly.
 -- HOL Light 1081: `convex_component_ver2` — Not applicable to Lean: uses Mathlib's
 --   `IsPreconnected.subset_connectedComponentIn` directly.
-
-/-- HOL Light: `unions_cell_of_ver2` (line 39844).
-The cells of a connected component cover it, generalized to finite edge sets. -/
-theorem unions_cellOf_component_finset (G : Finset (Set E2)) (hG : ∀ e ∈ G, isEdge e) (x : E2) :
-    ⋃₀ (cellOf' (connectedComponentIn (complementCurve G) x)) =
-      connectedComponentIn (complementCurve G) x := by
-  ext z; simp only [Set.mem_sUnion, cellOf', Set.mem_setOf_eq]
-  constructor
-  · rintro ⟨A, ⟨_, hAK⟩, hzA⟩; exact hAK hzA
-  · intro hzK
-    have hzcomp : z ∈ complementCurve G := connectedComponentIn_subset _ _ hzK
-    obtain ⟨ct, hzct, huniq⟩ := cell_partition z
-    have hct_comp : ct.toSet ⊆ complementCurve G := by
-      intro w hw
-      simp only [complementCurve, Set.mem_compl_iff, Set.mem_sUnion]; push Not
-      intro S hS hwS
-      obtain ⟨ct', rfl⟩ := curveCells_subset_cell G hG S hS
-      have ⟨_, _, huniq'⟩ := cell_partition w
-      have h_eq : ct = ct' := (huniq' ct hw).trans (huniq' ct' hwS).symm
-      exact hzcomp (Set.mem_sUnion.mpr ⟨ct'.toSet, hS, h_eq ▸ hzct⟩)
-    have hct_K : ct.toSet ⊆ connectedComponentIn (complementCurve G) x := by
-      rw [connectedComponentIn_eq hzK]
-      exact (cell_convex ct.toSet ⟨ct, rfl⟩).isPreconnected.subset_connectedComponentIn
-        hzct hct_comp
-    exact ⟨ct.toSet, ⟨⟨ct, rfl⟩, hct_K⟩, hzct⟩
 
 /-! ## §T.2 Unbounded definition and curve cell basics -/
 
@@ -284,22 +135,6 @@ theorem curveCells_union (A B : Finset (Set E2)) :
     · exact Or.inr ⟨m, rfl, Or.inr hm⟩
 
 -- HOL Light 1086: `insert_sing` — Not applicable to Lean: this is just `Finset.insert_eq`.
-
-/-- HOL Light: `curve_cell_sing` (line 39944).
-Curve cells of a singleton edge set `{e}` where `isEdge e`. -/
-theorem curveCells_sing (e : Set E2) (he : isEdge e) :
-    curveCells ({e} : Finset (Set E2)) =
-      {e} ∪ {{pointI m} | m ∈ {m : ℤ × ℤ | pointI m ∈ closure e}} := by
-  ext C
-  simp only [curveCells, Finset.coe_singleton, sUnion_singleton, mem_union,
-    mem_setOf_eq]
-  constructor
-  · rintro (rfl | ⟨m, rfl, hm⟩)
-    · exact Or.inl rfl
-    · exact Or.inr ⟨m, hm, rfl⟩
-  · rintro (rfl | ⟨m, hm, rfl⟩)
-    · exact Or.inl rfl
-    · exact Or.inr ⟨m, rfl, hm⟩
 
 /-! ## §T.3 Unbounded components -/
 
@@ -984,7 +819,6 @@ theorem along_lemma11 (G : Segment) (x : E2)
   · -- S is adjacency-closed
     intro C hC C' hC'G hadj
     exact ⟨hC'G, along_adj_step G x (Finset.mem_coe.mp hC.1) (Finset.mem_coe.mp hC'G) hadj hC.2⟩
-
 
 /-- The unbounded set is contained in the even parity cells.
     HOL Light: `unbounded_even_subset` (line 40272). -/

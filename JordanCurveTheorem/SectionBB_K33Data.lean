@@ -71,12 +71,6 @@ theorem jordan_curve_seg3 {C : Set E2'} (hC : IsSimpleClosedCurve C) :
 -- HOL Light: `three_t_enum` (line 54336).
 -- Not applicable to Lean: we use `![a, b, c]` directly.
 
-/-- HOL Light: `three_t_univ` (line 54354).
-A predicate holds for all of `Fin 3` if it holds for 0, 1, and 2. -/
-theorem fin3_forall {P : Fin 3 → Prop}
-    (h0 : P 0) (h1 : P 1) (h2 : P 2) : ∀ i, P i := by
-  intro i; fin_cases i <;> assumption
-
 /-- HOL Light: `simple_arc_sep_three_t` (line 54369).
 Given three arcs from `x` to `p i` (i : Fin 3) with no cross-visits,
 we can find refined arcs with pairwise singleton intersections. -/
@@ -108,16 +102,6 @@ theorem simple_arc_sep_three_t {C : Fin 3 → Set E2'} {x : E2'}
     · exact Or.inl (Or.inl hx)
     · exact Or.inl (Or.inr hx)
     · exact Or.inr hx
-
-/-- HOL Light: `transpose` (line 54413).
-Transpose a two-argument function. -/
-def transpose' (Q : α → β → γ) (i : β) (j : α) : γ := Q j i
-
-/-- HOL Light: `transpose2` (line 54419).
-Double transposition is the identity. -/
-theorem transpose'_transpose' (Q : α → β → γ) :
-    transpose' (transpose' Q) = Q := by
-  ext i j; rfl
 
 /-- HOL Light: `k33_planar_graph_data_expand` (line 54428).
 Given K₃,₃ graph data with basic properties, we can refine it so that

@@ -29,11 +29,9 @@ section
 set_option linter.style.setOption false in
 set_option maxHeartbeats 400000
 
-
 -- §AA.1 Mathlib-level lemmas (real_div_denom, suc_div, etc.)
 -- These HOL Light theorems correspond to existing Mathlib lemmas.
 -- See CSV for Lean_Mathlib_Equivalent column.
-
 
 -- 1286: real_div_denom → Mathlib: div_le_div_right
 -- 1287: real_div_denom_lt → Mathlib: div_lt_div_right
@@ -513,39 +511,6 @@ theorem curveCells_grid_eq (f : ℝ → E2) (N : ℕ) :
   simp only [grid]
   exact thread_finite_union curveCells _ _ curveCells_union curveCells_empty
 
-/-- HOL Light: `curve_cell_finite_union` (line 52119).
-curveCells distributes over finite union. -/
-theorem curveCells_biUnion {ι : Type*} (S : Finset ι)
-    (G : ι → Finset (Set E2)) :
-    (curveCells (S.biUnion G) : Set (Set E2)) = ⋃ i ∈ S, (curveCells (G i) : Set (Set E2)) := by
-  classical exact thread_finite_union curveCells S G curveCells_union curveCells_empty
-
-/-- HOL Light: `grid33_unions` (line 52130).
-grid33 is the union of h-edges and v-edges in a range. -/
-theorem grid33_unions (p : ℤ × ℤ) :
-    ↑(grid33 p : Finset (Set E2)) =
-      (hEdge '' {m | p.1 - 1 ≤ m.1 ∧ m.1 ≤ p.1 + 1 ∧
-                      p.2 - 1 ≤ m.2 ∧ m.2 ≤ p.2 + 2}) ∪
-      (vEdge '' {m | p.1 - 1 ≤ m.1 ∧ m.1 ≤ p.1 + 2 ∧
-                      p.2 - 1 ≤ m.2 ∧ m.2 ≤ p.2 + 1}) := by
-  ext e
-  simp only [grid33, rectangle_grid, Finset.coe_union, Finset.coe_image]
-  constructor
-  · rintro (⟨⟨a, b⟩, ham, rfl⟩ | ⟨⟨a, b⟩, ham, rfl⟩)
-    · left; refine ⟨⟨a, b⟩, ?_, rfl⟩
-      rw [Finset.mem_coe, Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc] at ham
-      exact ⟨by omega, by omega, by omega, by omega⟩
-    · right; refine ⟨⟨a, b⟩, ?_, rfl⟩
-      rw [Finset.mem_coe, Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc] at ham
-      exact ⟨by omega, by omega, by omega, by omega⟩
-  · rintro (⟨⟨a, b⟩, ⟨h1, h2, h3, h4⟩, rfl⟩ | ⟨⟨a, b⟩, ⟨h1, h2, h3, h4⟩, rfl⟩)
-    · left; refine ⟨⟨a, b⟩, ?_, rfl⟩
-      rw [Finset.mem_coe, Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc]
-      exact ⟨⟨by omega, by omega⟩, by omega, by omega⟩
-    · right; refine ⟨⟨a, b⟩, ?_, rfl⟩
-      rw [Finset.mem_coe, Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc]
-      exact ⟨⟨by omega, by omega⟩, by omega, by omega⟩
-
 /-- HOL Light: `d_euclid_bound2` (line 52307).
 If both coordinate differences are ≤ eps, then dist ≤ √2 · eps. -/
 theorem dist_coord_bound {x y : E2} {eps : ℝ}
@@ -810,18 +775,6 @@ theorem unboundedSet_trans_lemma {E : Finset (Set E2)} {p q x : E2} {r : ℝ}
     rcases hUsub hzU with hzC | hzC'
     · exact Set.eq_empty_iff_forall_notMem.mp hCcc z ⟨hzC, hzcc⟩
     · exact Set.eq_empty_iff_forall_notMem.mp hC'cc z ⟨hzC', hzcc⟩⟩
-
-/-- HOL Light: `unbounded_set_empty` (line 52736).
-The unbounded set of the empty edge set is all of E2. -/
-theorem unboundedSet_empty : {x : E2 | UnboundedSet ∅ x} = Set.univ := by
-  ext x
-  simp only [Set.mem_setOf_eq, Set.mem_univ, iff_true]
-  change Unbounded (connectedComponentIn (complementCurve ∅) x)
-  have h1 : complementCurve (∅ : Finset (Set E2)) = Set.univ := by
-    simp [complementCurve, curveCells_empty, Set.sUnion_empty]
-  rw [h1, connectedComponentIn_univ, PreconnectedSpace.connectedComponent_eq_univ]
-  rw [Unbounded]
-  exact ⟨0, fun s _ => Set.mem_univ _⟩
 
 /-- HOL Light: `polar_curve_lemma` (line 52813).
 Circular arc from x + (r,0) to x + r·cis(θ) at constant distance r from x. -/
