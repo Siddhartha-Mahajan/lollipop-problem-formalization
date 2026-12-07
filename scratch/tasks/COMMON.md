@@ -1,10 +1,10 @@
 # Common rules for all Lean tasks (read first)
 
-Repository: /Users/siddhartha/Lossfunk/lollipop_end_to_end_formalization (git branch `close-remaining-gaps`).
+Repository: /Users/siddhartha/Lossfunk/math/formalization/lollipop_end_to_end_formalization (git branch `close-remaining-gaps`).
 Lean 4 / Mathlib are pinned by `lean-toolchain` (v4.31.0-rc1). Compile a single file with:
 
     export PATH=$HOME/.elan/toolchains/leanprover--lean4---v4.31.0-rc1/bin:$PATH
-    cd /Users/siddhartha/Lossfunk/lollipop_end_to_end_formalization
+    cd /Users/siddhartha/Lossfunk/math/formalization/lollipop_end_to_end_formalization
     lake env lean scratch/impl/<YourFile>.lean
 
 NEVER run `lake build` (it contends with other workers and rebuilds thousands of modules).

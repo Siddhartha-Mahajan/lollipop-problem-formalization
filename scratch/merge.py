@@ -1,5 +1,5 @@
 import re,os
-R='/Users/siddhartha/Lossfunk/lollipop_end_to_end_formalization/'
+R='/Users/siddhartha/Lossfunk/math/formalization/lollipop_end_to_end_formalization/'
 imp=lambda f:open(R+'scratch/impl/'+f+'.lean').read()
 OLD="""import old_lean_folder.Concrete.EndToEnd.PrimitiveArcs
 import old_lean_folder.Concrete.EndToEnd.CircleJordan

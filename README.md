@@ -1,125 +1,57 @@
-# Lollipop formula formalization
+# The exact lollipop formula: paper and Lean formalization
 
-This repository contains the lollipop-formula manuscripts and a Lean
-development organized by the theorem numbering in the main manuscript.
+This repository contains the paper *The Maximum Number of Regions Formed by
+n Lollipops* and a Lean 4 formalization of every numbered result in it.
 
-## Start here
-
-- Main manuscript source: `manuscript/main_manuscript/main.tex`
-- Main manuscript PDF: `manuscript/main_manuscript/main.pdf`
-- More detailed treatment of `S(n)`: `manuscript/more_detailed_S_n.tex`
-- Rendered detailed manuscript: `manuscript/more_detailed_S_n.pdf`
-- Manuscript-numbered Lean map and verification verdict: `Lollipop/README.md`
-- Lean root module: `Lollipop.lean`
-- Archived pre-reorganization Lean tree: `old_lean_folder/`
-
-## Manuscripts
-
-Rebuild the main paper with:
-
-```sh
-cd manuscript/main_manuscript
-tectonic main.tex
-```
-
-Rebuild the detailed `S(n)` paper with:
-
-```sh
-cd manuscript
-tectonic more_detailed_S_n.tex
-```
-
-The detailed source is a byte-for-byte copy of
-`lollipop_formula_final_submission/manuscript/lollipop_formula.tex`, placed in
-the main manuscript area under a descriptive name.
-
-## Lean layout
-
-The new `Lollipop/` tree mirrors every numbered theorem-like result in
-`main.tex`. For example:
+A lollipop is a circle together with the outward radial ray starting at one
+point of the circle. For every `n ≥ 0`, the maximum number of regions into
+which `n` lollipops divide the plane is
 
 ```text
-Lollipop/
-├── Theorem_1_1/
-│   ├── Statement.lean
-│   └── Proof.lean
-├── Proposition_2_1/
-│   ├── Statement.lean
-│   └── Proof.lean
-├── Lemma_3_1/
-│   ├── Statement.lean
-│   └── Proof.lean
-└── …
+a(n) = 4·C(n,2) + S(n) + n + 1 = ⌊97 n² / 32⌋ − n + 1 − χ(n),
+S(n) = ⌊33 n² / 32⌋ − χ(n),
 ```
 
-There are 19 numbered result directories, each with a separate statement and
-proof file. `Lollipop/README.md` gives the complete mapping from LaTeX labels
-to Lean paths and local proof endpoints.
+where `χ(n) = 1` if `n mod 16 ∈ {1, 2, 8, 14, 15}` and `χ(n) = 0` otherwise
+(OEIS A389624).
 
-The implementation required by those numbered results is integrated directly
-into the numbered `Proof.lean` files. Consequently the new `Lollipop/` source
-tree has neither a generic implementation subtree nor a concrete-geometry
-subtree, and it has no dependency on `old_lean_folder/`. Its project imports
-resolve only to other numbered files, with Mathlib providing the standard
-library dependencies.
+## Layout
 
-The pre-reorganization source remains separately preserved in
-`old_lean_folder/` for comparison, but it is not imported by the new tree.
+```text
+lollipop_formula_final_submission/   paper (LaTeX, PDF) and exact ancillary checks
+Lollipop.lean                        root of the formalization
+Lollipop/<Result>/Statement.lean     formal statement of each numbered result
+Lollipop/<Result>/Proof.lean         its proof
+Lollipop/Topology/                   planar topology behind Proposition 2.1
+Lollipop/NumberedAxiomAudit.lean     axiom check for all numbered results
+JordanCurveTheorem/                  Jordan curve theorem library
+archive/                             earlier versions of the paper and the Lean tree
+references/                          problem statement and working notes
+```
 
-Build the numbered formalization with:
+`Lollipop/README.md` lists every numbered result with its Lean statement and
+describes the formal model.
+
+## Building
+
+The Lean toolchain is pinned in `lean-toolchain` and Mathlib in
+`lake-manifest.json`.
 
 ```sh
 lake build Lollipop
-```
-
-The target was verified successfully on October 8, 2026 across 3,530 build
-jobs.
-
-The full “Did you prove it?” audit is recorded in `Lollipop/README.md`.
-All 19 numbered proof terms compile and use only
-`[propext, Classical.choice, Quot.sound]`, and (as of October 8, 2026) all 19
-prove their full corresponding manuscript statements, including the previously
-conditional Theorem 1.1 and Proposition 2.1 (see the caveat on `S(n)` in
-`Lollipop/README.md`).  The axiom results can be reproduced with:
-
-```sh
 lake env lean Lollipop/NumberedAxiomAudit.lean
 ```
 
-## Formalization boundary
+The audit prints, for each of the 19 numbered results, the axioms its proof
+uses; each list is `[propext, Classical.choice, Quot.sound]`. The library
+contains no `sorry`, `admit`, or `axiom` declaration.
 
-The numbered tree has no remaining hypotheses packages:
+The paper is built with
 
-- Theorem 1.1 is proved for concrete Euclidean lollipops
-  (`Theorem_1_1/Concrete.lean`); the abstract-family assembly is kept only as
-  `proof_of_package`.
-- Proposition 2.1 is proved unconditionally
-  (`Proposition_2_1/Unconditional.lean`); the planar-topology package is proved
-  in `Lollipop/Topology/` using the Jordan curve library in
-  `JordanCurveTheorem/` and the carrier-cutting theorem.
-
-`old_lean_folder/` is an archive and not a build dependency of `Lollipop`; it
-still contains the old unfinished topology assembly with one `sorry`
-(`effectiveLocalizedCarrierSubdivisionData_exists`), now superseded by the
-proof in `Lollipop/Topology/Carrier/`.
-
-No Lean file in the transitive build closure of `Lollipop` contains `sorry`,
-`admit`, or a project axiom.
-
-## Repository layout
-
-```text
-Lollipop.lean
-Lollipop/                  # numbered façade, implementation, and Topology/ (carrier cutting)
-JordanCurveTheorem/        # Jordan curve theorem library
-old_lean_folder/           # archived substantive development
-manuscript/
-  main_manuscript/
-  more_detailed_S_n.tex
-  more_detailed_S_n.pdf
-lollipop_formula_final_submission/
-references/
-lakefile.lean
-lake-manifest.json
-lean-toolchain
+```sh
+cd lollipop_formula_final_submission/manuscript
+tectonic lollipop_formula.tex
 ```
+
+and its ancillary exact-arithmetic checks with
+`python3 lollipop_formula_final_submission/scripts/run_all_checks.py`.

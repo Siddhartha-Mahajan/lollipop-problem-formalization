@@ -77,7 +77,7 @@ it is not a proof source.
 The local checkout
 
 ```text
-/Users/siddhartha/Lossfunk/erdos_problems/source/teorth_erdosproblems/
+/Users/siddhartha/Lossfunk/math/erdos_problems/source/teorth_erdosproblems/
 ```
 
 was inspected as a comparison source.  It is a problem-status and website

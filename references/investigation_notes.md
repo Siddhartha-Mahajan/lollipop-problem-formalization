@@ -4,11 +4,11 @@ Date: 2026-06-05
 
 Original folder inspected read-only:
 
-`/Users/siddhartha/Lossfunk/erdos_problems/problems/problem_a389624_lollipop_regions/A_Colored_Turan_Proof_of_the_Lollipop_Formula`
+`/Users/siddhartha/Lossfunk/math/erdos_problems/problems/problem_a389624_lollipop_regions/A_Colored_Turan_Proof_of_the_Lollipop_Formula`
 
 Working copy used for all edits/runs:
 
-`/Users/siddhartha/Lossfunk/erdos_problems/problems/problem_a389624_lollipop_regions/colored_turan_proof_investigation_2026_06_05/source_copy`
+`/Users/siddhartha/Lossfunk/math/erdos_problems/problems/problem_a389624_lollipop_regions/colored_turan_proof_investigation_2026_06_05/source_copy`
 
 ## Summary
 
